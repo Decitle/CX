@@ -5,12 +5,16 @@
 **Integration PR:** [#2 — v0.11.0-language-overhaul](https://github.com/Decitle/CX/pull/2) (open, draft, targets `main`)  
 **Latest completed six-target CI:** [run #135](https://github.com/Decitle/CX/actions/runs/43996444154) — all six native targets passed build, CTest, all-example syntax checks, runtime package creation, and the existing graphical startup checks on Windows/Linux. The run includes the screen-effect/room-transition integration regression.
 
+**Current validation attempt (2026-12-24):** [GitHub Actions run 51685298298](https://github.com/Decitle/CX/actions/runs/51685298298) is rebuilding the six-target matrix after the package-default-config newline fix in commit [`92d9bf9`](https://github.com/Decitle/CX/commit/92d9bf95439238fe707ec25fa955d557cdfdbe6e). The preceding attempt built successfully but failed two package assertions because the generated `config.json` contained a literal backslash-plus-`n`; `tools/package_runtime.py` now writes a real LF newline. This rerun is not considered green until all six jobs complete successfully.
+
+**First-run setup:** the regular graphical build uses CMake's defaults; no CX-specific configuration flags are required. An empty project folder is scaffolded automatically, `config.json` is optional, and the getting-started guide now explains that a creator can begin with a folder and a `.cx` script.
+
 ## Repository state
 
 The repository has two branches:
 
 - `main` remains the published v0.10.14 line and has not been modified by the v0.11.0 work.
-- `v0.11.0-language-overhaul` contains the active development work and is the head of draft PR #2. It is 107 commits ahead of `main` with no commits behind at the time of this status snapshot.
+- `v0.11.0-language-overhaul` contains the active development work and is the head of draft PR #2. As of 2026-12-24 it is 122 commits ahead of `main` with no commits behind. The branch remains unmerged; `main` is still the published v0.10.14 line.
 
 The branches are **not merged**. That is intentional. PR #2 must remain a draft until the language acceptance work, documentation, examples, compatibility coverage, release verification and owner review are complete. Do not tag or publish v0.11.0 based on one isolated syntax improvement or a green CI run.
 
