@@ -3,7 +3,7 @@
 **Published release:** [v0.10.14-preview.8](https://github.com/Decitle/CX/releases/tag/v0.10.14-preview.8)  
 **Development milestone:** v0.11.0 Skript-like language overhaul  
 **Integration PR:** [#2 — v0.11.0-language-overhaul](https://github.com/Decitle/CX/pull/2) (open, draft, targets `main`)  
-**Latest completed six-target runtime/source CI:** [run #129](https://github.com/Decitle/CX/actions/runs/43687589060) — all six native targets passed build, CTest, all-example syntax checks, runtime package creation, and configured graphical startup smoke tests for runtime/source commit `3b3c9cc`. This includes the typed-function/default-argument regression suite and boolean comparison defaults.
+**Latest completed six-target CI:** [run #135](https://github.com/Decitle/CX/actions/runs/43996444154) — all six native targets passed build, CTest, all-example syntax checks, runtime package creation, and the existing graphical startup checks on Windows/Linux. The run includes the screen-effect/room-transition integration regression.
 
 ## Repository state
 
@@ -31,7 +31,7 @@ The branch has moved well beyond the original v0.10.14 baseline. Its implemented
 - Cross-platform runtime packaging fixes and successful six-target validation.
 - CI now syntax-checks each standalone `.cx` example and every multi-file example project through `tools/check_examples.py`; graphical smoke tests and runtime behavior tests remain separate.
 
-Run #134 passed all six native targets on corrected head `e89a94e`, including animation playback continuing across room transitions and completion-callback invalidation. Run #133 exposed a fixture issue where a named entrance was reused after its room had been unloaded; the integration fixture now uses explicit tile coordinates for that return transition. The screen-effect/room-transition integration test added in this update requires a fresh CI run.
+Run #135 passed all six native targets on `23884a96`, including the fade/shake room-transition and interrupted-fade integration test. Run #134 separately passed the animation/room-transition callback integration test. The latest CI green state is current with the branch head.
 
 ## Remaining v0.11.0 acceptance work
 
@@ -50,7 +50,7 @@ Other remaining acceptance work includes:
 - The first-steps example and quickstart now demonstrate a live canvas score HUD, and the beginner/getting-started guides explain that on-screen text is distinct from developer-log output.
 - Added an asset-free first complete game, Number Hunt, with a multi-file example project, step-by-step tutorial, and runtime coverage of a full round lifecycle.
 - Expand the initial positive/negative syntax corpus across all advertised language families and compatibility aliases. The current subsystem corpus checks canonical/legacy forms, normalized parser meaning, invalid values, ambiguous anchors, missing selectors, and whitespace-only quoted event selectors. Runtime CTest coverage now checks every documented event payload field and the full implemented English comparison operator vocabulary; broader condition lifecycle cases remain part of the audit.
-- Validate Number Hunt through the actual download/extract/launch path using an installed package, then consider a larger follow-up game; the complete tutorial and runtime-tested project now provide the first end-to-end game.
+- Validate Number Hunt through the actual download/extract/launch path using an installed package. This update changes the packaged starter to Number Hunt and adds clean extraction, manifest, packaged-CLI, and Windows/Linux graphical-launch checks; macOS graphical launch remains manual. Then consider a larger follow-up game.
 - Pass CI and release/package verification on the final accepted branch head.
 
 ## Documentation and public reference
@@ -61,7 +61,7 @@ The development documentation changes are still confined to the unmerged branch.
 
 ## Next priorities
 
-1. Complete six-target CI for the screen-effect/room-transition integration test; the animation → room transition → completion callback path passed on run #134.
+1. Complete six-target CI for clean extracted Number Hunt runtime-package verification, including packaged CLI validation and graphical launch on Windows/Linux.
 2. Continue cross-system end-to-end scenarios from `docs/ENGINE_INTEROPERABILITY_AUDIT.md`, prioritizing renderer-level UI layering and remaining room-bound event-family interactions.
 3. Expand the positive/negative syntax corpus to every advertised syntax family and compatibility alias.
 4. Bring examples, beginner materials, feature pages, and versioned reference generation into alignment with accepted canonical grammar.
