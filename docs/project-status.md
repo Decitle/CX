@@ -5,7 +5,9 @@
 **Integration PR:** [#2 — v0.11.0-language-overhaul](https://github.com/Decitle/CX/pull/2) (open, draft, targets `main`)  
 **Latest completed six-target CI:** [run #135](https://github.com/Decitle/CX/actions/runs/43996444154) — all six native targets passed build, CTest, all-example syntax checks, runtime package creation, and the existing graphical startup checks on Windows/Linux. The run includes the screen-effect/room-transition integration regression.
 
-**Current validation attempt (2026-12-24):** [GitHub Actions run 51685298298](https://github.com/Decitle/CX/actions/runs/51685298298) is rebuilding the six-target matrix after the package-default-config newline fix in commit [`92d9bf9`](https://github.com/Decitle/CX/commit/92d9bf95439238fe707ec25fa955d557cdfdbe6e). The preceding attempt built successfully but failed two package assertions because the generated `config.json` contained a literal backslash-plus-`n`; `tools/package_runtime.py` now writes a real LF newline. This rerun is not considered green until all six jobs complete successfully.
+**Previous package validation (run #147):** [GitHub Actions run 51685298298](https://github.com/Decitle/CX/actions/runs/51685298298) built the native targets and passed CTest, but the extracted Number Hunt launch check failed because the package generator wrote `{}` as `config.json`. CX's configuration reader accepts a multiline object with one quoted setting per line, not an empty one-line object. The earlier newline-only fix therefore did not complete the packaging repair.
+
+**Current validation (run #148):** [GitHub Actions run 51686298156](https://github.com/Decitle/CX/actions/runs/51686298156) validates commit [`79d37f2`](https://github.com/Decitle/CX/commit/79d37f2b02ad30fd41808a9864c7fbb989887bd8), which makes a packaged project with no source config receive the same valid minimal `window_title` and `console_enabled` settings as the normal project scaffold. Existing project configs remain untouched. This run is pending and is not considered green until all targets and package smoke checks pass.
 
 **First-run setup:** the regular graphical build uses CMake's defaults; no CX-specific configuration flags are required. An empty project folder is scaffolded automatically, `config.json` is optional, and the getting-started guide now explains that a creator can begin with a folder and a `.cx` script.
 
@@ -14,7 +16,7 @@
 The repository has two branches:
 
 - `main` remains the published v0.10.14 line and has not been modified by the v0.11.0 work.
-- `v0.11.0-language-overhaul` contains the active development work and is the head of draft PR #2. As of 2026-12-24 it is 122 commits ahead of `main` with no commits behind. The branch remains unmerged; `main` is still the published v0.10.14 line.
+- `v0.11.0-language-overhaul` contains the active development work and is the head of draft PR #2. As of 2026-12-24 it is 125 commits ahead of `main` with no commits behind. The branch remains unmerged; `main` is still the published v0.10.14 line.
 
 The branches are **not merged**. That is intentional. PR #2 must remain a draft until the language acceptance work, documentation, examples, compatibility coverage, release verification and owner review are complete. Do not tag or publish v0.11.0 based on one isolated syntax improvement or a green CI run.
 
@@ -27,15 +29,16 @@ The branch has moved well beyond the original v0.10.14 baseline. Its implemented
 - Worded comparison aliases alongside symbolic operators, plus list membership and type/presence conditions; the full implemented comparison vocabulary and sign/parity/type/emptiness predicates now have dedicated runtime regression coverage.
 - Skript-style `else if` chains are parsed into nested conditional branches and have runtime tests for first-match behavior, fall-through, final `else`, and nested chains.
 - Function signatures accept typed parameters, optional trailing defaults, and declared return types in both `returns type` and Skript `:: type` forms. Runtime checks validate argument counts, value types, and return types while preserving legacy untyped functions. Defaults run at call time from left to right; typed boolean defaults can evaluate comparison expressions such as `{_value} == 5`. This feature set passed six-target run #129.
+- Key input now has matching press/release event families: `on press key "SPACE":`, `on release key "SPACE":`, and consistent `on key ... pressed/released` aliases. Edge events stay distinct from held-key state; focus loss clears held keys without synthesizing release events. Parser and runtime regression tests cover the aliases and dispatch behavior.
 - `send` and `broadcast` are currently identical developer-log output effects, not player-directed messaging; the docs state this explicitly and the core runtime suite verifies the equivalence.
 - Engine setting names remain stable underscore identifiers shared with `config.json`; their technical spelling is intentional rather than an incomplete prose alias.
 - Typed sprite/entity object references with live-instance identity, property getters, the shared `<property> of <object>` setter grammar, and its equivalent possessive setter form. Supported getter/setter aliases, texture/visibility writes, maximum-health spellings, type restrictions and stale-handle behavior have expanded runtime test coverage.
 - Entity classification and tag collection operations, including whole-set tags, add, remove, clear and has-tag checks.
 - Expanded tests for expressions, loops, event syntax and runtime payloads, object-reference property aliases, variable effects, room transitions, screen effects, entity tags, and packaging.
-- Cross-platform runtime packaging fixes and successful six-target validation.
+- Cross-platform runtime packaging and six-target validation are covered; the last fully green matrix is run #135, while the current optional-config/package-launch correction is under run #148.
 - CI now syntax-checks each standalone `.cx` example and every multi-file example project through `tools/check_examples.py`; graphical smoke tests and runtime behavior tests remain separate.
 
-Run #135 passed all six native targets on `23884a96`, including the fade/shake room-transition and interrupted-fade integration test. Run #137 exposed an optional-config assumption in runtime packaging; `eb26bc0` fixes it, but the replacement CI run was cancelled before matrix jobs started. The capability audit/roadmap are committed, and the optional physics-body first slice is now at `026a49b`; run #140 is queued for source validation.
+Run #135 passed all six native targets on `23884a96`, including the fade/shake room-transition and interrupted-fade integration test. On 2026-12-24, run #147 then exposed the invalid one-line empty config in extracted packages; run #148 is the follow-up after the package default was aligned with the project scaffold. The capability audit/roadmap are committed, and the optional physics-body first slice is now at `026a49b`; keep that later milestone separate from v0.11.0 language acceptance.
 
 ## v0.12.0 gameplay foundations
 
