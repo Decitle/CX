@@ -62,6 +62,24 @@ on tick:
 
 Speed is world pixels per second. Diagonal movement is normalized. When `avoids solid tiles` is enabled, movement checks the configured hitbox against room cells registered as solid.
 
+### Optional physics bodies
+
+Physics is opt-in, so existing entities keep their current direct movement, path and tween behavior until enabled. A physics body owns its world-pixel position and advances on the fixed simulation tick.
+
+Example commands:
+
+- `set engine::gravity to 980`
+- `set entity "player" physics to true`
+- `set entity "player" velocity to (0, 0)`
+- `set entity "player" gravity scale to 1`
+- `set entity "player" vertical velocity to -420`
+
+Gravity and velocity use world pixels (and seconds): gravity is pixels per second squared, velocity is pixels per second, and positive vertical values point down. Gravity scale is finite from 0 to 10; zero is useful for top-down movement. For a gravity-affected body, the existing held-key movement command steers horizontally and leaves vertical velocity available for gravity/jumping. With gravity scale zero, it steers both axes.
+
+After each physics update, the runtime publishes `entity::player::velocity_x`, `entity::player::velocity_y`, and `entity::player::grounded` for script conditions and UI.
+
+The first solver resolves swept AABB movement against solid room cells, the active room boundary, and explicitly marked non-physics entities with `blocks movement true`. It does not yet resolve collisions between two moving physics bodies, or provide friction/drag, one-way platforms, slopes, polygon colliders, or joints. Physics-enabled entities cannot simultaneously own a scripted tile path or position tween; enabling physics cancels those movement owners.
+
 ### Scripted NPC path
 
 ```skript

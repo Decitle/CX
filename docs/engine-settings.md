@@ -51,6 +51,7 @@ The order is:
 | `engine::vsync` | `true` | Boolean | Requests vertical synchronization with the display. A compositor or driver may affect the result. | Set at startup; changes are applied on the next graphical loop. |
 | `engine::target_fps` | `0` | Whole number `0–1000` | Maximum rendered frames per second requested from SFML. `0` disables the explicit frame cap; VSync can still limit rendering. | Set at startup; changes are applied on the next graphical loop. Does not change the logic tick rate. |
 | `engine::tick_rate` | `60` | Whole number `1–1000` | Logic updates per second. A tick is one call to `Runtime::tick()`. | Used by the next host scheduling step and by subsequent runtime tick-based timing. Changing it changes the real-time pace of tick-count-based systems; it is not a render-FPS setting. |
+| `engine::gravity` | `980` | Finite number `0–10,000` | Downward world acceleration in pixels per second squared. Set to `0` for a weightless/top-down project. A body multiplies this by its own gravity scale. | Used by the next fixed-tick physics-body update. |
 
 The dimensions are requests, not guarantees that the desktop can fit the window on every display. Window managers, display scaling, and screen bounds may constrain the result. `window_width`/`window_height` are not the same as the UI reference dimensions below.
 

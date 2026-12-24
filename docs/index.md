@@ -21,6 +21,7 @@ CX is a C++20 graphical 2D game engine with an approachable, Skript-inspired scr
 - [Full CX Script syntax guide](syntax.md) — detailed syntax and language behavior.
 - [Engine settings](engine-settings.md) — supported settings, defaults, accepted values, and when they take effect.
 - [World and entity systems](world-and-entities.md) — sprites, entities, collision, triggers, projectiles, tweens, and animation.
+- [Physics bodies](features/physics-bodies.md) — optional fixed-tick body movement, gravity, grounded state and current collision limits.
 - [Projects and rooms](projects-and-rooms.md) — project structure, assets, room files, and initialization.
 - [Room Studio](room-studio.md) — use the local browser-based room editor.
 - [Building from source](building.md) — dependencies, CMake options, and platform-specific build notes.

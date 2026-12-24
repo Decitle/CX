@@ -497,6 +497,24 @@ remove beam "sun shaft"
 
 `width` is 1–2048 pixels; `opacity` and endpoint-light intensity are 0–1; texture repeat length and endpoint-light radius are 1–4096 pixels; lifetime is 0–3600 seconds. Tint and endpoint-light color take integer RGB triples from 0–255. Endpoints must be distinct finite coordinates. A beam created in an active room is associated with that room; one created with no active room is global. The three layers are: `background` after room lighting but before entities; `world` in the stable Y-depth draw order using the segment midpoint; and `foreground` after entities but before explicit `above_entities` overlays. Endpoint light is an independent 360-degree radial light at the projected end point and is rendered only while lighting is enabled. It does not inherit the beam's tint or opacity. See `features/textured-beams.md` for geometry, cache invalidation and limitations, and `examples/textured_beam.cx` for a complete example.
 
+### Optional physics bodies
+
+A body is opt-in; older entities remain on their existing scripted movement system until physics is enabled.
+
+```cx
+set engine::gravity to 980
+set entity "player" physics to true
+set entity "player" velocity to (0, 0)
+set entity "player" gravity scale to 1
+set entity "player" horizontal velocity to 180
+set entity "player" vertical velocity to -420
+```
+
+All values use world pixels: velocity is pixels per second and gravity is pixels per second squared. Positive vertical values point downward. Gravity scale is from 0 to 10; use 0 for top-down movement. The read-only runtime variables `entity::name::velocity_x`, `entity::name::velocity_y`, and `entity::name::grounded` are refreshed after each body update.
+
+A physics body can be steered horizontally by the existing held-key movement command; the command does not overwrite vertical velocity when gravity scale is positive. With gravity scale zero, held-key movement controls both axes. Physics owns the transform, so position tweens and tile paths are rejected while physics is enabled.
+
+The first body solver uses swept AABB collision against solid room cells, the room boundary and explicit static movement blockers. Dynamic body-vs-body resolution, drag/friction, one-way platforms, slopes, circle/polygon shapes and joints are not yet implemented. See [physics body behavior](features/physics-bodies.md) for the exact boundaries.
 ### Deterministic entity tweens (v0.10.5)
 
 ```cx

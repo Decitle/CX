@@ -31,7 +31,11 @@ The branch has moved well beyond the original v0.10.14 baseline. Its implemented
 - Cross-platform runtime packaging fixes and successful six-target validation.
 - CI now syntax-checks each standalone `.cx` example and every multi-file example project through `tools/check_examples.py`; graphical smoke tests and runtime behavior tests remain separate.
 
-Run #135 passed all six native targets on `23884a96`, including the fade/shake room-transition and interrupted-fade integration test. Run #137 confirmed the new package-smoke CTest suite passes, but exposed that the runtime packager incorrectly required optional `config.json` in starter projects. This follow-up generates an empty config only in the packaged copy and extends the package integration test; fresh six-target validation is pending.
+Run #135 passed all six native targets on `23884a96`, including the fade/shake room-transition and interrupted-fade integration test. Run #137 exposed an optional-config assumption in runtime packaging; `eb26bc0` fixes it, but the replacement CI run was cancelled before matrix jobs started. The capability audit/roadmap are committed, and the optional physics-body first slice is now at `026a49b`; run #140 is queued for source validation.
+
+## v0.12.0 gameplay foundations
+
+The first optional physics-body slice is implemented on the development branch: fixed-tick world-pixel velocity, configurable gravity, per-entity gravity scale, top-down zero-gravity movement, swept AABB tile/room-edge/static-blocker collision, grounded state and movement-ownership guards. The dedicated test target is `cx-physics-tests`. This code is not yet validated by CI; dynamic body-vs-body response, friction/drag, one-way platforms and slopes remain follow-up work.
 
 ## Remaining v0.11.0 acceptance work
 

@@ -40,20 +40,22 @@ This is the next major engine-capability milestone after v0.11.0 acceptance. It 
 
 ### P1 — deterministic 2D physics and movement
 
-Add an **optional** physical-body model. Existing sprites, direct movement, paths and tweens must keep their current behavior unless a body is explicitly enabled.
+Add an **optional** physical-body model. Existing sprites, direct movement, paths and tweens keep their behavior unless a body is explicitly enabled. The first bounded body/tile-collision slice is now implemented on the development branch; all-six-target CI is pending.
 
-First supported contract:
-- velocity and acceleration in world pixels/second and pixels/second²;
-- configurable gravity, drag/friction and maximum speed;
+Implemented first contract:
+- world-pixel velocity, configurable downward gravity in pixels/second², and per-entity gravity scale;
 - fixed-tick integration tied to `engine::tick_rate`;
-- swept AABB resolution against solid room cells, with deterministic contact ordering and a grounded/contact result;
-- explicit body modes so scripted tween movement and physics do not fight over the same transform;
-- safe deletion/replacement, room transition and reload behavior;
-- tests for falling, landing, jump impulse, wall blocking, high-speed tile contact and reproducible outcomes.
+- swept AABB resolution against solid room cells, the active room boundary and explicitly marked static movement blockers;
+- grounded/contact state plus script-readable velocity and grounded values;
+- explicit movement ownership: an enabled body cannot also follow a tile path or position tween;
+- a top-down/weightless mode using gravity scale `0` and held-key movement on both axes;
+- regression tests for falling, landing, jump velocity, high-speed wall contact, top-down movement and ownership/range validation.
+
+Still required for a broader platformer/physics workflow: dynamic body-vs-body response, acceleration-based input, friction/drag, one-way platforms, slopes, mass/restitution and richer contact normals. The first solver intentionally stays AABB/static-world based.
 
 Keep the first solver intentionally bounded: AABB bodies and static room geometry first. General polygon/circle collision, joints, body stacks and fluids are not prerequisites for the first platformer slice. Add entity-vs-entity response and one-way platforms only after the basic body/tile contract is stable.
 
-**Acceptance slice:** a small asset-free platforming project with gravity, jump, landing, walls, camera follow, restart/checkpoint and automated lifecycle tests. A moving platform is deferred until moving-obstacle ownership is settled.
+**Acceptance slice:** a small asset-free platforming project with gravity, jump, landing, walls, camera follow, restart/checkpoint and automated lifecycle tests. The first movement/landing kernel exists; the platformer project should be added after CI validates the body contract and after a clear checkpoint/restart behavior is chosen. A moving platform is deferred until moving-obstacle ownership is settled.
 
 ### P1 — practical input and camera contracts
 
