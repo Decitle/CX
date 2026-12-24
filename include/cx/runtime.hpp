@@ -240,6 +240,9 @@ public:
     // Sends one key-press event to matching `on press key` handlers. This is an
     // edge/event notification; use setKeyDown()/keyDown() for held-key movement.
     void pressKey(std::string key);
+    // Sends one key-release edge event to matching `on release key` handlers.
+    // The host separately updates held-key state through setKeyDown().
+    void releaseKey(std::string key);
     // Updates the set of keys currently held down by the host window.
     void setKeyDown(std::string key, bool down);
     // Clears every held key. A graphical host calls this when the OS sends a focus-lost

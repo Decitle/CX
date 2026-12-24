@@ -8,7 +8,7 @@ This compares language design and grammar, not Minecraft server APIs. CX should 
 
 ## 1. Verified source inventory
 
-The current public searchable reference contains **128 catalogue entries** across the categories below. The parser source separately defines **13 event kinds**, **55 statement kinds**, and **64 named regular-expression patterns**. Some catalogue entries intentionally group several forms under one heading; the counts are not a count of individual tokens or aliases.
+The published v0.10.14 searchable reference contains **128 catalogue entries** across the categories below. The active v0.11.0 parser now defines **14 event kinds**, **55 statement kinds**, and **67 named regular-expression patterns**; the release reference remains pinned until the overhaul is accepted. Some catalogue entries intentionally group several forms under one heading; the counts are not a count of individual tokens or aliases.
 
 | Catalogue category | Entries | Audit scope |
 |---|---:|---|
@@ -29,18 +29,18 @@ The current public searchable reference contains **128 catalogue entries** acros
 | Debug | 4 | CLI checking, reload, diagnostics and Room Studio |
 | **Total** | **128** | |
 
-The current parser's `EventType` enumeration is: `Load`, `Tick`, `Periodic`, `KeyPress`, `ButtonClick`, `FileAttach`, `ProjectileHit`, `TriggerEnter`, `TriggerExit`, `FocusEnter`, `FocusExit`, `TweenComplete`, and `AnimationComplete`.
+The current parser's `EventType` enumeration is:  `Load`, `Tick`, `Periodic`, `KeyPress`, `KeyRelease`, `ButtonClick`, `FileAttach`, `ProjectileHit`, `TriggerEnter`, `TriggerExit`, `FocusEnter`, `FocusExit`, `TweenComplete`, and `AnimationComplete`.
 
 The 55 `StatementType` values cover variable assignment/deletion/mutation, random seeding, room lifecycle and entrances, tile/overlay edits, light/beam operations, sprite/entity creation and properties, movement/path/animation operations, timed motion, interaction/collision metadata, loops, waits, function returns, canvas operations, audio generation/playback and stop. The parser enum is the implementation inventory; the searchable reference is the author-facing overview.
 
 ## 2. Current language catalogue
 
-### Events — 13
+### Events — 14
 
 - `on load:`
 - `on tick:` / `every tick:`
 - `every <duration>:`
-- `on press key "KEY":` and the accepted alias `on key press "KEY":`
+- `on press key "KEY":` / `on key press "KEY":` and matching `on release key "KEY":` / `on key release "KEY":` forms
 - `on click button "id":`
 - `on file attach:`
 - Named target-impact callback event
@@ -51,7 +51,7 @@ The 55 `StatementType` values cover variable assignment/deletion/mutation, rando
 - `on entity "actor" focus enter entity "target":`
 - `on entity "actor" focus exit entity "target":`
 
-**Audit result:** lifecycle and periodic events are already close to Skript. Key press has two word orders, but the event family is narrow: a consistent key/mouse press/release vocabulary, window focus, and room lifecycle still need design. The complete set of existing payload locals is catalogued in [event-context.md](event-context.md) and now has direct runtime field assertions across each payload-bearing event family. The parser rejects missing and whitespace-only required selectors. Some newer event headers name both entities explicitly; this is intentionally retained for trigger pairs because the runtime checks authored pairs rather than scanning every actor/trigger combination each tick. Broader header vocabulary and body-level filtering still need design without introducing unbounded dispatch work.
+**Audit result:** lifecycle and periodic events are already close to Skript. Key press and key release now have matching word orders and quoted `pressed`/`released` aliases, with the runtime keeping edge events separate from held-key state. The event family is still narrow: mouse press/release, window focus, and room lifecycle need design. The complete set of existing payload locals is catalogued in [event-context.md](event-context.md) and now has direct runtime field assertions across each payload-bearing event family. The parser rejects missing and whitespace-only required selectors. Some newer event headers name both entities explicitly; this is intentionally retained for trigger pairs because the runtime checks authored pairs rather than scanning every actor/trigger combination each tick. Broader header vocabulary and body-level filtering still need design without introducing unbounded dispatch work.
 
 ### Variables — 7
 
@@ -146,7 +146,7 @@ The reference adds 23 world/entity entries, 6 project-structure entries, 7 UI en
 | [x] | Supported object property grammar needs validation | The shared `set <property> of <object> to <value>` grammar, possessive setter alias, live-instance checks, type restrictions, scalar getter aliases, texture/visibility properties, and maximum-health spellings are documented and covered by the object-reference runtime suite. Specialized collision, animation, path and interaction settings intentionally remain subsystem-specific commands. |
 | [x] | Typed object references currently cover sprites/entities | This is the deliberate v0.11.0 boundary. Sprites and entities are mutable live instances whose handles need replacement-safe identity; rooms are named resources managed by explicit load/enter/reload operations, while entrances remain ordinary coordinate values. No current operation requires a first-class room handle, so this is not an unfinished object-reference family. Revisit only if a concrete script use case needs identity-bound room values. |
 | [x] | Skript-style `else if` chains were missing | The parser represents each `else if` as a nested conditional branch, preserving the existing runtime's mutually exclusive branch-selection semantics. Runtime tests cover first-match, intermediate match, final else, and nested chains; validate this increment on all six platforms. |
-| P1 | Event headers are inconsistent and sometimes over-specific | Design a broader, consistent event vocabulary and any body-level filtering only where selection and dispatch costs are well-defined. Preserve the current named trigger-pair boundary so a future wildcard form cannot reintroduce unbounded actor-by-trigger scanning. |
+| P1 | Event headers are inconsistent and sometimes over-specific | Key press/release now share matching aliases; continue designing mouse, window-focus and room-lifecycle events plus body-level filtering only where selection and dispatch costs are well-defined. Preserve the current named trigger-pair boundary so a future wildcard form cannot reintroduce unbounded actor-by-trigger scanning. |
 | [x] | Function signatures lacked types/defaults/return validation | Typed parameters, optional trailing defaults, call-time type checks, declared return types, Skript `:: type` syntax, and compatibility with legacy untyped functions are implemented and have positive/negative runtime tests. File-local functions, list-valued parameters, and async/suspending functions remain deliberate module/runtime design decisions. |
 | [x] | English comparison aliases are incomplete | The evaluator's complete English comparison family is documented and covered by a runtime test matrix alongside the symbolic operators. |
 | [x] | UI/graphics/audio phrases expose underscore-style implementation terms | Natural `font size`, spaced anchors, `sample rate`, `ease in out`, and spaced beam properties now normalize to existing internal keys; underscored spellings remain aliases. The new CTest corpus checks both. |

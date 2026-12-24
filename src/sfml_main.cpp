@@ -754,7 +754,16 @@ int main(int argc, char** argv) {
                     refreshConsoleDisplay(diagnosticLines);
                 }
             } else if (const auto* releasedKey = event->getIf<sf::Event::KeyReleased>()) {
-                runtime.setKeyDown(keyName(releasedKey->code), false);
+                const auto name = keyName(releasedKey->code);
+                runtime.setKeyDown(name, false);
+                // Match key-press dispatch: game handlers do not receive input while
+                // the developer terminal owns keyboard focus.
+                if (!consoleFocused) {
+                    runtime.clearDiagnostics();
+                    runtime.releaseKey(name);
+                    const auto diagnosticLines = printAndClearDiagnostics(runtime);
+                    refreshConsoleDisplay(diagnosticLines);
+                }
             } else if (const auto* entered = event->getIf<sf::Event::TextEntered>()) {
                 if (consoleFocused && entered->unicode >= 32 && entered->unicode < 127 && consoleInput.size() < 4000) {
                     consoleInput.insert(consoleCursor, 1, static_cast<char>(entered->unicode));

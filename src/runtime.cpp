@@ -528,6 +528,8 @@ void Runtime::tick() {
 
 void Runtime::pressKey(std::string key) { fire(EventType::KeyPress, canonicalEventKey(key)); }
 
+void Runtime::releaseKey(std::string key) { fire(EventType::KeyRelease, canonicalEventKey(key)); }
+
 void Runtime::setKeyDown(std::string key, bool down) {
     const std::string canonical = canonicalEventKey(key);
     if (down) keysDown_.insert(canonical);
@@ -558,7 +560,7 @@ void Runtime::attachFile(std::filesystem::path filePath, float mouseX, float mou
 }
 
 // Dispatch an event that belongs to the loaded program as a whole (for example,
-// a key press, button click, load event, or logic tick). These handlers are not
+// a key press, key release, button click, load event, or logic tick). These handlers are not
 // attached to one room. If an earlier matching handler changes the active room,
 // later matching handlers still receive this same original program-level event.
 // Events that carry a room-specific snapshot (trigger/projectile/focus/tween/animation
@@ -566,7 +568,8 @@ void Runtime::attachFile(std::filesystem::path filePath, float mouseX, float mou
 void Runtime::fire(EventType type, std::string_view selector) {
     for (const auto& handler : program_.handlers) {
         if (handler.type != type) continue;
-        if (type == EventType::KeyPress && canonicalEventKey(selector) != handler.selector) continue;
+        if ((type == EventType::KeyPress || type == EventType::KeyRelease) &&
+            canonicalEventKey(selector) != handler.selector) continue;
         if (type == EventType::ButtonClick && lower(selector) != lower(handler.selector)) continue;
         if (type == EventType::ProjectileHit && lower(selector) != lower(handler.selector)) continue;
         ExecutionContext context; // A fresh local-variable scope for every individual event firing.
@@ -1612,7 +1615,7 @@ bool Runtime::executeSimpleConsole(std::string_view rawCommand) {
         // Keep this user-facing command catalogue close to the dispatcher above it.
         // The regression test checks every entry so a new command cannot silently be
         // omitted from help (or accidentally advertised after its implementation is gone).
-        static constexpr std::array<std::string_view, 19> helpLines{{
+        static constexpr std::array<std::string_view, 20> helpLines{{
             "Console commands (enter one command per line):",
             "  /help (or help)             Show this command reference.",
             "  /reload                     Reload .cx scripts as a new runtime session.",
@@ -1627,6 +1630,7 @@ bool Runtime::executeSimpleConsole(std::string_view rawCommand) {
             "  /clear                      Clear the runtime log output.",
             "  /tick                       Run one logic tick (useful for manual testing).",
             "  /press KEY                  Simulate a key press, for example /press SPACE.",
+            "  /release KEY                Simulate a key release, for example /release SPACE.",
             "  /click BUTTON_ID            Simulate a click on a canvas button by its ID.",
             "  /attach \"PATH\" X Y         Simulate dropping a file at window position X,Y.",
             "Type a CX statement directly, e.g. set {score} to 10 or broadcast \"Hello!\".",
@@ -1712,6 +1716,7 @@ bool Runtime::executeSimpleConsole(std::string_view rawCommand) {
     }
     if (lowered == "/tick") { tick(); return true; }
     if (lowered.starts_with("/press ")) { pressKey(trim(std::string_view(command).substr(7))); return true; }
+    if (lowered.starts_with("/release ")) { releaseKey(trim(std::string_view(command).substr(9))); return true; }
     if (lowered.starts_with("/click ")) { clickButton(trim(std::string_view(command).substr(7))); return true; }
     if (lowered.starts_with("/attach ")) {
         std::string rest = trim(std::string_view(command).substr(8));

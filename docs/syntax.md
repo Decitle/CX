@@ -18,6 +18,9 @@ on tick:
 on press key "SPACE":
     broadcast "Space was pressed."
 
+on release key "SPACE":
+    broadcast "Space was released."
+
 on click button "resume_btn":
     broadcast "The resume button was clicked."
 
@@ -31,7 +34,7 @@ on tween complete for entity "boulder":
     set {last_boulder_x} to {_tween_x}
 ```
 
-An event header ends with `:`. Its commands are indented under it. Entity, trigger, animation-clip, and canvas-button selectors are quoted and must contain a non-whitespace name. The `on press key` and `on key press` forms also accept an unquoted single-token key name; multi-word key names use the `on key "..." pressed` or `when key "..." is pressed` forms. Quotes must be balanced. Surrounding whitespace in quoted selectors is trimmed and matching is case-insensitive. Key aliases are normalized: `RETURN` maps to `ENTER`, and `ESC` maps to `ESCAPE`. `on tick:` uses the fixed logic rate, so avoid file I/O, expensive searches, and unbounded loops there. Use `{^...}` for high-frequency counters that do not need persistence, so they do not trigger unnecessary variable-file writes. Named trigger handlers run once when an actor starts overlapping a trigger area and once when that contact ends. Tween completion handlers run once when a deterministic entity movement finishes. Event-specific local values are catalogued in the [event context reference](event-context.md).
+An event header ends with `:`. Its commands are indented under it. Entity, trigger, animation-clip, and canvas-button selectors are quoted and must contain a non-whitespace name. The `on press key` and `on key press` forms also accept an unquoted single-token key name; multi-word key names use the `on key "..." pressed` or `when key "..." is pressed` forms. Key releases have matching `on release key` and `on key release` word orders, plus `on key "..." released` and `when key "..." is released` forms. Quotes must be balanced. Surrounding whitespace in quoted selectors is trimmed and matching is case-insensitive. Key aliases are normalized: `RETURN` maps to `ENTER`, and `ESC` maps to `ESCAPE`. `on tick:` uses the fixed logic rate, so avoid file I/O, expensive searches, and unbounded loops there. Use `{^...}` for high-frequency counters that do not need persistence, so they do not trigger unnecessary variable-file writes. Named trigger handlers run once when an actor starts overlapping a trigger area and once when that contact ends. Tween completion handlers run once when a deterministic entity movement finishes. Event-specific local values are catalogued in the [event context reference](event-context.md).
 
 ### Currently accepted event headers
 
@@ -42,6 +45,7 @@ An event header ends with `:`. Its commands are indented under it. Entity, trigg
 | Periodic | `every 1 second:` | Optional `on` prefix; positive numeric intervals in milliseconds, seconds, ticks, minutes, or hours (including documented abbreviations). The converted interval may not exceed seven days; tick intervals use the active `engine::tick_rate` setting. |
 | File attachment | `on file attach:` | `on file attached:` |
 | Key press | `on press key "SPACE":` | `on key press "SPACE":`, `on key "SPACE" pressed:`, `when key "SPACE" is pressed:`, `on press escape:`, `on press key escape:`, `when escape is pressed:` |
+| Key release | `on release key "SPACE":` | `on key release "SPACE":`, `on key "SPACE" released:`, `when key "SPACE" is released:`, `on release escape:`, `when escape is released:` |
 | Canvas button click | `on click button "resume_btn":` | `on button click "resume_btn":`, `on button "resume_btn" click:`, `on button "resume_btn" clicked:`, `when button "resume_btn" is clicked:` |
 | Projectile hit | `on projectile hit entity "warden":` | — |
 | Trigger enter/exit | `on entity "player" enter trigger "door":` / `on entity "player" exit trigger "door":` | — |
@@ -49,7 +53,7 @@ An event header ends with `:`. Its commands are indented under it. Entity, trigg
 | Tween completion | `on tween complete for entity "boulder":` | — |
 | Animation completion | `on animation complete "wake" for entity "player":` | — |
 
-Entity, clip, key, and button selectors are matched case-insensitively after trimming surrounding whitespace. A quoted selector containing only whitespace is invalid. This table records what the v0.11.0 development parser accepts today; it is not a claim that the event vocabulary has reached its final Skript-first design. In particular, general mouse, window-focus, room-lifecycle and wildcard collision events remain future design work.
+Entity, clip, key, and button selectors are matched case-insensitively after trimming surrounding whitespace. A quoted selector containing only whitespace is invalid. A key-release handler runs only when the host receives the matching key-up event; losing window focus clears held-key state but does not synthesize a release event. `key "W" is down` remains a separate held-state condition. This table records what the v0.11.0 development parser accepts today; it is not a claim that the event vocabulary has reached its final Skript-first design. In particular, general mouse, window-focus, room-lifecycle and wildcard collision events remain future design work.
 
 ## Global and event-local variables
 

@@ -87,6 +87,51 @@ on press key "SPACE":
 }
 
 
+void testKeyPressAndReleaseEdgesAreSeparate() {
+    const auto root = std::filesystem::temp_directory_path() / "cx-engine-test-key-release-events";
+    std::filesystem::remove_all(root);
+    std::filesystem::create_directories(root / "scripts");
+    {
+        std::ofstream file(root / "scripts" / "main.cx");
+        file << R"CX(
+set {press_count} to 0
+set {release_count} to 0
+on press key "SPACE":
+    add 1 to {press_count}
+on release key "SPACE":
+    add 1 to {release_count}
+)CX";
+    }
+
+    cx::Runtime runtime(root);
+    expect(runtime.loadScripts(), "key press/release event project should load");
+    runtime.setKeyDown("SPACE", true);
+    expect(runtime.keyDown("SPACE"), "held-key state should be set independently from press events");
+    runtime.pressKey("SPACE");
+    expect(runtime.getGlobal("press_count").numberOr() == 1.0,
+           "a key-down edge should fire the matching press handler once");
+    expect(runtime.getGlobal("release_count").numberOr() == 0.0,
+           "a key-down edge must not fire a release handler");
+
+    runtime.setKeyDown("SPACE", false);
+    runtime.releaseKey("SPACE");
+    expect(!runtime.keyDown("SPACE"), "the host should clear held state when the key is released");
+    expect(runtime.getGlobal("release_count").numberOr() == 1.0,
+           "a key-up edge should fire the matching release handler once");
+    expect(runtime.getGlobal("press_count").numberOr() == 1.0,
+           "a key-up edge must not fire a press handler");
+
+    runtime.executeConsole("/release SPACE");
+    expect(runtime.getGlobal("release_count").numberOr() == 2.0,
+           "the developer console should be able to simulate a key-release event");
+    runtime.setKeyDown("SPACE", true);
+    runtime.clearHeldKeys();
+    expect(!runtime.keyDown("SPACE"), "losing window focus should clear held keys");
+    expect(runtime.getGlobal("release_count").numberOr() == 2.0,
+           "clearing held keys after focus loss must not invent a key-release event");
+    std::filesystem::remove_all(root);
+}
+
 void testSendAndBroadcastShareTheDeveloperLogSink() {
     const auto root = std::filesystem::temp_directory_path() / "cx-engine-test-send-broadcast-alias";
     std::filesystem::remove_all(root);

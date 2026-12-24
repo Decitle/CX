@@ -25,7 +25,7 @@ void printUsage() {
               << "  cx-cli --check [project-folder]  Check existing scripts without modifying project files\n"
               << "  cx-cli --help                  Show this help\n\n"
               << "Runtime console: /help, /reload, /vars, /settings, /sprites, /paths, /lights,\n"
-              << "  /rooms, /textures, /status, /clear, /tick, /press KEY, /click BUTTON_ID,\n"
+              << "  /rooms, /textures, /status, /clear, /tick, /press KEY, /release KEY, /click BUTTON_ID,\n"
               << "  /attach \"/path/to/file\" X Y\n"
               << "Type a CX statement directly, for example: broadcast \"Hello!\"\n"
               << "CLI exit commands: /quit, quit, or exit. Use /help for command descriptions.\n";

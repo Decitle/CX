@@ -103,7 +103,7 @@ The accepted header aliases are “on file attach” and “on file attached”.
 
 ## Events without an extra payload
 
-The current on-load, on-tick, periodic, key-press, and canvas-button click handlers receive the normal fresh local scope, but the runtime does not currently populate a separate event-specific payload for them. Use the named event selector in the header (such as the key or button ID) and query current runtime state inside the handler.
+The current on-load, on-tick, periodic, key-press, key-release, and canvas-button click handlers receive the normal fresh local scope, but the runtime does not currently populate a separate event-specific payload for them. Use the named event selector in the header (such as the key or button ID) and query current runtime state inside the handler. A key-release callback runs for an actual key-up event delivered to the game window; focus loss clears held-key state without inventing release callbacks.
 
 There is no universal event object, dictionary of payload values, or generic collision/wildcard trigger event in this branch. Do not assume a local exists unless it is listed on this page or in the corresponding feature contract.
 

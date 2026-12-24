@@ -1666,9 +1666,17 @@ bool parseEventHeader(const std::string& header, EventHandler& event) {
         event.selector = "ESCAPE";
         return true;
     }
+    if (text == "on release escape:" || text == "when escape is released:") {
+        event.type = EventType::KeyRelease;
+        event.selector = "ESCAPE";
+        return true;
+    }
     static const std::regex keyPattern(R"REGEX(^on\s+(?:press\s+key|key\s+press)\s+(?:"([^"\s:]+)"|([^"\s:]+))\s*:$)REGEX", std::regex::icase);
     static const std::regex keyPressedPattern(R"REGEX(^on\s+key\s+"([^"\n]+)"\s+pressed\s*:$)REGEX", std::regex::icase);
     static const std::regex whenKeyPressedPattern(R"REGEX(^when\s+key\s+"([^"\n]+)"\s+is\s+pressed\s*:$)REGEX", std::regex::icase);
+    static const std::regex keyReleasePattern(R"REGEX(^on\s+(?:release\s+key|key\s+release)\s+(?:"([^"\s:]+)"|([^"\s:]+))\s*:$)REGEX", std::regex::icase);
+    static const std::regex keyReleasedPattern(R"REGEX(^on\s+key\s+"([^"\n]+)"\s+released\s*:$)REGEX", std::regex::icase);
+    static const std::regex whenKeyReleasedPattern(R"REGEX(^when\s+key\s+"([^"\n]+)"\s+is\s+released\s*:$)REGEX", std::regex::icase);
     static const std::regex buttonPattern(R"REGEX(^on\s+click\s+button\s+"([^"\n]+)"\s*:$)REGEX", std::regex::icase);
     static const std::regex buttonClickPattern(R"REGEX(^on\s+button\s+click\s+"([^"\n]+)"\s*:$)REGEX", std::regex::icase);
     static const std::regex buttonClickedPattern(R"REGEX(^on\s+button\s+"([^"\n]+)"\s+(?:click|clicked)\s*:$)REGEX", std::regex::icase);
@@ -1681,11 +1689,18 @@ bool parseEventHeader(const std::string& header, EventHandler& event) {
         event.selector = canonicalEventKey(rawKey);
         return true;
     }
-    if (std::regex_match(header, match, keyPressedPattern) ||
-        std::regex_match(header, match, whenKeyPressedPattern)) {
+    if (std::regex_match(header, match, keyReleasePattern)) {
+        const auto rawKey = trim(match[1].matched ? match[1].str() : match[2].str());
+        if (rawKey.empty()) return false;
+        event.type = EventType::KeyRelease;
+        event.selector = canonicalEventKey(rawKey);
+        return true;
+    }
+    if (std::regex_match(header, match, keyReleasedPattern) ||
+        std::regex_match(header, match, whenKeyReleasedPattern)) {
         const auto rawKey = trim(match[1].str());
         if (rawKey.empty()) return false;
-        event.type = EventType::KeyPress;
+        event.type = EventType::KeyRelease;
         event.selector = canonicalEventKey(rawKey);
         return true;
     }
