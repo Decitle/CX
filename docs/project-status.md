@@ -35,7 +35,7 @@ Run #135 passed all six native targets on `23884a96`, including the fade/shake r
 
 ## v0.12.0 gameplay foundations
 
-The first optional physics-body slice is implemented on the development branch: fixed-tick world-pixel velocity, configurable gravity, per-entity gravity scale, top-down zero-gravity movement, swept AABB tile/room-edge/static-blocker collision, grounded state and movement-ownership guards. The dedicated `cx-physics-tests` suite passed on Linux ARM64 as part of run #141's 32/32 CTest pass. That job then failed at extracted-package launch because the safe archive extractor did not preserve executable permission bits; this follow-up fixes ZIP/TAR mode preservation and adds regression tests. The six-target run is not green yet.
+The first optional physics-body slice is implemented on the development branch: fixed-tick world-pixel velocity, configurable gravity, per-entity gravity scale, top-down zero-gravity movement, swept AABB tile/room-edge/static-blocker collision, grounded state and movement-ownership guards. The dedicated `cx-physics-tests` suite passed on Linux ARM64 and Windows x86_64 during run #141. That run exposed two package checks: extraction needed to preserve executable bits (fixed in `0b067d5`), and Windows text-mode config generation changed LF to CRLF. The generated config is now written as canonical LF bytes; the replacement six-target run is the validation gate.
 
 ## Remaining v0.11.0 acceptance work
 

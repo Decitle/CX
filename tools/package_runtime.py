@@ -645,7 +645,7 @@ def main() -> int:
             # empty defaults only inside the packaged copy, not in the source.
             packaged_config = runtime_dir / "config.json"
             if not packaged_config.exists():
-                packaged_config.write_text("{}\n", encoding="utf-8")
+                packaged_config.write_bytes(b"{}\\n")
             copy_runtime_stage(args.stage, runtime_dir, args.target)
 
             # The sole starter project is directly inside CX-Engine/.
