@@ -669,6 +669,11 @@ void Runtime::runExecution(ExecutionContext& context) {
                     runtimeError(statement, "There is no entity named `" + id + "`.", "Create it first with create entity \"" + id + "\" with texture {$hero}.");
                     break;
                 }
+                if (entity->second.physicsEnabled) {
+                    runtimeError(statement, "A physics-enabled entity cannot follow a scripted tile path.",
+                        "Disable physics first, or keep this entity physics-driven and control it with velocity.");
+                    break;
+                }
                 const std::string pathName = lower(trim(statement.expression));
                 const auto path = paths_.find(pathName);
                 if (path == paths_.end() || path->second.waypoints.empty()) {
@@ -699,6 +704,11 @@ void Runtime::runExecution(ExecutionContext& context) {
                     break;
                 }
 
+                if (entity->second.physicsEnabled) {
+                    runtimeError(statement, "A physics-enabled entity cannot be controlled by a position tween.",
+                        "Disable physics first, or use velocity and gravity to move this entity.");
+                    break;
+                }
                 std::string pairText = trim(statement.expression);
                 if (pairText.size() >= 2 && pairText.front() == '(' && pairText.back() == ')')
                     pairText = trim(std::string_view(pairText).substr(1, pairText.size() - 2));
@@ -901,7 +911,73 @@ void Runtime::runExecution(ExecutionContext& context) {
                 }
                 SpriteObject& entity = found->second;
                 const auto property = statement.property;
-                if (property == "collision" || property == "avoid_solid_tiles" ||
+                if (property == "physics_enabled") {
+                    const bool enabled = lower(trim(statement.expression)) == "true";
+                    if (enabled && !entity.physicsEnabled) {
+                        entityTweens_.erase(id);
+                        entity.pathName.clear();
+                        entity.navigationTiles.clear();
+                        entity.navigationWaypoint = 0;
+                        entity.navigationGoal = {-1, -1};
+                    } else if (!enabled && entity.physicsEnabled) {
+                        entity.velocityX = 0.0F;
+                        entity.velocityY = 0.0F;
+                        entity.grounded = false;
+                    }
+                    entity.physicsEnabled = enabled;
+                    globals_["entity::" + id + "::velocity_x"] = Value(static_cast<double>(entity.velocityX));
+                    globals_["entity::" + id + "::velocity_y"] = Value(static_cast<double>(entity.velocityY));
+                    globals_["entity::" + id + "::grounded"] = Value(entity.grounded);
+                } else if (property == "velocity" || property == "velocity_x" ||
+                           property == "velocity_y" || property == "gravity_scale") {
+                    auto readFiniteNumber = [&](std::string_view expression, double& number) -> bool {
+                        Value evaluated = evaluateValue(expression, context, error);
+                        number = evaluated.numberOr(std::numeric_limits<double>::quiet_NaN());
+                        return error.empty() && evaluated.isNumber() && std::isfinite(number);
+                    };
+                    if (property == "velocity") {
+                        std::string pairText = trim(statement.expression);
+                        if (pairText.size() >= 2 && pairText.front() == '(' && pairText.back() == ')')
+                            pairText = trim(std::string_view(pairText).substr(1, pairText.size() - 2));
+                        const auto parts = splitTopLevelComma(pairText);
+                        double vx = 0.0, vy = 0.0;
+                        if (parts.size() != 2 || !readFiniteNumber(parts[0], vx) ||
+                            !readFiniteNumber(parts[1], vy) ||
+                            std::abs(vx) > 100000.0 || std::abs(vy) > 100000.0) {
+                            runtimeError(statement, "Entity velocity must contain two finite numbers from -100,000 to 100,000 pixels per second.",
+                                "Use: set entity \"player\" velocity to (180, -420).");
+                            break;
+                        }
+                        entity.velocityX = static_cast<float>(vx);
+                        entity.velocityY = static_cast<float>(vy);
+                    } else {
+                        double number = 0.0;
+                        if (!readFiniteNumber(statement.expression, number)) {
+                            runtimeError(statement, "Physics body values must be finite numbers.",
+                                "Use a numeric value such as set entity \"player\" vertical velocity to -420.");
+                            break;
+                        }
+                        if (property == "velocity_x" || property == "velocity_y") {
+                            if (std::abs(number) > 100000.0) {
+                                runtimeError(statement, "Entity velocity must be from -100,000 to 100,000 pixels per second.",
+                                    "Reduce the requested speed to a practical world-pixel value.");
+                                break;
+                            }
+                            if (property == "velocity_x") entity.velocityX = static_cast<float>(number);
+                            else entity.velocityY = static_cast<float>(number);
+                        } else {
+                            if (number < 0.0 || number > 10.0) {
+                                runtimeError(statement, "Entity gravity scale must be from 0 to 10.",
+                                    "Use 1 for normal gravity, 0 for top-down movement, or a value between 0 and 10.");
+                                break;
+                            }
+                            entity.gravityScale = static_cast<float>(number);
+                        }
+                    }
+                    globals_["entity::" + id + "::velocity_x"] = Value(static_cast<double>(entity.velocityX));
+                    globals_["entity::" + id + "::velocity_y"] = Value(static_cast<double>(entity.velocityY));
+                    globals_["entity::" + id + "::grounded"] = Value(entity.grounded);
+                } else if (property == "collision" || property == "avoid_solid_tiles" ||
                     property == "interactable" || property == "blocks_movement") {
                     const bool enabled = lower(trim(statement.expression)) == "true";
                     if (property == "collision") entity.collisionEnabled = enabled;
@@ -1248,6 +1324,30 @@ void Runtime::runExecution(ExecutionContext& context) {
                     if (keyDown("DOWN")) dy += 1.0F;
                 }
                 const float len=std::sqrt(dx*dx+dy*dy);
+                auto& inputEntity = found->second;
+                if (inputEntity.physicsEnabled) {
+                    entityTweens_.erase(id);
+                    if (inputEntity.gravityScale > 0.0F) {
+                        // Platform-style movement controls X; vertical velocity is
+                        // reserved for gravity, jumping and explicit knockback.
+                        inputEntity.velocityX = dx * speed;
+                    } else if (len > 0.001F) {
+                        inputEntity.velocityX = dx / len * speed;
+                        inputEntity.velocityY = dy / len * speed;
+                    } else {
+                        inputEntity.velocityX = 0.0F;
+                        inputEntity.velocityY = 0.0F;
+                    }
+                    if (std::abs(dx) > 0.001F || (inputEntity.gravityScale <= 0.0F && std::abs(dy) > 0.001F)) {
+                        if (std::abs(dx) > 0.001F && std::abs(dy) > 0.001F && inputEntity.gravityScale <= 0.0F)
+                            inputEntity.facingRow = dx < 0.0F ? (dy < 0.0F ? 3 : 1) : (dy < 0.0F ? 5 : 7);
+                        else if (std::abs(dx) > 0.001F)
+                            inputEntity.facingRow = dx < 0.0F ? 2 : 6;
+                        else
+                            inputEntity.facingRow = dy < 0.0F ? 4 : 0;
+                    }
+                    break;
+                }
                 if(len>0.001F) {
                     entityTweens_.erase(id);
                     dx=dx/len*speed/static_cast<float>(std::max(1U,settings_.tickRate));

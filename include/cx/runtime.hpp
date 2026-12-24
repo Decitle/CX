@@ -40,6 +40,7 @@ struct EngineSettings {
     bool vsync{true};
     unsigned int targetFps{0};
     unsigned int tickRate{60};
+    float gravity{980.0F}; // Downward world acceleration in pixels per second squared.
     bool consoleEnabled{true};
     bool showDebugOverlay{false};
     std::string textureFilter{"nearest"}; // Pixel-art-safe point filtering by default.
@@ -134,6 +135,12 @@ struct SpriteObject {
     float hitboxOffsetY{0.0F};
     float pathSpeedTilesPerSecond{1.25F};
     float moveSpeedPixelsPerSecond{150.0F};
+    // Optional fixed-tick physics; disabled by default for compatibility.
+    bool physicsEnabled{false};
+    float velocityX{0.0F};
+    float velocityY{0.0F};
+    float gravityScale{1.0F};
+    bool grounded{false};
     std::string pathName;
     std::size_t pathWaypoint{0};
     std::vector<TilePoint> navigationTiles;
@@ -461,6 +468,7 @@ private:
     void fireTweenComplete(std::string_view entityName, std::uint64_t instanceId,
                            std::uint64_t roomRevision, float finalX, float finalY);
     void updateEntityTweens();
+    void updatePhysicsBodies(float deltaSeconds);
     struct MovementBlockerSnapshot {
         std::uint64_t instanceId{0};
         std::uint32_t collisionLayer{0};

@@ -804,6 +804,46 @@ std::optional<Statement> parseStatement(const SourceLine& line, const std::files
         stmt.expression = trim(entityMatch[2].str());
         return stmt;
     }
+    static const std::regex setEntityPhysicsPattern(R"ENTITY(^set\s+entity\s+"([^"\n]+)"\s+physics\s+to\s+(true|false)\s*$)ENTITY", std::regex::icase);
+    if (std::regex_match(text, entityMatch, setEntityPhysicsPattern)) {
+        stmt.type = StatementType::SetEntityProperty;
+        stmt.target = lower(trim(entityMatch[1].str()));
+        stmt.property = "physics_enabled";
+        stmt.expression = lower(trim(entityMatch[2].str()));
+        return stmt;
+    }
+    static const std::regex setEntityVelocityPattern(R"ENTITY(^set\s+entity\s+"([^"\n]+)"\s+velocity\s+to\s+(.+)$)ENTITY", std::regex::icase);
+    if (std::regex_match(text, entityMatch, setEntityVelocityPattern)) {
+        stmt.type = StatementType::SetEntityProperty;
+        stmt.target = lower(trim(entityMatch[1].str()));
+        stmt.property = "velocity";
+        stmt.expression = trim(entityMatch[2].str());
+        return stmt;
+    }
+    static const std::regex setEntityHorizontalVelocityPattern(R"ENTITY(^set\s+entity\s+"([^"\n]+)"\s+horizontal\s+velocity\s+to\s+(.+)$)ENTITY", std::regex::icase);
+    if (std::regex_match(text, entityMatch, setEntityHorizontalVelocityPattern)) {
+        stmt.type = StatementType::SetEntityProperty;
+        stmt.target = lower(trim(entityMatch[1].str()));
+        stmt.property = "velocity_x";
+        stmt.expression = trim(entityMatch[2].str());
+        return stmt;
+    }
+    static const std::regex setEntityVerticalVelocityPattern(R"ENTITY(^set\s+entity\s+"([^"\n]+)"\s+vertical\s+velocity\s+to\s+(.+)$)ENTITY", std::regex::icase);
+    if (std::regex_match(text, entityMatch, setEntityVerticalVelocityPattern)) {
+        stmt.type = StatementType::SetEntityProperty;
+        stmt.target = lower(trim(entityMatch[1].str()));
+        stmt.property = "velocity_y";
+        stmt.expression = trim(entityMatch[2].str());
+        return stmt;
+    }
+    static const std::regex setEntityGravityScalePattern(R"ENTITY(^set\s+entity\s+"([^"\n]+)"\s+gravity\s+scale\s+to\s+(.+)$)ENTITY", std::regex::icase);
+    if (std::regex_match(text, entityMatch, setEntityGravityScalePattern)) {
+        stmt.type = StatementType::SetEntityProperty;
+        stmt.target = lower(trim(entityMatch[1].str()));
+        stmt.property = "gravity_scale";
+        stmt.expression = trim(entityMatch[2].str());
+        return stmt;
+    }
     static const std::regex setEntityBlocksMovementPattern(R"ENTITY(^set\s+entity\s+"([^"\n]+)"\s+blocks\s+movement\s+to\s+(true|false)\s*$)ENTITY", std::regex::icase);
     if (std::regex_match(text, entityMatch, setEntityBlocksMovementPattern)) {
         stmt.type = StatementType::SetEntityProperty;

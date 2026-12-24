@@ -337,6 +337,7 @@ void Runtime::resetRuntimeState(bool resetGlobals) {
         globals_["engine::vsync"] = settings_.vsync;
         globals_["engine::target_fps"] = static_cast<double>(settings_.targetFps);
         globals_["engine::tick_rate"] = static_cast<double>(settings_.tickRate);
+        globals_["engine::gravity"] = static_cast<double>(settings_.gravity);
         globals_["engine::console_enabled"] = settings_.consoleEnabled;
         globals_["engine::show_debug_overlay"] = settings_.showDebugOverlay;
         globals_["engine::texture_filter"] = settings_.textureFilter;
@@ -409,7 +410,7 @@ void Runtime::loadConfig() {
         std::string error;
         if (!applySetting(name, value, error)) {
             appendDiagnostic(diagnostics_, {false, filePath, lineNumber, error,
-                "Supported options: window_title, window_width, window_height, vsync, target_fps, tick_rate, console_enabled, show_debug_overlay, texture_filter, pixel_perfect, lighting_enabled, screen_flash, ambient_light, lighting_quality, ui_scale, ui_reference_width, ui_reference_height, world_view_height_tiles, camera_follow, resolution_mode, font_path.",
+                "Supported options: window_title, window_width, window_height, vsync, target_fps, tick_rate, gravity, console_enabled, show_debug_overlay, texture_filter, pixel_perfect, lighting_enabled, screen_flash, ambient_light, lighting_quality, ui_scale, ui_reference_width, ui_reference_height, world_view_height_tiles, camera_follow, resolution_mode, font_path.",
                 1, static_cast<int>(key.size()), cleaned});
         }
     }
@@ -674,6 +675,7 @@ void Runtime::fireProjectileHit(std::string_view targetName, std::string_view pr
 void Runtime::updateEntities() {
     updateEntityTweens();
     const float dt=1.0F/static_cast<float>(std::max(1U,settings_.tickRate));
+    updatePhysicsBodies(dt);
     const auto* room=rooms_.activeRoom();
     const float tile=room?static_cast<float>(std::max(1,room->tileSize)):32.0F;
     auto steer=[&](SpriteObject& entity,float dx,float dy,float maxDistance) {
@@ -699,7 +701,8 @@ void Runtime::updateEntities() {
     // by the texture registry; it is not A* and does not account for moving obstacles.
     for(auto& [id,entity]:sprites_) {
         (void)id;
-        if(!entity.entity || entity.projectile || entity.pathName.empty() || entityTweens_.contains(id)) continue;
+        if(!entity.entity || entity.projectile || entity.physicsEnabled ||
+           entity.pathName.empty() || entityTweens_.contains(id)) continue;
         const auto pathIt=paths_.find(entity.pathName);
         if(pathIt==paths_.end() || pathIt->second.waypoints.empty()) { entity.pathName.clear(); continue; }
         const auto& route=pathIt->second.waypoints;
@@ -1328,7 +1331,7 @@ void Runtime::setVariable(std::string_view rawName, Value value, ExecutionContex
     if (name.starts_with("engine::")) {
         std::string error;
         if (!applySetting(name, value, error)) {
-            if (origin) runtimeError(*origin, error, "Supported settings: engine::window_title, engine::window_width, engine::window_height, engine::vsync, engine::target_fps, engine::tick_rate, engine::console_enabled, engine::show_debug_overlay, engine::texture_filter, engine::pixel_perfect, engine::lighting_enabled, engine::screen_flash, engine::ambient_light, engine::lighting_quality, engine::ui_scale, engine::ui_reference_width, engine::ui_reference_height, engine::world_view_height_tiles, engine::camera_follow, engine::resolution_mode, engine::font_path");
+            if (origin) runtimeError(*origin, error, "Supported settings: engine::window_title, engine::window_width, engine::window_height, engine::vsync, engine::target_fps, engine::tick_rate, engine::gravity, engine::console_enabled, engine::show_debug_overlay, engine::texture_filter, engine::pixel_perfect, engine::lighting_enabled, engine::screen_flash, engine::ambient_light, engine::lighting_quality, engine::ui_scale, engine::ui_reference_width, engine::ui_reference_height, engine::world_view_height_tiles, engine::camera_follow, engine::resolution_mode, engine::font_path");
             else appendDiagnostic(diagnostics_, {false, "<console>", 0, error, "Check the setting name and value type.", 1, 1});
             return;
         }
@@ -1372,6 +1375,13 @@ bool Runtime::applySetting(std::string_view nameView, const Value& value, std::s
             }
         }
         settings_.tickRate = nextTickRate;
+    } else if (name == "engine::gravity") {
+        const double gravity = value.numberOr(std::numeric_limits<double>::quiet_NaN());
+        if (!value.isNumber() || !std::isfinite(gravity) || gravity < 0.0 || gravity > 10000.0) {
+            error = "engine::gravity must be a finite number from 0 to 10,000 pixels per second squared.";
+            return false;
+        }
+        settings_.gravity = static_cast<float>(gravity);
     } else if (name == "engine::console_enabled") {
         if (!value.isBool()) { error = "`engine::console_enabled` must be true or false."; return false; }
         settings_.consoleEnabled = value.truthy();

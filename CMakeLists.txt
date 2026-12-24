@@ -181,6 +181,11 @@ if(CX_BUILD_TESTS)
     target_link_libraries(cx-motion-tests PRIVATE cx_core)
     add_test(NAME cx-motion-tests COMMAND cx-motion-tests)
 
+    # Optional fixed-tick physics bodies are tested separately from scripted tweens.
+    add_executable(cx-physics-tests tests/physics_runtime_tests.cpp)
+    target_link_libraries(cx-physics-tests PRIVATE cx_core)
+    add_test(NAME cx-physics-tests COMMAND cx-physics-tests)
+
     # Textured beams use renderer-neutral state and geometry so core tests do not need SFML.
     add_executable(cx-beam-effect-tests tests/beam_effect_tests.cpp)
     target_link_libraries(cx-beam-effect-tests PRIVATE cx_core)
