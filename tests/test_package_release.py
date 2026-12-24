@@ -106,7 +106,6 @@ class PackageReleaseTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             project = Path(temporary) / "quickstart"
             (project / "scripts").mkdir(parents=True)
-            (project / "config.json").write_text("{}\n", encoding="utf-8")
             (project / "scripts" / "main.cx").write_text("broadcast \"hello\"\n", encoding="utf-8")
             (project / "variables.csv").write_text("score,0\n", encoding="utf-8")
             with self.assertRaisesRegex(RuntimeError, "generated persistent state"):
@@ -302,7 +301,6 @@ class PackageReleaseTests(unittest.TestCase):
             (stage / "share" / "doc" / "SFML" / "readme.md").write_text("development documentation\\n", encoding="utf-8")
 
             (project / "scripts").mkdir(parents=True)
-            (project / "config.json").write_text("{}\n", encoding="utf-8")
             (project / "README.md").write_text("Quickstart project\n", encoding="utf-8")
             (project / "scripts" / "main.cx").write_text("broadcast \"ready\"\n", encoding="utf-8")
 
@@ -466,7 +464,6 @@ class PackageReleaseTests(unittest.TestCase):
             (stage / "lib" / "libsfml-graphics.so.3.1.0").write_bytes(b"SFML shared library fixture")
 
             (project / "scripts").mkdir(parents=True)
-            (project / "config.json").write_text("{}\n", encoding="utf-8")
             (project / "README.md").write_text("Quickstart project\n", encoding="utf-8")
             (project / "scripts" / "main.cx").write_text('broadcast "ready"\n', encoding="utf-8")
 
@@ -502,6 +499,10 @@ class PackageReleaseTests(unittest.TestCase):
                 self.assertIn("README.md", names)
                 self.assertIn("LICENSES.txt", names)
                 self.assertIn("CX-Engine/scripts/main.cx", names)
+                self.assertIn("CX-Engine/config.json", names)
+                config_file = packed.extractfile("CX-Engine/config.json")
+                self.assertIsNotNone(config_file)
+                self.assertEqual(config_file.read(), b"{}\n")
                 self.assertFalse(any(name.startswith("bin/") or name.startswith("lib/") for name in names))
                 self.assertNotIn("LICENSE", names)
                 self.assertNotIn("THIRD_PARTY_NOTICES.md", names)

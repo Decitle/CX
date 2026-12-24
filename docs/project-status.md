@@ -31,7 +31,7 @@ The branch has moved well beyond the original v0.10.14 baseline. Its implemented
 - Cross-platform runtime packaging fixes and successful six-target validation.
 - CI now syntax-checks each standalone `.cx` example and every multi-file example project through `tools/check_examples.py`; graphical smoke tests and runtime behavior tests remain separate.
 
-Run #135 passed all six native targets on `23884a96`, including the fade/shake room-transition and interrupted-fade integration test. Run #134 separately passed the animation/room-transition callback integration test. The latest CI green state is current with the branch head.
+Run #135 passed all six native targets on `23884a96`, including the fade/shake room-transition and interrupted-fade integration test. Run #137 confirmed the new package-smoke CTest suite passes, but exposed that the runtime packager incorrectly required optional `config.json` in starter projects. This follow-up generates an empty config only in the packaged copy and extends the package integration test; fresh six-target validation is pending.
 
 ## Remaining v0.11.0 acceptance work
 
@@ -61,7 +61,7 @@ The development documentation changes are still confined to the unmerged branch.
 
 ## Next priorities
 
-1. Complete six-target CI for clean extracted Number Hunt runtime-package verification, including packaged CLI validation and graphical launch on Windows/Linux.
+1. Complete six-target CI for clean extracted Number Hunt runtime-package verification, including optional-config packaging, packaged CLI validation, and graphical launch on Windows/Linux.
 2. Continue cross-system end-to-end scenarios from `docs/ENGINE_INTEROPERABILITY_AUDIT.md`, prioritizing renderer-level UI layering and remaining room-bound event-family interactions.
 3. Expand the positive/negative syntax corpus to every advertised syntax family and compatibility alias.
 4. Bring examples, beginner materials, feature pages, and versioned reference generation into alignment with accepted canonical grammar.

@@ -626,8 +626,11 @@ def main() -> int:
             raise RuntimeError(f"Graphical runtime executable is missing from install stage: bin/{exe}")
         if not (args.stage / "bin" / cli).is_file():
             raise RuntimeError(f"CLI executable is missing from install stage: bin/{cli}")
-        if not (args.project / "config.json").is_file() or not (args.project / "scripts" / "main.cx").is_file():
-            raise RuntimeError("Starter project must contain config.json and scripts/main.cx")
+        if not (args.project / "scripts" / "main.cx").is_file():
+            raise RuntimeError("Starter project must contain scripts/main.cx")
+        source_config = args.project / "config.json"
+        if source_config.exists() and not source_config.is_file():
+            raise RuntimeError("Starter project config.json must be a regular file when present.")
 
         sfml_license = find_sfml_license(args.build_dir, args.sfml_license)
         validate_starter_project(args.project)
@@ -638,6 +641,11 @@ def main() -> int:
             # CX-Engine is a directly runnable project folder: it holds the
             # executables, shared runtime libraries, and a copy of the starter.
             copy_tree(args.project, runtime_dir)
+            # config.json is optional for normal projects. Add the documented
+            # empty defaults only inside the packaged copy, not in the source.
+            packaged_config = runtime_dir / "config.json"
+            if not packaged_config.exists():
+                packaged_config.write_text("{}\n", encoding="utf-8")
             copy_runtime_stage(args.stage, runtime_dir, args.target)
 
             # The sole starter project is directly inside CX-Engine/.
