@@ -116,7 +116,10 @@ class PackageReleaseTests(unittest.TestCase):
             root = Path(temporary)
             source = root / "source"
             (source / "scripts").mkdir(parents=True)
-            (source / "config.json").write_text("{}\n", encoding="utf-8")
+            (source / "config.json").write_text(
+                '{\n  "window_title": "My Game",\n  "console_enabled": true\n}\n',
+                encoding="utf-8",
+            )
             (source / "scripts" / "main.cx").write_text("broadcast \"hello\"\n", encoding="utf-8")
             copied = smoke_graphical.prepare_smoke_project(source, root / "smoke-copy")
             (copied / "variables.csv").write_text("score,1\n", encoding="utf-8")
@@ -429,7 +432,10 @@ class PackageReleaseTests(unittest.TestCase):
                 self.assertNotIn("THIRD_PARTY_NOTICES.md", names)
                 self.assertFalse(any(name.startswith("third-party-licenses/") for name in names))
                 self.assertEqual(zipped.read("CX-Engine/scripts/main.cx").replace(b"\r\n", b"\n"), b"broadcast \"ready\"\n")
-                self.assertEqual(zipped.read("CX-Engine/config.json").replace(b"\r\n", b"\n"), b"{}\n")
+                self.assertEqual(
+                    zipped.read("CX-Engine/config.json").replace(b"\r\n", b"\n"),
+                    b'{\n  "window_title": "My Game",\n  "console_enabled": true\n}\n',
+                )
                 payloads = {
                     name: zipped.read(name)
                     for name in ("CX-Engine/cx-engine.exe", "CX-Engine/cx-cli.exe", "CX-Engine/sfml-graphics-3.dll")
@@ -502,7 +508,10 @@ class PackageReleaseTests(unittest.TestCase):
                 self.assertIn("CX-Engine/config.json", names)
                 config_file = packed.extractfile("CX-Engine/config.json")
                 self.assertIsNotNone(config_file)
-                self.assertEqual(config_file.read(), b"{}\n")
+                self.assertEqual(
+                    config_file.read(),
+                    b'{\n  "window_title": "My Game",\n  "console_enabled": true\n}\n',
+                )
                 self.assertFalse(any(name.startswith("bin/") or name.startswith("lib/") for name in names))
                 self.assertNotIn("LICENSE", names)
                 self.assertNotIn("THIRD_PARTY_NOTICES.md", names)

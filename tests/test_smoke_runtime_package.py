@@ -19,7 +19,10 @@ from tools import smoke_runtime_package as smoke
 def write_package(root: Path, target: str = "linux-x86_64") -> None:
     runtime = root / "CX-Engine"
     (runtime / "scripts").mkdir(parents=True)
-    (runtime / "config.json").write_text("{}", encoding="utf-8")
+    (runtime / "config.json").write_text(
+        '{\n  "window_title": "My Game",\n  "console_enabled": true\n}\n',
+        encoding="utf-8",
+    )
     (runtime / "scripts" / "main.cx").write_text(
         'canvas "NumberHunt":\n    create text "Number Hunt" at (20, 20) font size 24\n',
         encoding="utf-8",

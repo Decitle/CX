@@ -641,11 +641,14 @@ def main() -> int:
             # CX-Engine is a directly runnable project folder: it holds the
             # executables, shared runtime libraries, and a copy of the starter.
             copy_tree(args.project, runtime_dir)
-            # config.json is optional for normal projects. Add the documented
-            # empty defaults only inside the packaged copy, not in the source.
+            # config.json is optional for normal projects. The packaged starter
+            # still gets the same small, valid baseline as a newly scaffolded project.
+            # Keep this file local to the package copy; never modify the source project.
             packaged_config = runtime_dir / "config.json"
             if not packaged_config.exists():
-                packaged_config.write_bytes(b"{}\n")
+                packaged_config.write_bytes(
+                    b'{\n  "window_title": "My Game",\n  "console_enabled": true\n}\n'
+                )
             copy_runtime_stage(args.stage, runtime_dir, args.target)
 
             # The sole starter project is directly inside CX-Engine/.
