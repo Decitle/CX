@@ -35,7 +35,7 @@ Run #135 passed all six native targets on `23884a96`, including the fade/shake r
 
 ## v0.12.0 gameplay foundations
 
-The first optional physics-body slice is implemented on the development branch: fixed-tick world-pixel velocity, configurable gravity, per-entity gravity scale, top-down zero-gravity movement, swept AABB tile/room-edge/static-blocker collision, grounded state and movement-ownership guards. The dedicated test target is `cx-physics-tests`. This code is not yet validated by CI; dynamic body-vs-body response, friction/drag, one-way platforms and slopes remain follow-up work.
+The first optional physics-body slice is implemented on the development branch: fixed-tick world-pixel velocity, configurable gravity, per-entity gravity scale, top-down zero-gravity movement, swept AABB tile/room-edge/static-blocker collision, grounded state and movement-ownership guards. The dedicated `cx-physics-tests` suite passed on Linux ARM64 as part of run #141's 32/32 CTest pass. That job then failed at extracted-package launch because the safe archive extractor did not preserve executable permission bits; this follow-up fixes ZIP/TAR mode preservation and adds regression tests. The six-target run is not green yet.
 
 ## Remaining v0.11.0 acceptance work
 

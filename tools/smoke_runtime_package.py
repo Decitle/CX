@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 from pathlib import Path, PurePosixPath
 import shutil
 import stat
@@ -31,13 +32,18 @@ def safe_member_path(raw_name: str) -> PurePosixPath:
     return path
 
 
-def _write_member(destination: Path, relative: PurePosixPath, source) -> None:
+def _write_member(destination: Path, relative: PurePosixPath, source, mode: int | None = None) -> None:
     target = destination.joinpath(*relative.parts)
     target.parent.mkdir(parents=True, exist_ok=True)
     if target.exists():
         raise RuntimeError(f"Duplicate archive member: {relative.as_posix()}")
     with target.open("xb") as output:
         shutil.copyfileobj(source, output)
+    # The packaged CLI and engine must remain executable after extraction on
+    # POSIX systems. Only regular-file permission bits are copied; special file
+    # types and links are rejected before this helper is called.
+    if mode is not None:
+        os.chmod(target, stat.S_IMODE(mode))
 
 
 def extract_archive(archive: Path, destination: Path) -> None:
@@ -66,7 +72,8 @@ def extract_archive(archive: Path, destination: Path) -> None:
                     target.mkdir(parents=True, exist_ok=True)
                 else:
                     with packed.open(item, "r") as source:
-                        _write_member(destination, relative, source)
+                        permission_mode = stat.S_IMODE(mode) if mode else None
+                        _write_member(destination, relative, source, permission_mode)
         return
 
     if tarfile.is_tarfile(archive):
@@ -81,7 +88,7 @@ def extract_archive(archive: Path, destination: Path) -> None:
                     if source is None:
                         raise RuntimeError(f"Could not read TAR member: {item.name}")
                     with source:
-                        _write_member(destination, relative, source)
+                        _write_member(destination, relative, source, item.mode)
                 else:
                     raise RuntimeError(f"Unsupported TAR member type: {item.name}")
         return

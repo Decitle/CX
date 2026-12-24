@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 from pathlib import Path
 import stat
 import sys
@@ -25,6 +26,9 @@ def write_package(root: Path, target: str = "linux-x86_64") -> None:
     )
     (runtime / ("cx-engine.exe" if target.startswith("windows-") else "cx-engine")).write_bytes(b"engine fixture")
     (runtime / ("cx-cli.exe" if target.startswith("windows-") else "cx-cli")).write_bytes(b"cli fixture")
+    if not target.startswith("windows-"):
+        (runtime / "cx-engine").chmod(0o755)
+        (runtime / "cx-cli").chmod(0o755)
     (root / "README.md").write_text("Start Number Hunt.", encoding="utf-8")
     (root / "LICENSES.txt").write_text("License fixture.", encoding="utf-8")
 
@@ -67,6 +71,9 @@ class RuntimePackageSmokeTests(unittest.TestCase):
         self.assertTrue(runtime.is_dir())
         self.assertTrue(engine.is_file())
         self.assertTrue(cli.is_file())
+        if os.name != "nt":
+            self.assertTrue(cli.stat().st_mode & 0o111,
+                            "ZIP extraction must preserve the packaged CLI executable bits")
 
     def test_tar_gz_extracts_and_manifest_verifies(self) -> None:
         package = self.root / "source"
@@ -79,7 +86,10 @@ class RuntimePackageSmokeTests(unittest.TestCase):
                     packed.add(path, arcname=path.relative_to(package).as_posix(), recursive=False)
         extracted = self.root / "extract"
         smoke.extract_archive(archive, extracted)
-        smoke.verify_package(extracted, "linux-x86_64")
+        _runtime, _engine, cli = smoke.verify_package(extracted, "linux-x86_64")
+        if os.name != "nt":
+            self.assertTrue(cli.stat().st_mode & 0o111,
+                            "TAR extraction must preserve the packaged CLI executable bits")
 
     def test_zip_path_traversal_is_rejected(self) -> None:
         archive = self.root / "bad.zip"
