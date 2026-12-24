@@ -7,7 +7,9 @@
 
 **Package validation (run #144):** [GitHub Actions run 51685298298](https://github.com/Decitle/CX/actions/runs/51685298298) built the native targets and passed CTest on the observed Linux and Windows jobs, but those jobs failed the extracted Number Hunt launch check because the package generator wrote `{}` as `config.json`. CX's configuration reader accepts a multiline object with one quoted setting per line, not an empty one-line object. The newline-only fix in `92d9bf9` corrected the file ending but not its contents.
 
-**Follow-up changes:** key-release events were added in [commit `def94f5`](https://github.com/Decitle/CX/commit/def94f503fb5034c631b6d5e84f2e2291c877fc7); [commit `79d37f2`](https://github.com/Decitle/CX/commit/79d37f2b02ad30fd41808a9864c7fbb989887bd8) then changed the package default to match the valid minimal project scaffold and updated package assertions/fixtures. Runs #147 and #148 were cancelled before platform jobs completed as newer branch updates superseded them. Run #149 was pending at this status checkpoint with no platform jobs reported yet. Treat the key-release and package changes as **not yet CI-verified** until a complete six-target run passes.
+**Follow-up changes:** key-release events were added in [commit `def94f5`](https://github.com/Decitle/CX/commit/def94f503fb5034c631b6d5e84f2e2291c877fc7); [commit `79d37f2`](https://github.com/Decitle/CX/commit/79d37f2b02ad30fd41808a9864c7fbb989887bd8) then changed the package default to match the valid minimal project scaffold and updated package assertions/fixtures. [Commit `9987292`](https://github.com/Decitle/CX/commit/99872921037ec9629e9a650c0ed5f7f35f1d6447) registers the new runtime key-edge regression test in the C++ test runner.
+
+**CI gate:** the observed package-smoke failures are from run #144, before the valid-config correction. Runs #147–#150 were cancelled before platform jobs completed as newer branch updates superseded them. Run #151 was pending with no jobs assigned at the latest check. There is **no complete CI result for the current key-release/package changes**; require a fresh full six-target run before calling this checkpoint verified.
 
 **First-run setup:** the regular graphical build uses CMake's defaults; no CX-specific configuration flags are required. An empty project folder is scaffolded automatically, `config.json` is optional, and the getting-started guide now explains that a creator can begin with a folder and a `.cx` script.
 
@@ -16,7 +18,7 @@
 The repository has two branches:
 
 - `main` remains the published v0.10.14 line and has not been modified by the v0.11.0 work.
-- `v0.11.0-language-overhaul` contains the active development work and is the head of draft PR #2. As of 2026-12-24 it is 126 commits ahead of `main` with no commits behind. The branch remains unmerged; `main` is still the published v0.10.14 line.
+- `v0.11.0-language-overhaul` contains the active development work and is the head of draft PR #2. The development branch remains ahead of `main` with no commits behind. The ahead count changes as the active work progresses; the branch remains unmerged. The branch remains unmerged; `main` is still the published v0.10.14 line.
 
 The branches are **not merged**. That is intentional. PR #2 must remain a draft until the language acceptance work, documentation, examples, compatibility coverage, release verification and owner review are complete. Do not tag or publish v0.11.0 based on one isolated syntax improvement or a green CI run.
 
@@ -35,7 +37,7 @@ The branch has moved well beyond the original v0.10.14 baseline. Its implemented
 - Typed sprite/entity object references with live-instance identity, property getters, the shared `<property> of <object>` setter grammar, and its equivalent possessive setter form. Supported getter/setter aliases, texture/visibility writes, maximum-health spellings, type restrictions and stale-handle behavior have expanded runtime test coverage.
 - Entity classification and tag collection operations, including whole-set tags, add, remove, clear and has-tag checks.
 - Expanded tests for expressions, loops, event syntax and runtime payloads, object-reference property aliases, variable effects, room transitions, screen effects, entity tags, and packaging.
-- Cross-platform runtime packaging and six-target validation are covered; the last fully green matrix is run #135. The package-default correction and key-release event work remain pending a complete current six-target CI result.
+- Cross-platform runtime packaging and six-target validation are covered by the test workflow; the last fully green matrix is run #135. The package-default correction and key-release event work remain pending a complete current six-target CI result.
 - CI now syntax-checks each standalone `.cx` example and every multi-file example project through `tools/check_examples.py`; graphical smoke tests and runtime behavior tests remain separate.
 
 Run #135 passed all six native targets on `23884a96`, including the fade/shake room-transition and interrupted-fade integration test. On 2026-12-24, run #147 then exposed the invalid one-line empty config in extracted packages; run #148 is the follow-up after the package default was aligned with the project scaffold. The capability audit/roadmap are committed, and the optional physics-body first slice is now at `026a49b`; keep that later milestone separate from v0.11.0 language acceptance.
