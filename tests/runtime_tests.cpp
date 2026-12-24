@@ -2248,6 +2248,7 @@ int main() {
     try {
         testValueConversions();
         testParserAndLocalVariables();
+        testKeyPressAndReleaseEdgesAreSeparate();
         testSendAndBroadcastShareTheDeveloperLogSink();
         testSyntaxSuggestions();
         testFriendlyTerminalDiagnostics();
