@@ -155,15 +155,9 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          $archive = Get-ChildItem dist -File | Where-Object { $_.Name -match '\\.zip
-        with:
-          name: CXEngine-${{ matrix.target }}-${{ github.run_number }}-${{ github.sha }}
-          path: dist/*
-          if-no-files-found: error
-          retention-days: 14
- } | Select-Object -First 1
-          if (-not $archive) { throw 'Runtime ZIP archive was not produced.' }
-          python tools/smoke_runtime_package.py --archive $archive.FullName --target ${{ matrix.target }} --seconds 4
+          $archive = Get-ChildItem -Path dist -Filter '*.zip' -File | Select-Object -First 1
+          if ($null -eq $archive) { throw 'Runtime ZIP archive was not produced.' }
+          python tools/smoke_runtime_package.py --archive "$($archive.FullName)" --target ${{ matrix.target }} --seconds 4
 
       - name: Smoke extracted Number Hunt runtime package (Linux)
         if: runner.os == 'Linux'

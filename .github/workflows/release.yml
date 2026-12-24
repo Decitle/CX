@@ -154,57 +154,9 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          $archive = Get-ChildItem dist -File | Where-Object { $_.Name -match '\\.zip
-        with:
-          name: runtime-${{ matrix.target }}
-          path: dist/*
-          if-no-files-found: error
-          retention-days: 7
-
-  publish:
-    name: Publish GitHub Release
-    needs: [runtime, documentation]
-    runs-on: ubuntu-24.04
-    steps:
-      - name: Check out the tagged source for release verification
-        uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event.inputs.tag || github.ref_name }}
-          persist-credentials: false
-      - name: Download all verified runtime and documentation assets
-        uses: actions/download-artifact@v4
-        with:
-          pattern: "*"
-          path: release-assets
-          merge-multiple: true
-      - name: Verify complete release asset set and package contents
-        shell: bash
-        run: |
-          TAG='${{ github.event.inputs.tag || github.ref_name }}'
-          VERSION="${TAG#v}"
-          python tools/verify_release_assets.py \
-            --directory release-assets \
-            --version "$VERSION" \
-            --repository "$GITHUB_REPOSITORY"
-      - name: Publish release and attach verified packages
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: ${{ github.event.inputs.tag || github.ref_name }}
-          name: CX Engine ${{ github.event.inputs.tag || github.ref_name }}
-          generate_release_notes: true
-          append_body: true
-          body: |
-            ## Version-matched documentation
-
-            Download or open the standalone HTML reference for this exact release:
-            https://github.com/${{ github.repository }}/releases/download/${{ github.event.inputs.tag || github.ref_name }}/0_CX-Docs-${{ github.event.inputs.tag || github.ref_name }}.html
-
-            The detailed guide links in this file are pinned to the same source tag.
-          prerelease: ${{ contains(github.event.inputs.tag || github.ref_name, '-') }}
-          files: release-assets/*
- } | Select-Object -First 1
-          if (-not $archive) { throw 'Runtime ZIP archive was not produced.' }
-          python tools/smoke_runtime_package.py --archive $archive.FullName --target ${{ matrix.target }} --seconds 4
+          $archive = Get-ChildItem -Path dist -Filter '*.zip' -File | Select-Object -First 1
+          if ($null -eq $archive) { throw 'Runtime ZIP archive was not produced.' }
+          python tools/smoke_runtime_package.py --archive "$($archive.FullName)" --target ${{ matrix.target }} --seconds 4
 
       - name: Smoke extracted Number Hunt runtime package (Linux)
         if: runner.os == 'Linux'
