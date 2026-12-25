@@ -45,7 +45,7 @@ Feature-specific contracts are documented under [features/](features/), includin
 
 ## Repository and release status
 
-The latest published runtime remains [v0.10.14-preview.8](https://github.com/Decitle/CX/releases/tag/v0.10.14-preview.8). The v0.11.0 Skript-like overhaul is being developed on an open draft branch and is not yet merged or released. The latest completed six-platform green run is [#153](https://github.com/Decitle/CX/actions/runs/51693613451); mouse press/release/move support and held-button conditions are in the next validation run.
+The latest published runtime remains [v0.10.14-preview.8](https://github.com/Decitle/CX/releases/tag/v0.10.14-preview.8). The v0.11.0 Skript-like overhaul is being developed on an open draft branch and is not yet merged or released. The latest completed six-platform green run is [#157](https://github.com/Decitle/CX/actions/runs/51853620098), which validates mouse press/release/move support, held-button conditions and the full current test/package suite.
 
 The searchable `reference.html` continues to describe v0.10.14 until the v0.11.0 language surface is accepted. The development syntax guide and audit are separate on purpose. The capability matrix also distinguishes mature workflows from limited subsystems and missing engine features; the current-head CI run must pass before the new package-acceptance path is considered validated. For the exact repository/PR state and remaining release gates, see [Project status](project-status.md).
 

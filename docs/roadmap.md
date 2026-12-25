@@ -9,7 +9,7 @@ The roadmap is dependency-ordered, not a delivery-date promise. It distinguishes
 - Published runtime: [v0.10.14-preview.8](https://github.com/Decitle/CX/releases/tag/v0.10.14-preview.8).
 - `main` and the public versioned reference remain on v0.10.14 until the development branch is accepted.
 - The active branch is `v0.11.0-language-overhaul`; draft PR [#2](https://github.com/Decitle/CX/pull/2) remains open and unmerged.
-- The latest all-six-target green source/runtime matrix is [run #153](https://github.com/Decitle/CX/actions/runs/51693613451), which includes the package-default correction, key press/release tests and extracted runtime smoke checks; see [project status](project-status.md) for the next validation gate.
+- The latest all-six-target green matrix is [run #157](https://github.com/Decitle/CX/actions/runs/51853620098), which includes mouse press/release/move events, held-button conditions, regression tests, example syntax checks and extracted runtime package checks; see [project status](project-status.md) for remaining acceptance work.
 
 ## v0.11.0 — language consistency and first-game acceptance
 
@@ -20,7 +20,7 @@ The roadmap is dependency-ordered, not a delivery-date promise. It distinguishes
 - Natural random scalar/list expressions, seeded streams, natural math, comparisons and predicates.
 - Typed sprite/entity references, common property getter/setter contracts and possessive setter alias.
 - Typed function parameters, optional trailing defaults, return types and runtime validation.
-- Event payload contracts, positive/negative event-header corpus, suspended-handler lifecycle and room-context safety; mouse press/release/move events now expose cursor coordinates and drag deltas.
+- Event payload contracts, positive/negative event-header corpus, suspended-handler lifecycle and room-context safety; mouse press/release/move events expose cursor coordinates and drag deltas, and held-button conditions support tick polling.
 - Fixed-step tweens, paths, collision filters, triggers, focus, projectiles, named animation clips, lights/beams, screen effects and canvas UI.
 - Cross-system tests for animation completion across room transitions and fade/shake interruption across room transitions.
 - CI syntax checks for standalone examples and multi-file projects.

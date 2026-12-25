@@ -56,6 +56,27 @@ on press key "SPACE":
 
 Use `on tick:` for state that genuinely needs updating each logic step, such as movement while a key is held. Keep tick handlers short because they run frequently. Use `every 1 second:` for slower periodic tasks. Do not create an endless loop without an exit or a deliberate `wait`.
 
+Mouse press/release events are useful for one-time actions; `on mouse move:` supplies the pointer position and signed pixel deltas. Held state can be queried from an event or any condition block with `mouse button "LEFT" is down`. For a drag gesture:
+
+```skript
+on press mouse button "LEFT":
+    set {^drag_start_x} to {_mouse_x}
+    set {^drag_start_y} to {_mouse_y}
+    set {^drag_distance_x} to 0
+    set {^drag_distance_y} to 0
+
+on mouse move:
+    if mouse button "LEFT" is down:
+        add {_mouse_delta_x} to {^drag_distance_x}
+        add {_mouse_delta_y} to {^drag_distance_y}
+
+on release mouse button "LEFT":
+    set {^last_drop_x} to {_mouse_x}
+    set {^last_drop_y} to {_mouse_y}
+```
+
+Mouse coordinates are window/client pixels from the top-left, not room/world coordinates. This example tracks a gesture; it does not automatically move a UI element or sprite. The `{^...}` variables are RAM-only, making them a better fit than persistent `{...}` values for frequent pointer updates.
+
 A `wait` resumes only while its captured room context is still current. If another event changes or reloads the active room before that wait resumes, the old continuation is quietly canceled. This is useful for scene-specific sequences like a door animation or enemy attack. A handler can enter a new room and then reach a new `wait`; that wait belongs to the new room. Failed script reloads keep pending waits from the last working program, while successful reloads replace old-program waits. Periodic `every` handlers remain process-wide.
 
 ## 5. Conditions, loops, and functions
@@ -100,9 +121,10 @@ Prefer the plain-English commands already supported by `syntax.md`. Do not assum
 ## 9. Where to go next
 
 1. `examples/first_steps.cx` — variables, events, conditions, and a live HUD.
-2. [First game: Number Hunt](first-game.md) — build and understand a complete button-driven game.
-3. `examples/list_functions.cx` — lists, functions, and arithmetic.
-4. `examples/loops_and_timing.cx` — loops and non-blocking waits.
-5. `examples/ui_grid_layout.cx` — canvas layout.
-6. `examples/procedural_audio.cx` and `examples/ui_audio_import.cx` — audio.
-7. `syntax.md` — complete reference; `engine-settings.md` — engine settings; `world-and-entities.md` — rooms/entities/paths/projectiles.
+2. `examples/mouse_input_events.cx` — mouse press/release, pointer deltas, and a drag gesture without automatic object movement.
+3. [First game: Number Hunt](first-game.md) — build and understand a complete button-driven game.
+4. `examples/list_functions.cx` — lists, functions, and arithmetic.
+5. `examples/loops_and_timing.cx` — loops and non-blocking waits.
+6. `examples/ui_grid_layout.cx` — canvas layout.
+7. `examples/procedural_audio.cx` and `examples/ui_audio_import.cx` — audio.
+8. `syntax.md` — complete reference; `engine-settings.md` — engine settings; `world-and-entities.md` — rooms/entities/paths/projectiles.
