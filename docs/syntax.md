@@ -53,7 +53,7 @@ An event header ends with `:`. Its commands are indented under it. Entity, trigg
 | Tween completion | `on tween complete for entity "boulder":` | — |
 | Animation completion | `on animation complete "wake" for entity "player":` | — |
 
-Entity, clip, key, and button selectors are matched case-insensitively after trimming surrounding whitespace. A quoted selector containing only whitespace is invalid. A key-release handler runs only when the host receives the matching key-up event; losing window focus clears held-key state but does not synthesize a release event. `key "W" is down` remains a separate held-state condition. This table records what the v0.11.0 development parser accepts today; it is not a claim that the event vocabulary has reached its final Skript-first design. In particular, general mouse, window-focus, room-lifecycle and wildcard collision events remain future design work.
+Entity, clip, key, and button selectors are matched case-insensitively after trimming surrounding whitespace. A quoted selector containing only whitespace is invalid. Key and mouse press/release handlers run only for actual input edges delivered to the game window; focus loss clears held input state without synthesizing release callbacks. `key "W" is down` and `mouse button "LEFT" is down` remain separate held-state conditions. This table records what the v0.11.0 development parser accepts today; it is not a claim that the event vocabulary has reached its final Skript-first design. Window-focus, room-lifecycle and wildcard collision events remain future design work.
 
 ## Global and event-local variables
 
@@ -795,7 +795,7 @@ on press mouse button "LEFT":
     set {click_y} to {_mouse_y}
 
 on mouse move:
-    if {_mouse_button} is "LEFT":
+    if mouse button "LEFT" is down:
         set {drag_cursor_x} to {_mouse_x}
         set {drag_cursor_y} to {_mouse_y}
 

@@ -61,7 +61,7 @@ Keep the first solver intentionally bounded: AABB bodies and static room geometr
 
 - Action mapping that can bind multiple keys and gamepad controls to named actions.
 - Gamepad hot-plug, analog axes, dead zones and button edges; configurable keyboard rebinding.
-- General mouse position/button/wheel events with explicit logical-screen and world-coordinate conversion.
+- Mouse-wheel events and explicit logical-screen-to-world coordinate conversion; mouse press/release/move events and held-button polling are already implemented. Keep window pixels, logical canvas coordinates and camera-transformed world pixels as distinct coordinate spaces.
 - Camera smoothing, target offsets, scripted pan/zoom and room bounds; keep current hard-follow behavior for compatibility.
 - Integration tests for focus loss, device disconnect, room transitions, aspect-ratio changes and UI/world coordinate separation.
 
@@ -71,9 +71,12 @@ Keep the first solver intentionally bounded: AABB bodies and static room geometr
 - Transactional save/checkpoint/restore and migration tests.
 - Text input, toggles, sliders, choice/list widgets, scrolling and focus navigation.
 - Candidate declarative UI-layout slice: parent/child anchors, dynamic bindings to CX variables, corner radius, per-element conditional visibility, show/hide fades and pointer-captured drag/reparenting. Keep these in the existing CX language rather than adding a second scripting runtime unless a concrete need emerges.
+- Candidate declarative UI-layout slice: parent/child anchors, dynamic bindings to CX variables, corner radius, per-element conditional visibility, show/hide fades and pointer-captured drag/reparenting. Keep these in the existing CX language rather than adding a second scripting runtime unless a concrete need emerges. See [the declarative UI design proposal](declarative-ui-design.md) for current capabilities and a possible scope.
 - Keyboard/controller focus order, accessibility labels/roles, high-contrast and larger-text controls.
 
 ### P2 — authoring and assets
+Native frameless desktop window chrome/titlebar dragging is a separate host-windowing feature, not part of in-game canvas layout. If pursued, it must have a cross-platform host contract and explicit drag-region, resize, maximize, minimize and close tests on Windows, Linux and macOS before it is described as supported.
+
 
 - Room Studio entity placement/inspection, visual path/trigger authoring and collision preview.
 - Animation clip/sheet editing, origin/pivot editing and atlas validation.

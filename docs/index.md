@@ -15,6 +15,7 @@ CX is a C++20 graphical 2D game engine with an approachable, Skript-inspired scr
 - [Skript syntax audit](SKRIPT_SYNTAX_AUDIT.md) — source-backed feature inventory and concrete syntax gaps.
 - [Engine interoperability audit](ENGINE_INTEROPERABILITY_AUDIT.md) — what is integrated today, what has only lifecycle coverage, and the broader 0.12.0 composition plan.
 - [2D engine capability audit](ENGINE_CAPABILITY_AUDIT.md) — source-backed inventory of supported, limited and missing game-engine capabilities, plus priority order.
+- [Declarative UI design proposal](declarative-ui-design.md) — current screen-space UI features and a QML-inspired direction for a future CX-native layout system.
 - [Event context](event-context.md) — local values supplied by trigger, focus, projectile, tween, animation, mouse-input, and file-attachment handlers.
 - [Getting started](getting-started.md) — choose a runtime or build from source, launch the graphical engine, and open a starter project.
 - [First game: Number Hunt](first-game.md) — a complete, asset-free game project with a step-by-step walkthrough.
