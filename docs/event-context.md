@@ -84,6 +84,33 @@ The coordinates are the captured arrival coordinates for that completed tween. S
 
 Looping clips do not emit completion events. See named animation clips.
 
+### Mouse button and pointer movement
+
+    on press mouse button "LEFT":
+        set {pressed_at_x} to {_mouse_x}
+        set {pressed_at_y} to {_mouse_y}
+
+    on mouse move:
+        set {pointer_x} to {_mouse_x}
+        set {pointer_y} to {_mouse_y}
+        set {held_button} to {_mouse_button}
+
+    on release mouse button "LEFT":
+        set {released_at_x} to {_mouse_x}
+        set {released_at_y} to {_mouse_y}
+
+| Local | Meaning |
+|---|---|
+| `{_mouse_x}` | Cursor X in window/client pixels, from the top-left |
+| `{_mouse_y}` | Cursor Y in window/client pixels, from the top-left |
+| `{_mouse_button}` | Canonical button on press/release; on movement, latest held button or empty text |
+| `{_mouse_delta_x}` | Signed horizontal pixel movement since the previous pointer event |
+| `{_mouse_delta_y}` | Signed vertical pixel movement since the previous pointer event |
+
+Coordinates are screen/window space. They are not converted through a camera, room origin, viewport scale or UI layout. The first pointer event after runtime initialization reports zero deltas. Press/release handlers match a named button; `on mouse move:` is unfiltered and can observe an active drag through `{_mouse_button}`. Supported canonical names are `LEFT`, `RIGHT`, `MIDDLE`, `EXTRA1`, and `EXTRA2`, with aliases including `PRIMARY`, `SECONDARY`, `LMB`, and `RMB`.
+
+If the window loses focus, held-button state is cleared without generating artificial release callbacks. A successful script reload also resets pointer state.
+
 ### File attachment
 
     on file attach:
@@ -120,11 +147,12 @@ The runtime payload contract is checked in CTest alongside the subsystem behavio
 - Hit target, projectile ID and applied damage: `tests/projectile_runtime_tests.cpp`.
 - Tween entity name and captured final coordinates: `tests/motion_runtime_tests.cpp`.
 - Animation entity name, clip name, final frame and resolved row: `tests/animation_runtime_tests.cpp`.
+- Mouse press/release/move coordinates, normalized buttons, held-button state, focus-loss clearing, movement deltas, and preservation of release payload across `wait`: `tests/mouse_input_runtime_tests.cpp`.
 - Attached absolute path, cursor coordinates, matching and empty button-ID cases, and preservation of all captured file-attachment locals across `wait` suspension: `tests/event_context_runtime_tests.cpp`.
 
 A suspended event keeps its own local-variable scope and resumes with the same captured payload while its room context remains valid. Each `wait` captures the room-context revision at the point where it yields: a later room transition/reload/unload cancels that suspended continuation, while a handler that explicitly changes rooms before reaching a subsequent `wait` binds that next suspension to the new context. A successful script reload replaces old program continuations and retains only waits created by the successfully staged startup; a failed reload leaves the last-good runtime and its pending waits intact.
 
-Program-level handlers (startup, tick, periodic, key, button, and file attachment) finish dispatching the original event to their matching handlers even when an earlier handler changes rooms. Room-bound event batches (trigger, focus, projectile hit, tween completion, and animation completion) stop dispatching later handlers once the captured room or event state becomes invalid. The relevant lifecycle paths are covered by `tests/task_lifecycle_tests.cpp`, `tests/collision_runtime_tests.cpp`, and the subsystem runtime tests.
+Program-level handlers (startup, tick, periodic, key, mouse, button, and file attachment) finish dispatching the original event to their matching handlers even when an earlier handler changes rooms. Room-bound event batches (trigger, focus, projectile hit, tween completion, and animation completion) stop dispatching later handlers once the captured room or event state becomes invalid. The relevant lifecycle paths are covered by `tests/task_lifecycle_tests.cpp`, `tests/collision_runtime_tests.cpp`, and the subsystem runtime tests.
 
 These value assertions complement the existing lifecycle checks for contact separation, callback-driven deletion/replacement, playback/tween identity, and room-context changes. The file-attachment test uses the public host API with a temporary regular file; it does not depend on a native desktop file-drop bridge.
 

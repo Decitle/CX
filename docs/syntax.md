@@ -763,6 +763,27 @@ Light positions are tile coordinates. Radius is in screen pixels; intensity is `
 
 ## Mouse input and file attachment
 
+Mouse input is available through ordinary event handlers. Use the canonical forms below; the `when` and past-tense aliases are accepted too:
+
+```skript
+on press mouse button "LEFT":
+    set {click_x} to {_mouse_x}
+    set {click_y} to {_mouse_y}
+
+on mouse move:
+    if {_mouse_button} is "LEFT":
+        set {drag_cursor_x} to {_mouse_x}
+        set {drag_cursor_y} to {_mouse_y}
+
+on release mouse button "LEFT":
+    set {last_drop_x} to {_mouse_x}
+    set {last_drop_y} to {_mouse_y}
+```
+
+Accepted aliases include `on mouse button "LEFT" pressed:`, `when mouse button "LEFT" is pressed:`, and matching `released` forms. `on mouse moved:` aliases `on mouse move:`. Buttons are `LEFT`, `RIGHT`, `MIDDLE`, `EXTRA1`, and `EXTRA2`; aliases include `PRIMARY`/`LMB`, `SECONDARY`/`RMB`, `MMB`, and `BUTTON1` through `BUTTON5`.
+
+Mouse event locals are `{_mouse_x}`, `{_mouse_y}`, `{_mouse_button}`, `{_mouse_delta_x}`, and `{_mouse_delta_y}`. Coordinates are window/client pixels from the top-left, not room/world coordinates. Deltas are signed pixel movement since the previous pointer event. During `on mouse move:`, `{_mouse_button}` is the latest held button or empty text if none is held. Press/release events always report the button associated with that edge. This provides the input foundation for dragging, but does not automatically move canvas elements or world sprites; a dedicated draggable-object and screen/world transform layer is a separate feature.
+
 Drag an audio/image/file from the desktop onto a button in an open canvas. On Linux X11/XWayland builds with X11 development support, the native file-drop bridge raises `on file attach:`. The event has `{_attached_file}` (absolute path), `{_mouse_x}`, `{_mouse_y}`, and `{_button_under_cursor}` locals. Use the existing canvas button bounds for targeting:
 
 ```skript

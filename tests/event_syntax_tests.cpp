@@ -97,6 +97,27 @@ when escape is released:
 on release escape:
     set {escape_release_alias_seen} to true
 
+on press mouse button "LEFT":
+    set {left_press_seen} to true
+on mouse button "PRIMARY" pressed:
+    set {primary_press_seen} to true
+when mouse button "MIDDLE" is pressed:
+    set {middle_press_seen} to true
+on press mouse button BUTTON4:
+    set {extra_press_seen} to true
+on release mouse button "LEFT":
+    set {left_release_seen} to true
+on mouse button "SECONDARY" released:
+    set {secondary_release_seen} to true
+when mouse button "MIDDLE" is released:
+    set {middle_release_seen} to true
+on release mouse button BUTTON5:
+    set {extra_release_seen} to true
+on mouse move:
+    set {mouse_move_seen} to true
+on mouse moved:
+    set {mouse_moved_seen} to true
+
 on click button "resume":
     set {resume_seen} to true
 on button click "settings":
@@ -111,7 +132,7 @@ when button "save" is clicked:
 
     const auto program = cx::ScriptParser{}.parseText(source);
     expect(program.diagnostics.empty(), "all canonical event headers and documented aliases should parse without diagnostics");
-    expect(program.handlers.size() == 43, "every event declaration should produce one handler");
+    expect(program.handlers.size() == 53, "every event declaration should produce one handler");
 
     const auto countType = [&](cx::EventType type) {
         return static_cast<std::size_t>(std::count_if(
@@ -160,6 +181,16 @@ when button "save" is clicked:
     expect(hasEvent(cx::EventType::KeyRelease, "ENTER"), "RETURN should canonicalize consistently for key release");
     expect(hasEvent(cx::EventType::KeyRelease, "ESCAPE"), "escape release aliases should canonicalize consistently");
     expect(countType(cx::EventType::KeyRelease) == 6, "all documented key-release forms should map to key release");
+
+    expect(countType(cx::EventType::MousePress) == 4, "mouse-press aliases should map to mouse press");
+    expect(hasEvent(cx::EventType::MousePress, "LEFT"), "left mouse press should canonicalize to LEFT");
+    expect(hasEvent(cx::EventType::MousePress, "EXTRA1"), "BUTTON4 should canonicalize to EXTRA1");
+    expect(countType(cx::EventType::MouseRelease) == 4, "mouse-release aliases should map to mouse release");
+    expect(hasEvent(cx::EventType::MouseRelease, "RIGHT"), "SECONDARY should canonicalize to RIGHT for release");
+    expect(hasEvent(cx::EventType::MouseRelease, "EXTRA2"), "BUTTON5 should canonicalize to EXTRA2");
+    expect(countType(cx::EventType::MouseMove) == 2, "mouse-move aliases should map to the shared event");
+    const auto invalidMouseButton = cx::ScriptParser{}.parseText("on press mouse button \"SIDE\":\n    broadcast \"bad\"\n");
+    expect(!invalidMouseButton.diagnostics.empty(), "unsupported mouse button names should be rejected");
 
     expect(hasEvent(cx::EventType::ButtonClick, "resume"), "click-button syntax should remain valid");
     expect(hasEvent(cx::EventType::ButtonClick, "settings"), "button-click syntax should remain valid");

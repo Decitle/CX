@@ -225,6 +225,10 @@ if(CX_BUILD_TESTS)
     target_link_libraries(cx-event-syntax-tests PRIVATE cx_core)
     add_test(NAME cx-event-syntax-tests COMMAND $<TARGET_FILE:cx-event-syntax-tests>)
 
+    add_executable(cx-mouse-input-runtime-tests tests/mouse_input_runtime_tests.cpp)
+    target_link_libraries(cx-mouse-input-runtime-tests PRIVATE cx_core)
+    add_test(NAME cx-mouse-input-runtime-tests COMMAND cx-mouse-input-runtime-tests)
+
     # Validate the file-attachment event's runtime payload values through the public host API.
     add_executable(cx-event-context-runtime-tests tests/event_context_runtime_tests.cpp)
     target_link_libraries(cx-event-context-runtime-tests PRIVATE cx_core)

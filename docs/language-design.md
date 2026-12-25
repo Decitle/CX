@@ -47,7 +47,7 @@ wait 10 seconds
 play sound {@impact}
 ```
 
-Typed sprite/entity handles and the named random-stream grammar are implemented on the development branch. The event-context contract for all currently implemented payload-bearing events is documented in [event-context.md](event-context.md) and covered by runtime tests, including suspended-local continuity. The event header vocabulary remains a separate open design item; do not imply that unimplemented event families exist.
+Typed sprite/entity handles and the named random-stream grammar are implemented on the development branch. The event-context contract for all currently implemented payload-bearing events is documented in [event-context.md](event-context.md) and covered by runtime tests, including suspended-local continuity. Key and mouse input now have symmetric press/release and pointer-move forms; future event vocabulary should preserve the same captured-payload and bounded-dispatch guarantees.
 
 ### 3. Parentheses are appropriate when they communicate structure
 

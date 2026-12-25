@@ -3,15 +3,21 @@
 **Published release:** [v0.10.14-preview.8](https://github.com/Decitle/CX/releases/tag/v0.10.14-preview.8)  
 **Development milestone:** v0.11.0 Skript-like language overhaul  
 **Integration PR:** [#2 — v0.11.0-language-overhaul](https://github.com/Decitle/CX/pull/2) (open, draft, targets `main`)  
-**Latest completed six-target CI:** [run #135](https://github.com/Decitle/CX/actions/runs/43996444154) — all six native targets passed build, CTest, all-example syntax checks, runtime package creation, and the existing graphical startup checks on Windows/Linux. The run includes the screen-effect/room-transition integration regression.
+**Latest completed six-target CI:** [run #153](https://github.com/Decitle/CX/actions/runs/51693613451) — all six native targets passed build, CTest, all-example syntax checks, runtime packaging and extracted Number Hunt package checks. Windows and Linux graphical startup checks also passed; macOS package extraction checks passed on both architectures.
 
 **Package validation (run #144):** [GitHub Actions run 51685298298](https://github.com/Decitle/CX/actions/runs/51685298298) built the native targets and passed CTest on the observed Linux and Windows jobs, but those jobs failed the extracted Number Hunt launch check because the package generator wrote `{}` as `config.json`. CX's configuration reader accepts a multiline object with one quoted setting per line, not an empty one-line object. The newline-only fix in `92d9bf9` corrected the file ending but not its contents.
 
-**Follow-up changes:** key-release events were added in [commit `def94f5`](https://github.com/Decitle/CX/commit/def94f503fb5034c631b6d5e84f2e2291c877fc7); [commit `79d37f2`](https://github.com/Decitle/CX/commit/79d37f2b02ad30fd41808a9864c7fbb989887bd8) then changed the package default to match the valid minimal project scaffold and updated package assertions/fixtures. [Commit `9987292`](https://github.com/Decitle/CX/commit/99872921037ec9629e9a650c0ed5f7f35f1d6447) registers the new runtime key-edge regression test in the C++ test runner.
+**Follow-up changes:** key-release events were added in [commit `def94f5`](https://github.com/Decitle/CX/commit/def94f503fb5034c631b6d5e84f2e2291c877fc7); the package-default correction landed in [commit `79d37f2`](https://github.com/Decitle/CX/commit/79d37f2b02ad30fd41808a9864c7fbb989887bd8); and [commit `9987292`](https://github.com/Decitle/CX/commit/99872921037ec9629e9a650c0ed5f7f35f1d6447) registers the key-edge runtime regression. Run #153 validates those changes. Mouse press/release/move support and its regression tests are the next validation increment.
 
-**CI gate:** the observed package-smoke failures are from run #144, before the valid-config correction. Runs #147–#150 were cancelled before platform jobs completed as newer branch updates superseded them. Run #151 was pending with no jobs assigned at the latest check. There is **no complete CI result for the current key-release/package changes**; require a fresh full six-target run before calling this checkpoint verified.
+**CI gate:** the valid default package configuration and key press/release changes are verified by run #153 across all six targets. The mouse-input implementation is the next validation gate and must pass a fresh full matrix before it is called verified.
 
 **First-run setup:** the regular graphical build uses CMake's defaults; no CX-specific configuration flags are required. An empty project folder is scaffolded automatically, `config.json` is optional, and the getting-started guide now explains that a creator can begin with a folder and a `.cx` script.
+
+## Current mouse-input increment (pending CI)
+
+The current increment adds `on press mouse button`, `on release mouse button`, and `on mouse move`, with equivalent `when`/past-tense aliases. Event locals capture window-pixel `{_mouse_x}`/`{_mouse_y}`, canonical `{_mouse_button}`, and signed `{_mouse_delta_x}`/`{_mouse_delta_y}`; held-button state is separate from edge notifications and is cleared on focus loss. The GUI host maps SFML mouse events into the runtime while preserving existing canvas-button clicks. Parser and runtime regressions are included, but this increment still needs its first six-target CI run.
+
+Automatic dragging is intentionally not included yet. The next design slice should provide stable canvas-element identity, pointer capture, parent-relative transforms, hit-testing and explicit screen-to-world conversion before exposing a high-level draggable property. This avoids conflating UI pixels with camera-transformed room coordinates.
 
 ## Repository state
 
