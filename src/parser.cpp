@@ -1675,6 +1675,12 @@ bool parseEventHeader(const std::string& header, EventHandler& event) {
     static const std::regex keyPressedPattern(R"REGEX(^on\s+key\s+"([^"\n]+)"\s+pressed\s*:$)REGEX", std::regex::icase);
     static const std::regex whenKeyPressedPattern(R"REGEX(^when\s+key\s+"([^"\n]+)"\s+is\s+pressed\s*:$)REGEX", std::regex::icase);
     static const std::regex keyReleasePattern(R"REGEX(^on\s+(?:release\s+key|key\s+release)\s+(?:"([^"\s:]+)"|([^"\s:]+))\s*:$)REGEX", std::regex::icase);
+    static const std::regex mousePressPattern(R"REGEX(^on\s+press\s+mouse\s+button\s+(?:"([^"\n]+)"|([^"\s:]+))\s*:$)REGEX", std::regex::icase);
+    static const std::regex mousePressedPattern(R"REGEX(^on\s+mouse\s+button\s+(?:"([^"\n]+)"|([^"\s:]+))\s+pressed\s*:$)REGEX", std::regex::icase);
+    static const std::regex whenMousePressedPattern(R"REGEX(^when\s+mouse\s+button\s+(?:"([^"\n]+)"|([^"\s:]+))\s+is\s+pressed\s*:$)REGEX", std::regex::icase);
+    static const std::regex mouseReleasePattern(R"REGEX(^on\s+release\s+mouse\s+button\s+(?:"([^"\n]+)"|([^"\s:]+))\s*:$)REGEX", std::regex::icase);
+    static const std::regex mouseReleasedPattern(R"REGEX(^on\s+mouse\s+button\s+(?:"([^"\n]+)"|([^"\s:]+))\s+released\s*:$)REGEX", std::regex::icase);
+    static const std::regex whenMouseReleasedPattern(R"REGEX(^when\s+mouse\s+button\s+(?:"([^"\n]+)"|([^"\s:]+))\s+is\s+released\s*:$)REGEX", std::regex::icase);
     static const std::regex keyReleasedPattern(R"REGEX(^on\s+key\s+"([^"\n]+)"\s+released\s*:$)REGEX", std::regex::icase);
     static const std::regex whenKeyReleasedPattern(R"REGEX(^when\s+key\s+"([^"\n]+)"\s+is\s+released\s*:$)REGEX", std::regex::icase);
     static const std::regex buttonPattern(R"REGEX(^on\s+click\s+button\s+"([^"\n]+)"\s*:$)REGEX", std::regex::icase);
@@ -1682,6 +1688,27 @@ bool parseEventHeader(const std::string& header, EventHandler& event) {
     static const std::regex buttonClickedPattern(R"REGEX(^on\s+button\s+"([^"\n]+)"\s+(?:click|clicked)\s*:$)REGEX", std::regex::icase);
     static const std::regex whenButtonClickedPattern(R"REGEX(^when\s+button\s+"([^"\n]+)"\s+is\s+clicked\s*:$)REGEX", std::regex::icase);
     std::smatch match;
+    if (text == "on mouse move:" || text == "on mouse moved:") {
+        event.type = EventType::MouseMove;
+        return true;
+    }
+    const auto parseMouseButtonEvent = [&](EventType type) {
+        const auto rawButton = trim(match[1].matched ? match[1].str() : match[2].str());
+        const auto button = canonicalMouseButton(rawButton);
+        if (button != "LEFT" && button != "RIGHT" && button != "MIDDLE" &&
+            button != "EXTRA1" && button != "EXTRA2") return false;
+        event.type = type;
+        event.selector = button;
+        return true;
+    };
+    if (std::regex_match(header, match, mousePressPattern) ||
+        std::regex_match(header, match, mousePressedPattern) ||
+        std::regex_match(header, match, whenMousePressedPattern))
+        return parseMouseButtonEvent(EventType::MousePress);
+    if (std::regex_match(header, match, mouseReleasePattern) ||
+        std::regex_match(header, match, mouseReleasedPattern) ||
+        std::regex_match(header, match, whenMouseReleasedPattern))
+        return parseMouseButtonEvent(EventType::MouseRelease);
     if (std::regex_match(header, match, keyPattern)) {
         const auto rawKey = trim(match[1].matched ? match[1].str() : match[2].str());
         if (rawKey.empty()) return false;
@@ -1730,6 +1757,12 @@ std::string eventHeaderHint(const std::string& line) {
         return "Use `on load:` or its aliases `on start:` and `on startup:`.";
     if (lower(line).find("every") != std::string::npos) return "Use `every 1 second:` or `every 250 milliseconds:`. The interval must be positive and no longer than 7 days.";
     if (lower(line).find("tick") != std::string::npos) return "Use `on tick:` for every logic tick, or `every 1 second:` for a scheduled interval.";
+    if (lower(line).find("mouse") != std::string::npos && lower(line).find("release") != std::string::npos)
+        return "Use `on release mouse button \"LEFT\":`, `on mouse button \"LEFT\" released:`, or `when mouse button \"LEFT\" is released:`.";
+    if (lower(line).find("mouse") != std::string::npos && lower(line).find("press") != std::string::npos)
+        return "Use `on press mouse button \"LEFT\":`, `on mouse button \"LEFT\" pressed:`, or `when mouse button \"LEFT\" is pressed:`.";
+    if (lower(line).find("mouse") != std::string::npos)
+        return "Use `on mouse move:` for pointer movement, or press/release mouse button events for button edges.";
     if (lower(line).find("release") != std::string::npos &&
         (lower(line).find("key") != std::string::npos || lower(line).find("escape") != std::string::npos))
         return "Use `on release key \"SPACE\":`, `on key \"SPACE\" released:`, or `when key \"SPACE\" is released:`.";
@@ -1745,7 +1778,7 @@ std::string eventHeaderHint(const std::string& line) {
         return "Use: on entity \"player\" focus enter entity \"chest\": or on entity \"player\" focus exit entity \"chest\":";
     if (lower(line).find("trigger") != std::string::npos || lower(line).find("enter") != std::string::npos || lower(line).find("exit") != std::string::npos)
         return "Use: on entity \"player\" enter trigger \"door_area\": or on entity \"player\" exit trigger \"door_area\":";
-    return "Valid event headers include: on load:, on tick:, every 1 second:, on press key \"SPACE\":, on release key \"SPACE\":, on click button \"button_id\":, on file attach:, named trigger enter/exit events, and named tween completion events.";
+    return "Valid event headers include: on load:, on tick:, every 1 second:, on press/release key \"SPACE\":, on press/release mouse button \"LEFT\":, on mouse move:, on click button \"button_id\":, on file attach:, named trigger enter/exit events, and named tween completion events.";
 }
 
 } // namespace
@@ -1761,6 +1794,16 @@ std::string canonicalEventKey(std::string_view raw) {
     if (key == "RETURN") return "ENTER";
     if (key == "ESC") return "ESCAPE";
     return key.empty() ? "UNKNOWN" : key;
+}
+
+std::string canonicalMouseButton(std::string_view raw) {
+    const auto button = upper(trim(raw));
+    if (button == "LEFT" || button == "LMB" || button == "PRIMARY" || button == "BUTTON1" || button == "MOUSE1") return "LEFT";
+    if (button == "RIGHT" || button == "RMB" || button == "SECONDARY" || button == "BUTTON2" || button == "MOUSE2") return "RIGHT";
+    if (button == "MIDDLE" || button == "MMB" || button == "BUTTON3" || button == "MOUSE3") return "MIDDLE";
+    if (button == "EXTRA1" || button == "X1" || button == "BUTTON4" || button == "MOUSE4") return "EXTRA1";
+    if (button == "EXTRA2" || button == "X2" || button == "BUTTON5" || button == "MOUSE5") return "EXTRA2";
+    return button.empty() ? "UNKNOWN" : button;
 }
 
 // Load project scripts in a stable filename order. Stable ordering makes startup

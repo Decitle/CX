@@ -250,6 +250,14 @@ public:
     void clearHeldKeys() noexcept;
     // Returns whether a canonicalized key name is currently in that held-key set.
     [[nodiscard]] bool keyDown(std::string_view key) const;
+    // Pointer coordinates use window/client pixels with a top-left origin. Deltas are
+    // measured from the previous delivered pointer event, not the previous render frame.
+    void moveMouse(float mouseX, float mouseY);
+    void pressMouseButton(std::string button, float mouseX, float mouseY);
+    void releaseMouseButton(std::string button, float mouseX, float mouseY);
+    // Focus loss clears held buttons without inventing release events.
+    void clearHeldMouseButtons() noexcept;
+    [[nodiscard]] bool mouseButtonDown(std::string_view button) const;
     // Fires matching script button-click handlers for a canvas button identifier.
     void clickButton(std::string buttonId);
     // Fires the project file-attach event for an existing regular file and screen position.
@@ -434,6 +442,11 @@ private:
     std::size_t projectileLimitRequiredCapacity_{1};
     static constexpr std::size_t maximumActiveProjectiles_{4096};
     std::unordered_set<std::string> keysDown_;
+    std::unordered_set<std::string> mouseButtonsDown_;
+    std::string activeMouseButton_;
+    float mouseX_{0.0F};
+    float mouseY_{0.0F};
+    bool mousePositionInitialized_{false};
     std::size_t lightsRevision_{0};
     std::size_t beamsRevision_{0};
     EngineSettings settings_;
@@ -464,6 +477,8 @@ private:
     std::size_t functionCallDepth_{0};
 
     void fire(EventType type, std::string_view selector = {});
+    void fireMouseEvent(EventType type, std::string_view button, float mouseX, float mouseY,
+                        float deltaX, float deltaY);
     void fireTriggerEvent(EventType type, const TriggerContact& contact);
     void fireInteractionFocusEvent(EventType type, const InteractionFocus& focus);
     void updateInteractionFocus();

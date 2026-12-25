@@ -12,7 +12,8 @@ namespace cx {
 // EventType describes *when* a handler runs. Event handlers are parsed into data
 // first; Runtime decides when to execute them later.
 enum class EventType {
-    Load, Tick, Periodic, KeyPress, KeyRelease, ButtonClick, FileAttach, ProjectileHit,
+    Load, Tick, Periodic, KeyPress, KeyRelease, MousePress, MouseRelease, MouseMove,
+    ButtonClick, FileAttach, ProjectileHit,
     TriggerEnter, TriggerExit, FocusEnter, FocusExit, TweenComplete, AnimationComplete
 };
 enum class StatementType {
@@ -160,5 +161,6 @@ public:
 
 [[nodiscard]] std::string canonicalVariableName(std::string_view raw);
 [[nodiscard]] std::string canonicalEventKey(std::string_view raw);
+[[nodiscard]] std::string canonicalMouseButton(std::string_view raw);
 
 } // namespace cx

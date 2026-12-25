@@ -91,6 +91,17 @@ std::optional<sf::Font> loadFont(const std::filesystem::path& root, const std::s
     return std::nullopt;
 }
 
+std::string mouseButtonName(sf::Mouse::Button button) {
+    switch (button) {
+        case sf::Mouse::Button::Left: return "LEFT";
+        case sf::Mouse::Button::Right: return "RIGHT";
+        case sf::Mouse::Button::Middle: return "MIDDLE";
+        case sf::Mouse::Button::Extra1: return "EXTRA1";
+        case sf::Mouse::Button::Extra2: return "EXTRA2";
+    }
+    return {};
+}
+
 std::string keyName(sf::Keyboard::Key key) {
     using Key = sf::Keyboard::Key;
     if (key >= Key::A && key <= Key::Z) return std::string(1, static_cast<char>('A' + (static_cast<int>(key) - static_cast<int>(Key::A))));
@@ -679,6 +690,7 @@ int main(int argc, char** argv) {
                 // A key may still be marked down when Alt-Tab removes focus. Do not
                 // wait for KeyReleased: the OS may not send that event to this window.
                 runtime.clearHeldKeys();
+                runtime.clearHeldMouseButtons();
             } else if (event->is<sf::Event::Closed>()) {
                 window.close();
             } else if (const auto* resized = event->getIf<sf::Event::Resized>()) {
@@ -772,11 +784,24 @@ int main(int argc, char** argv) {
             } else if (const auto* moved = event->getIf<sf::Event::MouseMoved>()) {
                 currentMouseX = static_cast<float>(moved->position.x);
                 currentMouseY = static_cast<float>(moved->position.y);
+                if (!consoleDrawerOpen && !consoleFocused) {
+                    runtime.clearDiagnostics();
+                    runtime.moveMouse(currentMouseX, currentMouseY);
+                    const auto diagnosticLines = printAndClearDiagnostics(runtime);
+                    refreshConsoleDisplay(diagnosticLines);
+                }
             } else if (const auto* mouse = event->getIf<sf::Event::MouseButtonPressed>()) {
                 currentMouseX = static_cast<float>(mouse->position.x);
                 currentMouseY = static_cast<float>(mouse->position.y);
+                if (consoleDrawerOpen || consoleFocused) continue;
+                const auto buttonName = mouseButtonName(mouse->button);
+                if (!buttonName.empty()) {
+                    runtime.clearDiagnostics();
+                    runtime.pressMouseButton(buttonName, currentMouseX, currentMouseY);
+                    const auto diagnosticLines = printAndClearDiagnostics(runtime);
+                    refreshConsoleDisplay(diagnosticLines);
+                }
                 if (mouse->button != sf::Mouse::Button::Left) continue;
-                if (consoleDrawerOpen) continue; // The terminal drawer sits above the game UI.
                 const float mx = currentMouseX;
                 const float my = currentMouseY;
                 // Button callbacks may close their canvas. Iterate a snapshot so erasing from the
@@ -798,6 +823,20 @@ int main(int argc, char** argv) {
                         }
                     }
                     if (clicked) break;
+                }
+            } else if (const auto* mouse = event->getIf<sf::Event::MouseButtonReleased>()) {
+                currentMouseX = static_cast<float>(mouse->position.x);
+                currentMouseY = static_cast<float>(mouse->position.y);
+                if (!consoleDrawerOpen && !consoleFocused) {
+                    const auto buttonName = mouseButtonName(mouse->button);
+                    if (!buttonName.empty()) {
+                        runtime.clearDiagnostics();
+                        runtime.releaseMouseButton(buttonName, currentMouseX, currentMouseY);
+                        const auto diagnosticLines = printAndClearDiagnostics(runtime);
+                        refreshConsoleDisplay(diagnosticLines);
+                    }
+                } else {
+                    runtime.clearHeldMouseButtons();
                 }
             }
         }

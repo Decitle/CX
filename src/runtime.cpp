@@ -309,6 +309,10 @@ void Runtime::resetRuntimeState(bool resetGlobals) {
     projectileLimitDiagnosticIssued_ = false;
     projectileLimitRequiredCapacity_ = 1;
     keysDown_.clear();
+    clearHeldMouseButtons();
+    mouseX_ = 0.0F;
+    mouseY_ = 0.0F;
+    mousePositionInitialized_ = false;
     screenEffects_ = ScreenEffectsState{};
     screenFadeStartOpacity_ = 0.0F;
     screenFadeTargetOpacity_ = 0.0F;
@@ -546,6 +550,59 @@ bool Runtime::keyDown(std::string_view key) const {
     return keysDown_.contains(canonicalEventKey(key));
 }
 
+void Runtime::moveMouse(float mouseX, float mouseY) {
+    const float deltaX = mousePositionInitialized_ ? mouseX - mouseX_ : 0.0F;
+    const float deltaY = mousePositionInitialized_ ? mouseY - mouseY_ : 0.0F;
+    mouseX_ = mouseX;
+    mouseY_ = mouseY;
+    mousePositionInitialized_ = true;
+    fireMouseEvent(EventType::MouseMove, activeMouseButton_, mouseX, mouseY, deltaX, deltaY);
+}
+
+void Runtime::pressMouseButton(std::string button, float mouseX, float mouseY) {
+    const std::string canonical = canonicalMouseButton(button);
+    if (canonical != "LEFT" && canonical != "RIGHT" && canonical != "MIDDLE" && canonical != "EXTRA1" && canonical != "EXTRA2") return;
+    const float deltaX = mousePositionInitialized_ ? mouseX - mouseX_ : 0.0F;
+    const float deltaY = mousePositionInitialized_ ? mouseY - mouseY_ : 0.0F;
+    mouseX_ = mouseX;
+    mouseY_ = mouseY;
+    mousePositionInitialized_ = true;
+    const bool alreadyDown = mouseButtonsDown_.contains(canonical);
+    mouseButtonsDown_.insert(canonical);
+    activeMouseButton_ = canonical;
+    if (!alreadyDown) fireMouseEvent(EventType::MousePress, canonical, mouseX, mouseY, deltaX, deltaY);
+}
+
+void Runtime::releaseMouseButton(std::string button, float mouseX, float mouseY) {
+    const std::string canonical = canonicalMouseButton(button);
+    if (canonical != "LEFT" && canonical != "RIGHT" && canonical != "MIDDLE" && canonical != "EXTRA1" && canonical != "EXTRA2") return;
+    const float deltaX = mousePositionInitialized_ ? mouseX - mouseX_ : 0.0F;
+    const float deltaY = mousePositionInitialized_ ? mouseY - mouseY_ : 0.0F;
+    mouseX_ = mouseX;
+    mouseY_ = mouseY;
+    mousePositionInitialized_ = true;
+    if (mouseButtonsDown_.erase(canonical) == 0) return;
+    if (activeMouseButton_ == canonical) {
+        activeMouseButton_.clear();
+        for (const std::string_view candidate : {"LEFT", "RIGHT", "MIDDLE", "EXTRA1", "EXTRA2"}) {
+            if (mouseButtonsDown_.contains(std::string(candidate))) {
+                activeMouseButton_ = candidate;
+                break;
+            }
+        }
+    }
+    fireMouseEvent(EventType::MouseRelease, canonical, mouseX, mouseY, deltaX, deltaY);
+}
+
+void Runtime::clearHeldMouseButtons() noexcept {
+    mouseButtonsDown_.clear();
+    activeMouseButton_.clear();
+}
+
+bool Runtime::mouseButtonDown(std::string_view button) const {
+    return mouseButtonsDown_.contains(canonicalMouseButton(button));
+}
+
 void Runtime::clickButton(std::string buttonId) { fire(EventType::ButtonClick, lower(trim(buttonId))); }
 
 void Runtime::attachFile(std::filesystem::path filePath, float mouseX, float mouseY) {
@@ -573,6 +630,23 @@ void Runtime::fire(EventType type, std::string_view selector) {
         if (type == EventType::ButtonClick && lower(selector) != lower(handler.selector)) continue;
         if (type == EventType::ProjectileHit && lower(selector) != lower(handler.selector)) continue;
         ExecutionContext context; // A fresh local-variable scope for every individual event firing.
+        executeStatements(handler.body, context);
+        savePersistentVariables();
+    }
+}
+
+void Runtime::fireMouseEvent(EventType type, std::string_view button, float mouseX, float mouseY,
+                             float deltaX, float deltaY) {
+    const std::string canonical = type == EventType::MouseMove ? std::string(button) : canonicalMouseButton(button);
+    for (const auto& handler : program_.handlers) {
+        if (handler.type != type) continue;
+        if (type != EventType::MouseMove && handler.selector != canonical) continue;
+        ExecutionContext context;
+        context.locals["_mouse_x"] = Value(static_cast<double>(mouseX));
+        context.locals["_mouse_y"] = Value(static_cast<double>(mouseY));
+        context.locals["_mouse_button"] = Value(canonical);
+        context.locals["_mouse_delta_x"] = Value(static_cast<double>(deltaX));
+        context.locals["_mouse_delta_y"] = Value(static_cast<double>(deltaY));
         executeStatements(handler.body, context);
         savePersistentVariables();
     }
