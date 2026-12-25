@@ -140,6 +140,9 @@ on tick:
     expect(!runtime.mouseButtonDown("LEFT"), "focus loss should clear held mouse buttons");
     runtime.moveMouse(41.0F, 51.0F);
     expect(runtime.getGlobal("move_button").toString().empty(), "pointer event after focus loss should show no held button");
+    expect(runtime.getGlobal("move_delta_x").numberOr(-1.0) == 0.0 &&
+           runtime.getGlobal("move_delta_y").numberOr(-1.0) == 0.0,
+           "the first pointer movement after focus is regained should reset its delta baseline");
     expect(runtime.getGlobal("release_count").numberOr(0.0) == releaseCountBeforeFocusLoss,
            "clearing held buttons must not synthesize release events");
 

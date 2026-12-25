@@ -109,7 +109,7 @@ Looping clips do not emit completion events. See named animation clips.
 
 Coordinates are screen/window space. They are not converted through a camera, room origin, viewport scale or UI layout. Held-button state is also available as a general condition: `mouse button "LEFT" is down` (or `is held`) and `mouse button "LEFT" is not down`; it does not require an event-local payload. The first pointer event after runtime initialization reports zero deltas. Press/release handlers match a named button; `on mouse move:` is unfiltered and can observe an active drag through `{_mouse_button}`. Supported canonical names are `LEFT`, `RIGHT`, `MIDDLE`, `EXTRA1`, and `EXTRA2`, with aliases including `PRIMARY`, `SECONDARY`, `LMB`, and `RMB`.
 
-If the window loses focus, held-button state is cleared without generating artificial release callbacks. A successful script reload also resets pointer state.
+If the window loses focus, held-button state is cleared without generating artificial release callbacks, and the pointer-delta baseline is reset. The first pointer movement after focus returns therefore reports zero delta instead of a jump from the previous focus session. A successful script reload also resets pointer state.
 
 ### File attachment
 

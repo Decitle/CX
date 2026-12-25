@@ -255,7 +255,8 @@ public:
     void moveMouse(float mouseX, float mouseY);
     void pressMouseButton(std::string button, float mouseX, float mouseY);
     void releaseMouseButton(std::string button, float mouseX, float mouseY);
-    // Focus loss clears held buttons without inventing release events.
+    // Focus loss clears held buttons without inventing release events and resets the
+    // pointer-delta baseline so the first movement after refocus reports zero delta.
     void clearHeldMouseButtons() noexcept;
     [[nodiscard]] bool mouseButtonDown(std::string_view button) const;
     // Fires matching script button-click handlers for a canvas button identifier.

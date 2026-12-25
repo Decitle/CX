@@ -597,6 +597,7 @@ void Runtime::releaseMouseButton(std::string button, float mouseX, float mouseY)
 void Runtime::clearHeldMouseButtons() noexcept {
     mouseButtonsDown_.clear();
     activeMouseButton_.clear();
+    mousePositionInitialized_ = false;
 }
 
 bool Runtime::mouseButtonDown(std::string_view button) const {
