@@ -56,6 +56,20 @@ on mouse move:
     set {move_button} to {_mouse_button}
     set {move_delta_x} to {_mouse_delta_x}
     set {move_delta_y} to {_mouse_delta_y}
+
+on tick:
+    if mouse button "LEFT" is down:
+        set {left_down_condition} to true
+    else:
+        set {left_down_condition} to false
+    if mouse button "LEFT" is held:
+        set {left_held_alias_condition} to true
+    else:
+        set {left_held_alias_condition} to false
+    if mouse button "RIGHT" is not down:
+        set {right_not_down_condition} to true
+    else:
+        set {right_not_down_condition} to false
 )CX";
     }
     cx::Runtime runtime(root);
@@ -72,8 +86,15 @@ on mouse move:
     expect(runtime.getGlobal("move_delta_x").numberOr(-1.0) == 4.0 &&
            runtime.getGlobal("move_delta_y").numberOr(-1.0) == 6.0, "mouse move should report signed pixel deltas");
 
+    runtime.tick();
+    expect(!runtime.getGlobal("left_down_condition").boolOr(true), "held mouse condition should be false before press");
+    expect(runtime.getGlobal("right_not_down_condition").boolOr(false), "not-down condition should be true before press");
+
     runtime.pressMouseButton("LEFT", 20.0F, 30.0F);
+    runtime.tick();
     expect(runtime.mouseButtonDown("PRIMARY"), "held state should accept primary alias");
+    expect(runtime.getGlobal("left_down_condition").boolOr(false), "mouse button is down condition should detect press");
+    expect(runtime.getGlobal("left_held_alias_condition").boolOr(false), "mouse button is held should alias is down");
     expect(runtime.getGlobal("press_count").numberOr(0.0) == 1.0, "press edge should dispatch once");
     expect(runtime.getGlobal("press_button").toString() == "LEFT", "press payload should use canonical button name");
     expect(runtime.getGlobal("press_x").numberOr(-1.0) == 20.0 &&
@@ -87,9 +108,13 @@ on mouse move:
            runtime.getGlobal("move_delta_y").numberOr(-1.0) == -1.0, "drag movement should report signed deltas");
 
     runtime.pressMouseButton("RIGHT", 30.0F, 40.0F);
+    runtime.tick();
+    expect(!runtime.getGlobal("right_not_down_condition").boolOr(true), "not-down condition should become false while the button is held");
     runtime.moveMouse(31.0F, 41.0F);
     expect(runtime.getGlobal("move_button").toString() == "RIGHT", "latest pressed button should be reported while multiple buttons are held");
     runtime.releaseMouseButton("RIGHT", 32.0F, 42.0F);
+    runtime.tick();
+    expect(runtime.getGlobal("right_not_down_condition").boolOr(false), "not-down condition should become true after release");
     expect(runtime.getGlobal("right_release_button").toString() == "RIGHT", "release payload should identify its button");
     expect(runtime.getGlobal("right_release_x").numberOr(-1.0) == 32.0, "release payload should capture pointer position");
     expect(runtime.getGlobal("release_count").numberOr(0.0) == 1.0, "release edge should dispatch once");
@@ -98,6 +123,8 @@ on mouse move:
     runtime.moveMouse(33.0F, 43.0F);
     expect(runtime.getGlobal("move_button").toString() == "LEFT", "remaining held button should be active after release");
     runtime.releaseMouseButton("LEFT", 34.0F, 44.0F);
+    runtime.tick();
+    expect(!runtime.getGlobal("left_down_condition").boolOr(true), "held mouse condition should return false after release");
     expect(runtime.getGlobal("left_release_button").toString() == "LEFT", "left release should report its own name");
     expect(runtime.getGlobal("release_count").numberOr(0.0) == 2.0, "each accepted release should dispatch once");
     expect(!runtime.mouseButtonDown("LEFT"), "released button should no longer be held");
@@ -108,6 +135,8 @@ on mouse move:
     runtime.pressMouseButton("LEFT", 40.0F, 50.0F);
     const double releaseCountBeforeFocusLoss = runtime.getGlobal("release_count").numberOr(0.0);
     runtime.clearHeldMouseButtons();
+    runtime.tick();
+    expect(!runtime.getGlobal("left_down_condition").boolOr(true), "focus loss should clear the script-level held condition");
     expect(!runtime.mouseButtonDown("LEFT"), "focus loss should clear held mouse buttons");
     runtime.moveMouse(41.0F, 51.0F);
     expect(runtime.getGlobal("move_button").toString().empty(), "pointer event after focus loss should show no held button");

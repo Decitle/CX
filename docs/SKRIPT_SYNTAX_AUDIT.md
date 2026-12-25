@@ -1,7 +1,7 @@
 # CX Script / Skript syntax audit
 
 **Comparison baseline:** CX Engine `main` commit `b00b8b6ff851462f58eea3a15ff37e0de419e40f` (v0.10.14-preview.8 source line). Implementation status below is rechecked against the active v0.11.0 development branch.  
-**Reference baseline:** official Skript core documentation 2.17.1  
+**Reference baseline:** official Skript core documentation 2.17.2  
 **Purpose:** establish the current CX language surface, identify syntax drift, and set the work required for the v0.11.0 overhaul.
 
 This compares language design and grammar, not Minecraft server APIs. CX should reuse Skript's approachable patterns for portable concepts while using CX-specific room, sprite, entity, input, UI, audio and graphics concepts where Minecraft has no equivalent.
@@ -35,12 +35,14 @@ The 55 `StatementType` values cover variable assignment/deletion/mutation, rando
 
 ## 2. Current language catalogue
 
-### Events — 14
+### Events — 17
 
 - `on load:`
 - `on tick:` / `every tick:`
 - `every <duration>:`
 - `on press key "KEY":` / `on key press "KEY":` and matching `on release key "KEY":` / `on key release "KEY":` forms
+- `on press mouse button "LEFT":` / `on release mouse button "LEFT":`
+- `on mouse move:`
 - `on click button "id":`
 - `on file attach:`
 - Named target-impact callback event
@@ -51,7 +53,7 @@ The 55 `StatementType` values cover variable assignment/deletion/mutation, rando
 - `on entity "actor" focus enter entity "target":`
 - `on entity "actor" focus exit entity "target":`
 
-**Audit result:** lifecycle and periodic events are already close to Skript. Key press and key release now have matching word orders and quoted `pressed`/`released` aliases, with the runtime keeping edge events separate from held-key state. The event family is still narrow: mouse press/release, window focus, and room lifecycle need design. The complete set of existing payload locals is catalogued in [event-context.md](event-context.md) and now has direct runtime field assertions across each payload-bearing event family. The parser rejects missing and whitespace-only required selectors. Some newer event headers name both entities explicitly; this is intentionally retained for trigger pairs because the runtime checks authored pairs rather than scanning every actor/trigger combination each tick. Broader header vocabulary and body-level filtering still need design without introducing unbounded dispatch work.
+**Audit result:** lifecycle and periodic events are already close to Skript. Key and mouse press/release events have matching word orders and aliases; mouse movement exposes captured coordinates and deltas, while held-button state is independently queryable. Window-focus and room-lifecycle events remain future design work. The complete set of existing payload locals is catalogued in [event-context.md](event-context.md) and now has direct runtime field assertions across each payload-bearing event family. The parser rejects missing and whitespace-only required selectors. Some newer event headers name both entities explicitly; this is intentionally retained for trigger pairs because the runtime checks authored pairs rather than scanning every actor/trigger combination each tick. Broader header vocabulary and body-level filtering still need design without introducing unbounded dispatch work.
 
 ### Variables — 7
 
@@ -92,6 +94,7 @@ The branch already implements natural aliases for common scalar operations (abso
 - `if condition:` / `else if condition:` / `else:` chains
 - `value is set` / `value is not set`
 - Held-key state: `key "W" is down` / `is not down`
+- Held-mouse-button state: `mouse button "LEFT" is down` / `is not down` (also `is held`)
 - `mouse cursor is over button "id"`
 - Entity AABB overlap query
 - Entity distance/proximity query in pixels
@@ -100,7 +103,7 @@ The branch already implements natural aliases for common scalar operations (abso
 - Entity tag query
 - Comparisons and boolean operators
 
-**Audit result:** symbolic comparisons and the English alias families are implemented and have a runtime regression matrix covering inclusive bounds, equality/inequality, string containment, list membership, and boolean composition. Type/value predicates have positive and negative runtime cases, including article/no-article string forms and type-coercion checks. Skript-style `else if` chains are parsed as nested conditional branches and tested for first-match, fall-through, final-else, and nested behavior; the current-head six-target run is the remaining validation gate. Presence checks, held-key state and existing geometry/focus queries remain distinct condition families.
+**Audit result:** symbolic comparisons and the English alias families are implemented and have a runtime regression matrix covering inclusive bounds, equality/inequality, string containment, list membership, and boolean composition. Type/value predicates have positive and negative runtime cases, including article/no-article string forms and type-coercion checks. Held-key and held-mouse conditions are available for polling input from the game tick. Skript-style `else if` chains are parsed as nested conditional branches and tested for first-match, fall-through, final-else, and nested behavior; the current-head six-target run is the remaining validation gate. Presence checks, held-key state and existing geometry/focus queries remain distinct condition families.
 
 ### Effects — 15 groups
 
@@ -157,14 +160,14 @@ The reference adds 23 world/entity entries, 6 project-structure entries, 7 UI en
 
 ## 4. Skript comparison baseline
 
-The review uses official Skript core documentation 2.17.1. Its expression reference explicitly documents the random-number pattern `[a|%integer%] random (integer|number)[s] (from|between) %number% (to|and) %number%`, with examples using `a random integer between 1 and 10`. It also supports multiple random values in a list assignment. The effects reference uses `(wait|halt) [for] %time span%`; the event reference uses `on load:`/`on unload:` patterns and a broad event catalogue. CX should adopt those portable grammar patterns where the domain matches, not Minecraft-only objects or server behavior.
+The review uses official Skript core documentation 2.17.2. Its expression reference explicitly documents the random-number pattern `[a|%integer%] random (integer|number)[s] (from|between) %number% (to|and) %number%`, with examples using `a random integer between 1 and 10`. It also supports multiple random values in a list assignment. The effects reference uses `(wait|halt) [for] %time span%`; the event reference uses `on load:`/`on unload:` patterns and a broad event catalogue. CX should adopt those portable grammar patterns where the domain matches, not Minecraft-only objects or server behavior.
 
 Official references:
 
-- [Expressions (Skript 2.17.1)](https://docs.skriptlang.org/expressions.html)
-- [Effects (Skript 2.17.1)](https://docs.skriptlang.org/effects.html)
-- [Events (Skript 2.17.1)](https://docs.skriptlang.org/events.html)
-- [Conditions (Skript 2.17.1)](https://docs.skriptlang.org/conditions.html)
+- [Expressions (Skript 2.17.2)](https://docs.skriptlang.org/expressions.html)
+- [Effects (Skript 2.17.2)](https://docs.skriptlang.org/effects.html)
+- [Events (Skript 2.17.2)](https://docs.skriptlang.org/events.html)
+- [Conditions (Skript 2.17.2)](https://docs.skriptlang.org/conditions.html)
 
 ## 5. Implementation sequence for v0.11.0
 

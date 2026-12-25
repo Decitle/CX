@@ -1239,6 +1239,19 @@ bool Runtime::evaluateCondition(std::string_view rawExpression, const ExecutionC
         return true;
     }
 
+    static const std::regex mouseButtonDownPattern(R"MOUSE(^mouse\s+button\s+"?([A-Za-z0-9_]+)"?\s+is\s+(not\s+)?(down|held)$)MOUSE", std::regex::icase);
+    std::smatch mouseButtonMatch;
+    if (std::regex_match(expression, mouseButtonMatch, mouseButtonDownPattern)) {
+        const std::string button = canonicalMouseButton(mouseButtonMatch[1].str());
+        if (button != "LEFT" && button != "RIGHT" && button != "MIDDLE" && button != "EXTRA1" && button != "EXTRA2") {
+            error = "Unknown mouse button '" + mouseButtonMatch[1].str() + "'. Use LEFT, RIGHT, MIDDLE, EXTRA1 or EXTRA2.";
+            return false;
+        }
+        result = mouseButtonDown(button);
+        if (mouseButtonMatch[2].matched) result = !result;
+        return true;
+    }
+
     static const std::regex mouseOverButtonPattern(R"MOUSE(^mouse\s+cursor\s+is\s+over\s+button\s+"([^"\n]+)"$)MOUSE", std::regex::icase);
     std::smatch mouseMatch;
     if (std::regex_match(expression, mouseMatch, mouseOverButtonPattern)) {

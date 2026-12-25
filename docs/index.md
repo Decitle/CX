@@ -15,7 +15,7 @@ CX is a C++20 graphical 2D game engine with an approachable, Skript-inspired scr
 - [Skript syntax audit](SKRIPT_SYNTAX_AUDIT.md) — source-backed feature inventory and concrete syntax gaps.
 - [Engine interoperability audit](ENGINE_INTEROPERABILITY_AUDIT.md) — what is integrated today, what has only lifecycle coverage, and the broader 0.12.0 composition plan.
 - [2D engine capability audit](ENGINE_CAPABILITY_AUDIT.md) — source-backed inventory of supported, limited and missing game-engine capabilities, plus priority order.
-- [Event context](event-context.md) — local values supplied by trigger, focus, projectile, tween, animation, and file-attachment handlers.
+- [Event context](event-context.md) — local values supplied by trigger, focus, projectile, tween, animation, mouse-input, and file-attachment handlers.
 - [Getting started](getting-started.md) — choose a runtime or build from source, launch the graphical engine, and open a starter project.
 - [First game: Number Hunt](first-game.md) — a complete, asset-free game project with a step-by-step walkthrough.
 - [Full CX Script syntax guide](syntax.md) — detailed syntax and language behavior.
@@ -45,7 +45,7 @@ Feature-specific contracts are documented under [features/](features/), includin
 
 ## Repository and release status
 
-The latest published runtime remains [v0.10.14-preview.8](https://github.com/Decitle/CX/releases/tag/v0.10.14-preview.8). The v0.11.0 Skript-like overhaul is being developed on an open draft branch and is not yet merged or released. The latest known six-platform green run is [#135](https://github.com/Decitle/CX/actions/runs/43996444154); the current branch is validating the packaged Number Hunt first-game workflow.
+The latest published runtime remains [v0.10.14-preview.8](https://github.com/Decitle/CX/releases/tag/v0.10.14-preview.8). The v0.11.0 Skript-like overhaul is being developed on an open draft branch and is not yet merged or released. The latest completed six-platform green run is [#153](https://github.com/Decitle/CX/actions/runs/51693613451); mouse press/release/move support and held-button conditions are in the next validation run.
 
 The searchable `reference.html` continues to describe v0.10.14 until the v0.11.0 language surface is accepted. The development syntax guide and audit are separate on purpose. The capability matrix also distinguishes mature workflows from limited subsystems and missing engine features; the current-head CI run must pass before the new package-acceptance path is considered validated. For the exact repository/PR state and remaining release gates, see [Project status](project-status.md).
 
