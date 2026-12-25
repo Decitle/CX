@@ -502,6 +502,30 @@ remove beam "sun shaft"
 `width` is 1–2048 pixels; `opacity` and endpoint-light intensity are 0–1; texture repeat length and endpoint-light radius are 1–4096 pixels; lifetime is 0–3600 seconds. Tint and endpoint-light color take integer RGB triples from 0–255. Endpoints must be distinct finite coordinates. A beam created in an active room is associated with that room; one created with no active room is global. The three layers are: `background` after room lighting but before entities; `world` in the stable Y-depth draw order using the segment midpoint; and `foreground` after entities but before explicit `above_entities` overlays. Endpoint light is an independent 360-degree radial light at the projected end point and is rendered only while lighting is enabled. It does not inherit the beam's tint or opacity. See `features/textured-beams.md` for geometry, cache invalidation and limitations, and `examples/textured_beam.cx` for a complete example.
 
 ### Optional physics bodies
+### Screen opacity, fades, and shake
+
+Screen effects are global overlays and continue across room transitions. Opacity controls a black overlay: `0` is fully clear and `1` is fully black. Use an immediate opacity change or a timed fade:
+
+```skript
+set screen opacity to 0
+fade screen to black over 250 milliseconds
+fade screen from black over 0.5 seconds
+fade screen to clear over 1 second
+fade screen to opacity 0.35 over 400 milliseconds
+```
+
+`fade screen in` aliases `fade screen from black`; `fade screen out` aliases `fade screen to black`. `clear` and `transparent` both target opacity `0`. A fade duration must be positive and no longer than 10 minutes; supported units include milliseconds, seconds, ticks, minutes and hours. An opacity value must be finite and within `0`–`1`.
+
+Shake is also available, with a default amplitude when omitted:
+
+```skript
+shake screen for 180 milliseconds
+shake screen for 0.4 seconds with amplitude 0.35
+```
+
+The amplitude must be greater than `0` and at most `4` tiles, measured in fractions of the active room's tile size. Shake duration is positive and limited to 10 minutes. Fade and shake progress on simulation ticks, not render frames. `tests/screen_effect_tests.cpp` covers opacity values, fade directions, shake timing and behavior through room transitions.
+
+### Optional physics bodies
 
 A body is opt-in; older entities remain on their existing scripted movement system until physics is enabled.
 

@@ -123,6 +123,8 @@ The output effect currently has two spellings, `broadcast` and `send`, which nor
 - Enter room at an entrance
 - Place/clear tile
 - Place/clear overlay tile
+- Place/clear overlay tile
+- Immediate screen opacity, timed fades and screen shake
 
 **Audit result:** variable mutation and basic control effects are reasonably Skript-like. The typed object-property grammar now covers entity health as well as common visual/geometry properties, using forms such as `set health of entity "id" to 5`; the older `set entity "id" health to 5` form remains as a compatibility alias. Entity kind and team now use the shared property grammar; tags and advanced collision settings still use command-specific forms. `send` is currently an exact alias for `broadcast`: both append evaluated text to the runtime developer log and neither accepts a recipient. This is now documented and runtime-tested so users do not mistake it for player-directed chat. A future player-facing message effect should use explicit recipient/audience syntax. Retain good `play sound {@impact}`-style forms.
 
@@ -154,7 +156,7 @@ The reference adds 23 world/entity entries, 6 project-structure entries, 7 UI en
 | [x] | English comparison aliases are incomplete | The evaluator's complete English comparison family is documented and covered by a runtime test matrix alongside the symbolic operators. |
 | [x] | UI/graphics/audio phrases expose underscore-style implementation terms | Natural `font size`, spaced anchors, `sample rate`, `ease in out`, and spaced beam properties now normalize to existing internal keys; underscored spellings remain aliases. The new CTest corpus checks both. |
 | [x] | Event payload and object naming are inconsistent | The event-local contract is published in `event-context.md`; key, mouse, trigger, focus, projectile, tween, animation and file-attachment values have runtime assertions, including suspended payloads; the shared typed object/property grammar is documented and tested. |
-| P2 | Screen opacity/fade and audio-track/bus controls are absent | Treat as future engine capabilities; design their script surface in the same English-first style. They are not implemented in v0.10.14. |
+| P2 | Audio-track/bus controls are absent | Treat named tracks, mixer buses and volume automation as future engine capabilities; design their script surface in the same English-first style. |
 | P2 | Weighted random selection is absent | Consider after the natural equal-weight/random-expression syntax is established. |
 | P2 | Named cancellable tasks and module/import semantics are incomplete | Keep on roadmap; expose through readable constructs if/when implemented. |
 

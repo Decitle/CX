@@ -114,7 +114,7 @@ Mathematical operators, explicit coordinate tuples, user-defined function calls 
 
 A feature is not complete when its C++ implementation works. Its public script interface must be reviewed against this charter before it is considered ready. This applies equally to entities, rooms, UI, animation, lighting, audio, files, settings, timing and future tools.
 
-Possible future APIs such as screen overlays/fades and named audio tracks/buses should follow the same style. They are **not implemented by this document**. For example, a future audio-track system should read in terms of tracks and volume rather than expose raw mixer function calls; a future screen fade should read as a fade/opacity effect rather than require a creator to reverse-engineer color-channel tricks.
+Screen opacity, timed fade, and shake commands already exist and follow this language style. Possible future work includes richer screen overlays and named audio tracks/buses. Those are not implemented by this document; an audio-track system should read in terms of tracks and volume rather than expose raw mixer function calls.
 
 ## Randomness contract
 
