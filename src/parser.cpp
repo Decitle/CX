@@ -1689,6 +1689,14 @@ bool parseEventHeader(const std::string& header, EventHandler& event) {
         event.selector = canonicalEventKey(rawKey);
         return true;
     }
+    if (std::regex_match(header, match, keyPressedPattern) ||
+        std::regex_match(header, match, whenKeyPressedPattern)) {
+        const auto rawKey = trim(match[1].str());
+        if (rawKey.empty()) return false;
+        event.type = EventType::KeyPress;
+        event.selector = canonicalEventKey(rawKey);
+        return true;
+    }
     if (std::regex_match(header, match, keyReleasePattern)) {
         const auto rawKey = trim(match[1].matched ? match[1].str() : match[2].str());
         if (rawKey.empty()) return false;
@@ -1722,6 +1730,9 @@ std::string eventHeaderHint(const std::string& line) {
         return "Use `on load:` or its aliases `on start:` and `on startup:`.";
     if (lower(line).find("every") != std::string::npos) return "Use `every 1 second:` or `every 250 milliseconds:`. The interval must be positive and no longer than 7 days.";
     if (lower(line).find("tick") != std::string::npos) return "Use `on tick:` for every logic tick, or `every 1 second:` for a scheduled interval.";
+    if (lower(line).find("release") != std::string::npos &&
+        (lower(line).find("key") != std::string::npos || lower(line).find("escape") != std::string::npos))
+        return "Use `on release key \"SPACE\":`, `on key \"SPACE\" released:`, or `when key \"SPACE\" is released:`.";
     if (lower(line).find("press") != std::string::npos || lower(line).find("key") != std::string::npos)
         return "Use `on press key \"SPACE\":`, `on key \"SPACE\" pressed:`, or `when key \"SPACE\" is pressed:`.";
     if (lower(line).find("click") != std::string::npos || lower(line).find("button") != std::string::npos)
@@ -1734,7 +1745,7 @@ std::string eventHeaderHint(const std::string& line) {
         return "Use: on entity \"player\" focus enter entity \"chest\": or on entity \"player\" focus exit entity \"chest\":";
     if (lower(line).find("trigger") != std::string::npos || lower(line).find("enter") != std::string::npos || lower(line).find("exit") != std::string::npos)
         return "Use: on entity \"player\" enter trigger \"door_area\": or on entity \"player\" exit trigger \"door_area\":";
-    return "Valid event headers include: on load:, on tick:, every 1 second:, on press key \"SPACE\":, on click button \"button_id\":, on file attach:, named trigger enter/exit events, and named tween completion events.";
+    return "Valid event headers include: on load:, on tick:, every 1 second:, on press key \"SPACE\":, on release key \"SPACE\":, on click button \"button_id\":, on file attach:, named trigger enter/exit events, and named tween completion events.";
 }
 
 } // namespace
