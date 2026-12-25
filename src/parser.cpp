@@ -1595,7 +1595,8 @@ bool parseEventHeader(const std::string& header, EventHandler& event) {
             return true;
         } catch (...) { return false; }
     }
-    if (text == "on file attach:" || text == "on file attached:") {
+    if (text == "on file drop:" || text == "on file dropped:" ||
+        text == "on file attach:" || text == "on file attached:") {
         event.type = EventType::FileAttach;
         return true;
     }
@@ -1771,7 +1772,7 @@ std::string eventHeaderHint(const std::string& line) {
     if (lower(line).find("click") != std::string::npos || lower(line).find("button") != std::string::npos)
         return "Use `on click button \"resume_btn\":`, `on button click \"resume_btn\":`, or `when button \"resume_btn\" is clicked:`.";
     if (lower(line).find("file") != std::string::npos || lower(line).find("attach") != std::string::npos)
-        return "Use: on file attach: or on file attached:";
+        return "Use `on file drop:`; `on file dropped:`, `on file attach:`, and `on file attached:` are accepted aliases.";
     if (lower(line).find("tween") != std::string::npos)
         return "Use: on tween complete for entity \"boulder\":";
     if (lower(line).find("focus") != std::string::npos)

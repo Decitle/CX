@@ -46,6 +46,10 @@ on every 1 second:
 every 604800000 ticks:
     set {periodic_ticks_seen} to true
 
+on file drop:
+    set {file_drop_seen} to true
+on file dropped:
+    set {file_dropped_seen} to true
 on file attach:
     set {file_attach_seen} to true
 on file attached:
@@ -132,7 +136,7 @@ when button "save" is clicked:
 
     const auto program = cx::ScriptParser{}.parseText(source);
     expect(program.diagnostics.empty(), "all canonical event headers and documented aliases should parse without diagnostics");
-    expect(program.handlers.size() == 53, "every event declaration should produce one handler");
+    expect(program.handlers.size() == 55, "every event declaration should produce one handler");
 
     const auto countType = [&](cx::EventType type) {
         return static_cast<std::size_t>(std::count_if(
@@ -155,7 +159,7 @@ when button "save" is clicked:
         return handler.type == cx::EventType::Periodic && handler.intervalValue == 604800000.0 &&
                handler.intervalUnit == "ticks";
     }), "the parser should retain long tick intervals until the effective tick rate is known");
-    expect(countType(cx::EventType::FileAttach) == 2, "both file-attachment headers should map to file attach");
+    expect(countType(cx::EventType::FileAttach) == 4, "all file-drop/attachment header aliases should map to the same event");
 
     expect(hasEvent(cx::EventType::ProjectileHit, "warden"), "projectile-hit selectors should trim and lowercase entity names");
     expect(hasEvent(cx::EventType::TweenComplete, "boulder"), "tween completion selectors should trim and lowercase entity names");

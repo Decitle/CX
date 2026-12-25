@@ -9,9 +9,9 @@ if {buttonsound1::%{project1}%} is not set:
 on press key "I":
     open canvas "AudioImport"
 
-on file attach:
+on file drop:
     if mouse cursor is over button "sound_import_btn":
-        set {buttonsound1::%{project1}%} to {_attached_file}
+        set {buttonsound1::%{project1}%} to {_dropped_file}
         set {import_status} to "Sound imported for profile {project1}."
     else:
         set {import_status} to "Drop the file directly on the Import Sound button."

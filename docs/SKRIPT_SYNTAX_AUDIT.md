@@ -44,7 +44,7 @@ The 58 `StatementType` values cover variable assignment/deletion/mutation, rando
 - `on press mouse button "LEFT":` / `on release mouse button "LEFT":`
 - `on mouse move:`
 - `on click button "id":`
-- `on file attach:`
+- `on file drop:` (aliases: `on file dropped:`, `on file attach:`, `on file attached:`)
 - Named target-impact callback event
 - `on tween complete for entity "name":`
 - `on animation complete "clip" for entity "name":`

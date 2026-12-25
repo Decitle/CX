@@ -31,6 +31,8 @@ int main() {
     writeText(root / "drop.txt", "event payload fixture");
     writeText(root / "scripts" / "main.cx", R"CX(
 set {attached_path} to "not supplied"
+set {dropped_path} to "not supplied"
+set {resumed_dropped_path} to "not resumed"
 set {drop_x} to -1
 set {drop_y} to -1
 set {drop_button} to "not supplied"
@@ -45,14 +47,16 @@ canvas "Drop":
 on load:
     open canvas "Drop"
 
-on file attach:
+on file drop:
     set {attached_path} to {_attached_file}
+    set {dropped_path} to {_dropped_file}
     set {drop_x} to {_mouse_x}
     set {drop_y} to {_mouse_y}
     set {drop_button} to {_button_under_cursor}
     add 1 to {drop_count}
     wait 1 milliseconds
     set {resumed_path} to {_attached_file}
+    set {resumed_dropped_path} to {_dropped_file}
     set {resumed_x} to {_mouse_x}
     set {resumed_button} to {_button_under_cursor}
 )CX");
@@ -61,12 +65,15 @@ on file attach:
     expect(runtime.loadScripts(), "file-attachment event fixture should load");
 
     // The public host API resolves a relative path against the project root before
-    // dispatching the event. With no canvas under the cursor, the button ID is empty.
+    // dispatching the desktop file-drop event. The preferred and legacy local names
+    // expose the same absolute path; open canvas buttons are hit-tested as well.
     runtime.attachFile("drop.txt", 12.5F, 37.25F);
 
     const auto expectedPath = std::filesystem::absolute(root / "drop.txt").lexically_normal().string();
     expect(runtime.getGlobal("attached_path").toString() == expectedPath,
-           "file-attachment context should contain the resolved absolute file path");
+           "legacy attachment local should contain the resolved absolute file path");
+    expect(runtime.getGlobal("dropped_path").toString() == expectedPath,
+           "preferred dropped-file local should contain the same absolute path");
     expect(runtime.getGlobal("drop_x").numberOr(-1.0) == 12.5,
            "file-attachment context should contain the cursor x coordinate");
     expect(runtime.getGlobal("drop_y").numberOr(-1.0) == 37.25,
@@ -82,7 +89,9 @@ on file attach:
     std::this_thread::sleep_for(std::chrono::milliseconds(15));
     runtime.tick();
     expect(runtime.getGlobal("resumed_path").toString() == expectedPath,
-           "event-local file path should remain available after the handler resumes");
+           "legacy file local should remain available after the handler resumes");
+    expect(runtime.getGlobal("resumed_dropped_path").toString() == expectedPath,
+           "preferred dropped-file local should remain available after the handler resumes");
     expect(runtime.getGlobal("resumed_x").numberOr(-1.0) == 12.5,
            "event-local cursor coordinates should remain available after the handler resumes");
     expect(runtime.getGlobal("resumed_button").toString() == "drop_zone",

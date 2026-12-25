@@ -972,7 +972,8 @@ void Runtime::fireFileAttach(const std::filesystem::path& filePath, float mouseX
     for (const auto& handler : program_.handlers) {
         if (handler.type != EventType::FileAttach) continue;
         ExecutionContext context;
-        context.locals["_attached_file"] = Value(filePath.string());
+        context.locals["_dropped_file"] = Value(filePath.string());
+        context.locals["_attached_file"] = Value(filePath.string()); // Compatibility spelling.
         context.locals["_mouse_x"] = Value(static_cast<double>(mouseX));
         context.locals["_mouse_y"] = Value(static_cast<double>(mouseY));
         context.locals["_button_under_cursor"] = Value(buttonUnderCursor);

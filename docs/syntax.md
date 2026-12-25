@@ -43,7 +43,7 @@ An event header ends with `:`. Its commands are indented under it. Entity, trigg
 | Startup | `on load:` | `on start:`, `on startup:`, `on project start:`, `on project load:`, `on initialize:` |
 | Fixed logic tick | `on tick:` | `every tick:`, `on every tick:`, `each tick:`, `on each tick:` |
 | Periodic | `every 1 second:` | Optional `on` prefix; positive numeric intervals in milliseconds, seconds, ticks, minutes, or hours (including documented abbreviations). The converted interval may not exceed seven days; tick intervals use the active `engine::tick_rate` setting. |
-| File attachment | `on file attach:` | `on file attached:` |
+| Desktop file drop | `on file drop:` | `on file dropped:`, `on file attach:`, `on file attached:` |
 | Key press | `on press key "SPACE":` | `on key press "SPACE":`, `on key "SPACE" pressed:`, `when key "SPACE" is pressed:`, `on press escape:`, `on press key escape:`, `when escape is pressed:` |
 | Key release | `on release key "SPACE":` | `on key release "SPACE":`, `on key "SPACE" released:`, `when key "SPACE" is released:`, `on release escape:`, `when escape is released:` |
 | Canvas button click | `on click button "resume_btn":` | `on button click "resume_btn":`, `on button "resume_btn" click:`, `on button "resume_btn" clicked:`, `when button "resume_btn" is clicked:` |
@@ -785,7 +785,7 @@ on press key "L":
 
 Light positions are tile coordinates. Radius is in screen pixels; intensity is `0–1`; color is three RGB integer channels `0–255`; direction is in degrees (`0` points right and positive values turn clockwise); beam angle is `1–360` (`360` is all-around light). Names are case-insensitive. Lights created while a room is active are associated with that room and appear when it is active.
 
-## Mouse input and file attachment
+## Mouse input and desktop file drops
 
 Mouse input is available through ordinary event handlers. Use the canonical forms below; the `when` and past-tense aliases are accepted too:
 
@@ -808,16 +808,18 @@ Accepted aliases include `on mouse button "LEFT" pressed:`, `when mouse button "
 
 Mouse event locals are `{_mouse_x}`, `{_mouse_y}`, `{_mouse_button}`, `{_mouse_delta_x}`, and `{_mouse_delta_y}`. Held state can also be queried from any condition block with `mouse button "LEFT" is down` / `mouse button "LEFT" is not down`; `is held` is accepted as an alias for `is down`. These conditions work from `on tick:` too, not only inside pointer events. Coordinates are window/client pixels from the top-left, not room/world coordinates. Deltas are signed pixel movement since the previous pointer event. During `on mouse move:`, `{_mouse_button}` is the latest held button or empty text if none is held. Press/release events always report the button associated with that edge. On focus loss, held state clears without a synthetic release and the next pointer movement starts with zero delta. This provides the input foundation for dragging, but does not automatically move canvas elements or world sprites; a dedicated draggable-object and screen/world transform layer is a separate feature. See [`examples/mouse_input_events.cx`](../examples/mouse_input_events.cx) for a complete gesture-state sample.
 
-Drag an audio/image/file from the desktop onto a button in an open canvas. On Linux X11/XWayland builds with X11 development support, the native file-drop bridge raises `on file attach:`. The event has `{_attached_file}` (absolute path), `{_mouse_x}`, `{_mouse_y}`, and `{_button_under_cursor}` locals. Use the existing canvas button bounds for targeting:
+### Desktop file-drop event
+
+This event is for dragging a **local file from the desktop into the game window**. It is separate from the in-game mouse press/move/release events above. The preferred header is `on file drop:`; `on file dropped:`, `on file attach:`, and `on file attached:` remain accepted aliases. The preferred event local is `{_dropped_file}` (an absolute path); `{_attached_file}` remains available as a compatibility alias. The event also supplies `{_mouse_x}`, `{_mouse_y}`, and `{_button_under_cursor}` (the ID of an open canvas button under the pointer, or empty text when no button is under it).
 
 ```skript
-on file attach:
-    if mouse cursor is over button "sound_import_btn":
-        set {buttonsound1::%{project1}%} to {_attached_file}
-        broadcast "<#59ccff>Sound attached for profile {project1}."
+on file drop:
+    if {_button_under_cursor} is "sound_import_btn":
+        set {buttonsound1::%{project1}%} to {_dropped_file}
+        set {import_status} to "Sound file received."
 ```
 
-Use `/attach "/path/to/file.wav" 320 245` in the CLI to simulate a drop and test the handler. Native desktop drag-and-drop is currently implemented only on Linux X11/XWayland; the GUI frontend needs an SFML build on the target system.
+The file-drop event does not copy the file into the project or register an asset ID; it supplies the resolved local path so the script can decide what to do with it. For example, `examples/ui_audio_import.cx` stores the path and uses it for playback. The native desktop file-drop bridge is optional and currently implemented only for Linux X11/XWayland builds with the X11 development files available (`CX_ENABLE_X11_FILE_DROP`). It is not currently implemented on Windows or macOS. Use `/attach "/path/to/file.wav" 320 245` in the CLI to simulate a drop and test the handler.
 
 ## Audio file IDs and procedural waves
 

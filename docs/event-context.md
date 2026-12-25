@@ -111,22 +111,23 @@ Coordinates are screen/window space. They are not converted through a camera, ro
 
 If the window loses focus, held-button state is cleared without generating artificial release callbacks, and the pointer-delta baseline is reset. The first pointer movement after focus returns therefore reports zero delta instead of a jump from the previous focus session. A successful script reload also resets pointer state.
 
-### File attachment
+### Desktop file drop (optional native integration)
 
-    on file attach:
-        set {last_attached_path} to {_attached_file}
+    on file drop:
+        set {last_dropped_path} to {_dropped_file}
         set {drop_x} to {_mouse_x}
         set {drop_y} to {_mouse_y}
         set {drop_button} to {_button_under_cursor}
 
 | Local | Meaning |
 |---|---|
-| {_attached_file} | Absolute path of the attached file |
+| {_dropped_file} | Preferred local name: absolute path of the dropped file |
+| {_attached_file} | Compatibility alias for the same absolute path |
 | {_mouse_x} | Cursor X coordinate supplied by the desktop file-drop event |
 | {_mouse_y} | Cursor Y coordinate supplied by the desktop file-drop event |
 | {_button_under_cursor} | ID of the open canvas button under the cursor, or empty text when no button is under it |
 
-The accepted header aliases are “on file attach” and “on file attached”. The file-drop bridge is platform/build dependent; see the mouse-input and file-attachment section of the syntax guide.
+`on file drop:` is the preferred event header. `on file dropped:`, `on file attach:`, and `on file attached:` remain accepted aliases. This is a desktop-to-game transfer event, not a general in-game drag/drop system. The optional native bridge currently supports Linux X11/XWayland only; it supplies a local path and does not copy the file into project assets or create an asset ID. See the syntax guide for the `/attach` testing route.
 
 ## Events without an extra payload
 
@@ -148,11 +149,11 @@ The runtime payload contract is checked in CTest alongside the subsystem behavio
 - Tween entity name and captured final coordinates: `tests/motion_runtime_tests.cpp`.
 - Animation entity name, clip name, final frame and resolved row: `tests/animation_runtime_tests.cpp`.
 - Mouse press/release/move coordinates, normalized buttons, held-button state, focus-loss clearing, movement deltas, and preservation of release payload across `wait`: `tests/mouse_input_runtime_tests.cpp`.
-- Attached absolute path, cursor coordinates, matching and empty button-ID cases, and preservation of all captured file-attachment locals across `wait` suspension: `tests/event_context_runtime_tests.cpp`.
+- Desktop file-drop absolute path, preferred/legacy path locals, cursor coordinates, matching and empty button-ID cases, and preservation of captured locals across `wait` suspension: `tests/event_context_runtime_tests.cpp`.
 
 A suspended event keeps its own local-variable scope and resumes with the same captured payload while its room context remains valid. Each `wait` captures the room-context revision at the point where it yields: a later room transition/reload/unload cancels that suspended continuation, while a handler that explicitly changes rooms before reaching a subsequent `wait` binds that next suspension to the new context. A successful script reload replaces old program continuations and retains only waits created by the successfully staged startup; a failed reload leaves the last-good runtime and its pending waits intact.
 
-Program-level handlers (startup, tick, periodic, key, mouse, button, and file attachment) finish dispatching the original event to their matching handlers even when an earlier handler changes rooms. Room-bound event batches (trigger, focus, projectile hit, tween completion, and animation completion) stop dispatching later handlers once the captured room or event state becomes invalid. The relevant lifecycle paths are covered by `tests/task_lifecycle_tests.cpp`, `tests/collision_runtime_tests.cpp`, and the subsystem runtime tests.
+Program-level handlers (startup, tick, periodic, key, mouse, button, and desktop file-drop) finish dispatching the original event to their matching handlers even when an earlier handler changes rooms. Room-bound event batches (trigger, focus, projectile hit, tween completion, and animation completion) stop dispatching later handlers once the captured room or event state becomes invalid. The relevant lifecycle paths are covered by `tests/task_lifecycle_tests.cpp`, `tests/collision_runtime_tests.cpp`, and the subsystem runtime tests.
 
 These value assertions complement the existing lifecycle checks for contact separation, callback-driven deletion/replacement, playback/tween identity, and room-context changes. The file-attachment test uses the public host API with a temporary regular file; it does not depend on a native desktop file-drop bridge.
 
