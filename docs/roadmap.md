@@ -79,7 +79,7 @@ Keep the first solver intentionally bounded: AABB bodies and static room geometr
 Native frameless desktop window chrome/titlebar dragging is a separate host-windowing feature, not part of in-game canvas layout. If pursued, it must have a cross-platform host contract and explicit drag-region, resize, maximize, minimize and close tests on Windows, Linux and macOS before it is described as supported.
 
 
-- Room Studio entity placement/inspection, visual path/trigger authoring and collision preview.
+- Evaluate a Tiled JSON-to-cx-room converter as the standard external authoring path. Define tileset mapping, projection, layer/depth conversion, entrances, collision metadata and unsupported-feature diagnostics before implementation. Direct Tiled import is not currently supported.
 - Animation clip/sheet editing, origin/pivot editing and atlas validation.
 - Asset import/dependency report, stable IDs and optional hot reload.
 - Prefab/template workflow only after object ownership and save semantics are stable.

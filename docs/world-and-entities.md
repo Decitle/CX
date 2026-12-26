@@ -90,7 +90,7 @@ on load:
     set entity "guard" avoids solid tiles to true
 ```
 
-The speed is tiles per second. When obstacle avoidance is enabled, the runtime uses four-neighbor breadth-first search through static non-solid cells to route each waypoint segment. This is useful for small rooms and simple patrols. It is not yet A*, a navmesh, or a dynamic steering system. Moving entities are not considered as obstacles, paths are not automatically recalculated for every world mutation, and waypoints currently live in `.cx` scripts rather than being painted in Room Studio.
+The speed is tiles per second. When obstacle avoidance is enabled, the runtime uses four-neighbor breadth-first search through static non-solid cells to route each waypoint segment. This is useful for small rooms and simple patrols. It is not yet A*, a navmesh, or a dynamic steering system. Moving entities are not considered as obstacles, paths are not automatically recalculated for every world mutation, and waypoints currently live in `.cx` scripts; the native room format does not contain path waypoint authoring.
 
 ### Deterministic scripted movement
 
@@ -142,7 +142,7 @@ place tile {$cover_stone} at (12, 10)
 clear tile at (12, 10)
 ```
 
-These commands modify the active room in memory. They do not currently rewrite the room JSON on disk; save/load editing remains an editor workflow. Static solidity is resolved from optional `assets/collision.json` defaults plus per-cell `tileCollision` overrides. When the manifest is absent or invalid, legacy texture-name defaults (`stone`, `wall`, `trunk`, `crate`) are retained for compatibility. See `features/room-collision-metadata.md` for the full resolution contract and Room Studio workflow.
+These commands modify the active room in memory. They do not rewrite room JSON on disk. To persist changes, edit the canonical cx-room JSON file or use a separate authoring/conversion tool. Static solidity is resolved from optional `assets/collision.json` defaults plus per-cell `tileCollision` overrides. When the manifest is absent or invalid, legacy texture-name defaults (`stone`, `wall`, `trunk`, `crate`) are retained for compatibility. See [Room data and authoring](room-data.md) and `features/room-collision-metadata.md` for the data format and collision rules.
 
 ## Camera and display scaling
 
@@ -197,7 +197,7 @@ Contacts are tracked by runtime instance identity, so deletion/recreation under 
 
 ## Current limitations (do not assume these exist)
 
-- No rigid-body physics, gravity, acceleration, impulses, knockback or continuous collision detection.
+- No general-purpose rigid-body engine or continuous dynamic collision solver. The optional first-slice body implementation provides fixed-tick gravity, velocity, jump velocity, grounded state and swept AABB collision against static room geometry/blockers. Dynamic body-vs-body response, acceleration-based control, friction/drag, impulses/knockback, slopes, one-way platforms and joints remain missing.
 - Named actor/trigger enter/exit events are implemented, but there is no general collision response, projectile-trigger dispatch, radius/region query, or tag/team-based projectile acquisition. Current shape tests are AABB queries; projectile launch still binds to one named target instance.
 - No moving-obstacle or entity-avoidance navigation; paths are tile waypoint lists with simple BFS around static solid cells.
 - Named animation clips with fixed-tick timing and one-shot completion callbacks are implemented in v0.10.7. Blending, animation graphs, importer metadata, per-frame events/hitboxes, and an animation editor remain future work. When no custom clip is selected, the original eight-direction movement sheet cycle remains the fallback.
@@ -210,7 +210,7 @@ Contacts are tracked by runtime instance identity, so deletion/recreation under 
 1. Define a reusable interaction-focus policy for multiple in-range objects and script-visible focus changes.
 2. Add a seeded random-choice API for reproducible scene staging.
 3. Define collision behavior for tweens and moving props before adding physics response.
-4. Extend Room Studio with waypoint/path and trigger authoring; collision painting is now available, but the broader editor still needs parity and round-trip tests.
+4. Define a standard room-authoring pipeline. Keep cx-room JSON as the runtime format and investigate a Tiled JSON converter before investing in another bespoke editor.
 
 5. Extend the sampled projectile contract to fast entity movement only after designing and testing a continuous or analytical collision alternative.
 6. Separate simulation updates from render state, profile before choosing spatial data structures, and benchmark on the target device.

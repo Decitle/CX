@@ -23,7 +23,11 @@ CX is a C++20 graphical 2D game engine with an approachable, Skript-inspired scr
 - [World and entity systems](world-and-entities.md) — sprites, entities, collision, triggers, projectiles, tweens, and animation.
 - [Physics bodies](features/physics-bodies.md) — optional fixed-tick body movement, gravity, grounded state and current collision limits.
 - [Projects and rooms](projects-and-rooms.md) — project structure, assets, room files, and initialization.
-- [Room Studio](room-studio.md) — use the local browser-based room editor.
+- [Room data and authoring](room-data.md) — canonical cx-room JSON, tile grids, collision metadata, overlays, projection and entrances.
+
+## Optional legacy tools
+
+- [Legacy Room Studio](room-studio.md) — an experimental local utility retained for existing users; it is not required and is not hosted on Pages.
 - [Building from source](building.md) — dependencies, CMake options, and platform-specific build notes.
 - [Engine architecture](architecture.md) — core runtime, graphical host, CLI, and extension boundaries.
 
@@ -45,7 +49,7 @@ Feature-specific contracts are documented under [features/](features/), includin
 
 ## Repository and release status
 
-The latest published runtime remains [v0.10.14-preview.8](https://github.com/Decitle/CX/releases/tag/v0.10.14-preview.8). The v0.11.0 Skript-first overhaul is being developed on an open draft branch and is not yet merged or released. The latest completed six-target green run is [#187](https://github.com/Decitle/CX/actions/runs/51903361110). Run [#188](https://github.com/Decitle/CX/actions/runs/51903799133) is validating the final status/compatibility documentation refresh; check [Project status](project-status.md) for the current branch head and acceptance gates.
+The latest published runtime remains v0.10.14-preview.8. The v0.11.0 branch is an unmerged draft; current source and CI evidence are tracked in [Project status](project-status.md).
 
 The searchable `reference.html` continues to describe v0.10.14 until the v0.11.0 language surface is accepted. The development syntax guide and audit are separate on purpose. The capability matrix distinguishes mature workflows from limited subsystems and missing engine features. For the exact repository/PR state and remaining release gates, see [Project status](project-status.md).
 
