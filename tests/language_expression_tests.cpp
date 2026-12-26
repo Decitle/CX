@@ -857,7 +857,7 @@ void testMalformedExpressionsDoNotBecomeTextValues() {
     rejects("bad-expression-trailing-plus", "1 +", "ends with an arithmetic operator");
     rejects("bad-expression-unquoted-phrase", "banana split", "Unquoted text with spaces");
     rejects("bad-expression-unclosed-group", "(2+3*4", "unmatched parenthesis");
-    rejects("bad-expression-unclosed-variable", "{_missing", "unmatched brace");
+    rejects("bad-expression-unclosed-variable", "{missing", "unmatched brace");
     rejects("bad-expression-misspelled-natural-form", "sqaure root of 9", "Unquoted text with spaces");
     rejects("bad-expression-unknown-function", "sqaure_root(9)", "Unknown function");
 
