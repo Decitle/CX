@@ -32,7 +32,7 @@ A headless build is useful for core changes, but it is not a replacement for tes
 
 ## Examples and documentation
 
-Small examples that demonstrate one feature belong under `examples/`. Large sample games should be separate projects or release assets. User documentation belongs under `docs/`; do not commit private planning notes, prompt logs, handoff packages, local validation dumps, or generated build output.
+Small examples that demonstrate one feature belong under `examples/`. Large sample games should be separate projects or release assets. User documentation belongs under `docs/`; do not commit private working notes, handoff documents, local validation dumps, or generated build output.
 
 ## Pull requests
 
