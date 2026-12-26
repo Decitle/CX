@@ -1,6 +1,7 @@
 #include "cx/runtime.hpp"
 #include "cx/script.hpp"
 
+#include <algorithm>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
@@ -36,11 +37,14 @@ give "coin" to {items::*}
 remove every "key" from {items::*}
 set {temporary} to "discard"
 reset {temporary}
+log "canonical developer log"
+broadcast "legacy broadcast alias"
+send "legacy send alias"
 )CX";
     const auto parsed = cx::ScriptParser{}.parseText(script);
     expect(parsed.diagnostics.empty(), "Skript-style variable effects should parse without diagnostics");
-    expect(parsed.bootstrap.size() == 12, "every variable effect should produce one statement");
-    if (parsed.bootstrap.size() == 12) {
+    expect(parsed.bootstrap.size() == 15, "every variable and output effect should produce one statement");
+    if (parsed.bootstrap.size() == 15) {
         expect(parsed.bootstrap[1].type == cx::StatementType::Add, "increase maps to the numeric/list add effect");
         expect(parsed.bootstrap[2].type == cx::StatementType::Subtract, "decrease maps to the numeric/list subtract effect");
         expect(parsed.bootstrap[4].type == cx::StatementType::Subtract, "remove maps to the list subtraction effect");
@@ -51,6 +55,15 @@ reset {temporary}
         expect(parsed.bootstrap[9].property == "all", "remove every aliases remove all");
         expect(parsed.bootstrap[11].type == cx::StatementType::DeleteVariable, "reset aliases clearing a variable");
         expect(parsed.bootstrap[11].target == "temporary", "reset must preserve the complete target variable name");
+        expect(parsed.bootstrap[12].type == cx::StatementType::Broadcast &&
+               parsed.bootstrap[12].expression == "\"canonical developer log\"",
+               "log is the canonical developer-output effect");
+        expect(parsed.bootstrap[13].type == cx::StatementType::Broadcast &&
+               parsed.bootstrap[13].expression == "\"legacy broadcast alias\"",
+               "broadcast remains a compatibility alias for log");
+        expect(parsed.bootstrap[14].type == cx::StatementType::Broadcast &&
+               parsed.bootstrap[14].expression == "\"legacy send alias\"",
+               "send remains a compatibility alias for log");
     }
 
     const auto root = std::filesystem::temp_directory_path() / "cx-variable-effect-syntax";
@@ -67,6 +80,13 @@ reset {temporary}
     expect(report.find("gem") != std::string::npos && report.find("coin") != std::string::npos,
            "add and give should append values to the list");
     expect(runtime.getGlobal("temporary").isNull(), "reset should clear an assigned variable");
+    const auto hasLogMessage = [&](const std::string& message) {
+        return std::find(runtime.logs().begin(), runtime.logs().end(), message) != runtime.logs().end();
+    };
+    expect(hasLogMessage("canonical developer log") &&
+           hasLogMessage("legacy broadcast alias") &&
+           hasLogMessage("legacy send alias"),
+           "log, broadcast, and send should all append their evaluated text to the developer log");
     std::filesystem::remove_all(root);
 
     if (failures != 0) {

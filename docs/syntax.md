@@ -10,16 +10,16 @@ CX is designed to read like plain English. Indentation is forgiving: CX auto-det
 
 ```skript
 on load:
-    broadcast "The game started."
+    log "The game started."
 
 on tick:
     add 1 to {^ticks}
 
 on press key "SPACE":
-    broadcast "Space was pressed."
+    log "Space was pressed."
 
 on release key "SPACE":
-    broadcast "Space was released."
+    log "Space was released."
 
 on click button "resume_btn":
     broadcast "The resume button was clicked."
@@ -92,17 +92,17 @@ Basic values are numbers, booleans, `none`, quoted text, and variable references
 
 ### Output to the developer log
 
-`broadcast message` and `send message` are currently exact aliases:
+Use `log message` when writing a developer-facing message:
 
 ```skript
 on load:
-    broadcast "The project is ready."
+    log "The project is ready."
 
 on press key "SPACE":
-    send "Score: {score}"
+    log "Score: {score}"
 ```
 
-Both evaluate the supplied value and append the resulting text to the runtime's developer log. The name `send` does not currently mean player chat, a canvas message, or delivery to a selected entity; there is no recipient/audience argument. Use the in-game developer terminal or host log to inspect these messages. A future player-facing messaging feature would need an explicit audience/target contract rather than silently changing this existing alias.
+`broadcast message` and `send message` remain accepted compatibility aliases and behave exactly like `log message`: all three evaluate the supplied value and append the resulting text to the runtime's developer log. Neither alias means player chat, a canvas message, or delivery to a selected entity; there is no recipient/audience argument. Use the in-game developer terminal or host log to inspect these messages. A future player-facing messaging effect would need an explicit audience/target contract rather than silently changing the old aliases.
 
 ### Object references and property getters
 

@@ -18,7 +18,7 @@ Common math operations now include natural forms such as `the sine of 90`, `the 
 
 CX is not trying to replicate Minecraft-specific concepts such as Bukkit players, blocks, inventories, server commands, permissions or world administration. Those are not useful abstractions for a portable 2D desktop game engine.
 
-Instead, CX uses its own portable concepts—projects, rooms, sprites, entities, canvas UI, input, animation, audio and rendering effects—with Skript-like syntax. Common operations should have English-first forms and sensible compact aliases. Coordinates and vectors may use conventional tuples such as `(x, y)`.
+Instead, CX uses its own portable concepts—projects, rooms, sprites, entities, canvas UI, input, animation, audio and rendering effects—with Skript-like syntax. Common operations should have English-first forms and sensible compact aliases. Coordinates and vectors may use conventional tuples such as `(x, y)`. Developer output uses `log "message"` as the canonical effect; `broadcast` and `send` remain accepted compatibility aliases and do not deliver player-facing messages.
 
 ## Governing documents
 

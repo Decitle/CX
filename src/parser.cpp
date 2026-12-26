@@ -397,7 +397,7 @@ std::string commandHint(std::string_view line) {
     static const std::vector<std::string> commands = {
         "set {variable} to value", "add amount to {variable}", "give amount to {variable}",
         "subtract amount from {variable}", "reset {variable}", "toggle {variable}",
-        "broadcast \"message\"", "if condition:", "open canvas \"Name\"",
+        "log \"message\"", "broadcast \"message\"", "if condition:", "open canvas \"Name\"",
         "close canvas \"Name\"", "set {entrance1::room1} to an entrance point at (0, 0)",
         "load room \"room_name\"", "unload room \"room_name\"", "reload room \"room_name\"",
         "enter room \"room_name\" at {entrance1::room1}", "create light \"torch\" at (8, 5)",
@@ -413,7 +413,7 @@ std::string commandHint(std::string_view line) {
     std::string input = trim(line);
     const auto firstSpace = input.find(' ');
     const auto firstWord = lower(input.substr(0, firstSpace));
-    const std::vector<std::string> topWords = {"set", "add", "give", "subtract", "remove", "reset", "toggle", "broadcast", "send", "if", "loop", "while", "wait", "open", "close", "stop", "on", "canvas", "function", "return", "delete", "clear", "call"};
+    const std::vector<std::string> topWords = {"set", "add", "give", "subtract", "remove", "reset", "toggle", "log", "broadcast", "send", "if", "loop", "while", "wait", "open", "close", "stop", "on", "canvas", "function", "return", "delete", "clear", "call"};
     int bestDistance = 99;
     std::string closest;
     for (const auto& word : topWords) {
@@ -423,7 +423,7 @@ std::string commandHint(std::string_view line) {
     if (bestDistance <= 2 && !closest.empty() && closest != firstWord) {
         for (const auto& pattern : commands) if (lower(pattern).starts_with(closest + " ") || lower(pattern) == closest) return "Did you mean `" + pattern + "`?";
     }
-    return "Use one of these command forms:\n      set {variable} to value\n      add amount to {variable}\n      subtract amount from {variable}\n      toggle {variable}\n      broadcast \"message\"\n      if condition:\n      open canvas \"Name\"\n      close canvas \"Name\"\n      stop";
+    return "Use one of these command forms:\n      set {variable} to value\n      add amount to {variable}\n      subtract amount from {variable}\n      toggle {variable}\n      log \"message\"\n      if condition:\n      open canvas \"Name\"\n      close canvas \"Name\"\n      stop";
 }
 
 std::optional<CanvasElement> parseCanvasElement(const SourceLine& line, const std::filesystem::path& source,
@@ -1385,11 +1385,12 @@ std::optional<Statement> parseStatement(const SourceLine& line, const std::files
         }
         return stmt;
     }
-    if (startsWithInsensitive(text, "broadcast ") || startsWithInsensitive(text, "send ")) {
+    if (startsWithInsensitive(text, "log ") || startsWithInsensitive(text, "broadcast ") || startsWithInsensitive(text, "send ")) {
         stmt.type = StatementType::Broadcast;
-        const std::size_t prefixLength = startsWithInsensitive(text, "broadcast ") ? 10U : 5U;
+        const std::size_t prefixLength = startsWithInsensitive(text, "log ") ? 4U :
+            startsWithInsensitive(text, "broadcast ") ? 10U : 5U;
         stmt.expression = trim(std::string_view(text).substr(prefixLength));
-        if (stmt.expression.empty()) { error("Send/broadcast needs a message or value.", "Example: send \"Hello, world!\""); return std::nullopt; }
+        if (stmt.expression.empty()) { error("Log/broadcast/send needs a message or value.", "Example: log \"Hello, world!\""); return std::nullopt; }
         return stmt;
     }
     if (startsWithInsensitive(text, "open canvas ")) {
@@ -2072,7 +2073,7 @@ ScriptProgram ScriptParser::parseText(const std::string& text, const std::filesy
         if (startsWithInsensitive(line.text, "set ") || startsWithInsensitive(line.text, "add ") ||
             startsWithInsensitive(line.text, "give ") || startsWithInsensitive(line.text, "subtract ") ||
             startsWithInsensitive(line.text, "remove ") || startsWithInsensitive(line.text, "toggle ") ||
-            startsWithInsensitive(line.text, "broadcast ") || startsWithInsensitive(line.text, "send ") ||
+            startsWithInsensitive(line.text, "log ") || startsWithInsensitive(line.text, "broadcast ") || startsWithInsensitive(line.text, "send ") ||
             startsWithInsensitive(line.text, "delete ") || startsWithInsensitive(line.text, "clear ") ||
             startsWithInsensitive(line.text, "reset ") || startsWithInsensitive(line.text, "return")) {
             std::vector<Diagnostic> statementDiagnostics;
