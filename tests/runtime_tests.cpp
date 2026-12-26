@@ -1685,6 +1685,15 @@ on projectile hit entity "boss":
     expect(runtime.getGlobal("hit_received").truthy(), "projectile collision should dispatch the matching hit event");
     expect(runtime.sprites().at("boss").health == 1, "projectiles should apply damage to the target entity");
     expect(!runtime.hasErrors(), "entity, path, tile, and projectile workflows should not emit runtime errors");
+
+    // Invalid expression results must be rejected before replacing the entity's
+    // currently active route or speed.
+    const float acceptedPathSpeed = runtime.sprites().at("boss").pathSpeedTilesPerSecond;
+    runtime.executeInline("set path of \"boss\" to path \"patrol\" with speed 0");
+    expect(runtime.hasErrors(), "zero path speed should be rejected at runtime");
+    expect(std::abs(runtime.sprites().at("boss").pathSpeedTilesPerSecond - acceptedPathSpeed) < 0.0001F,
+           "a rejected path speed must not mutate the existing route speed");
+    runtime.clearDiagnostics();
     std::filesystem::remove_all(root);
 }
 
