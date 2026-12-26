@@ -504,7 +504,6 @@ remove beam "sun shaft"
 
 `width` is 1–2048 pixels; `opacity` and endpoint-light intensity are 0–1; texture repeat length and endpoint-light radius are 1–4096 pixels; lifetime is 0–3600 seconds. Tint and endpoint-light color take integer RGB triples from 0–255. Endpoints must be distinct finite coordinates. A beam created in an active room is associated with that room; one created with no active room is global. The three layers are: `background` after room lighting but before entities; `world` in the stable Y-depth draw order using the segment midpoint; and `foreground` after entities but before explicit `above_entities` overlays. Endpoint light is an independent 360-degree radial light at the projected end point and is rendered only while lighting is enabled. It does not inherit the beam's tint or opacity. See `features/textured-beams.md` for geometry, cache invalidation and limitations, and `examples/textured_beam.cx` for a complete example.
 
-### Optional physics bodies
 ### Screen opacity, fades, and shake
 
 Screen effects are global overlays and continue across room transitions. Opacity controls a black overlay: `0` is fully clear and `1` is fully black. Use an immediate opacity change or a timed fade:
@@ -574,7 +573,7 @@ set entity "player" tween collision response to "stop" # or "slide" / "ignore"
 
 Only entities marked `blocks movement true` can obstruct a tween; they must be collision-enabled ordinary entities and pass mutual collision-layer/mask filtering. Resolved solid room tiles and the active room boundary also obstruct `stop` and `slide`. `stop` cancels silently at the last safe tick position without a completion event. `slide` checks X then Y independently, continues its time curve, and completion locals report the actual final coordinates. `ignore` retains the original pass-through behavior. Trigger/focus targets and decorative entities do not block by default. This does not add general physics or swept collision to ordinary input/path movement. See `features/tween-collision-responses.md` for exact timing and limitations.
 
-This is position interpolation, not general physics. The default collision response is `ignore`, preserving the pre-v0.10.10 behavior. Since v0.10.10, a tween can instead use swept `stop` or axis-separated `slide` against resolved solid room tiles, the active room boundary and explicitly marked entity blockers. Projectiles and plain sprites are not supported tween targets. See `features/tween-collision-responses.md` for exact syntax, timing, lifecycle and limitations.
+See [Tween collision responses](features/tween-collision-responses.md) for the exact blocker eligibility, sweep behavior, and response-specific lifecycle. Tweens target ordinary entities, not projectiles or plain sprites.
 
 ### Entity proximity queries (v0.10.4)
 
@@ -678,9 +677,9 @@ on projectile hit entity "warden":
         delete entity "warden"
 ```
 
-A projectile chooses a straight trajectory toward the target's position at launch. Its speed is in tiles per second. It is removed on target hit, contact with a solid tile, or expiry, and its damage decreases target health before the `on projectile hit entity` handler runs. Runtime tile edits are available with `place tile {$cover_stone} at (x, y)` and `clear tile at (x, y)`. Both tile-path routing and projectile obstruction use the shared collision resolver. Asset defaults live in the optional `assets/collision.json`; room cells can override them through `tileCollision` (`inherit`, `solid`, or `none`). Room Studio paints these modes. See `features/room-collision-metadata.md`. Advanced rigid-body physics remains future work.
+A projectile chooses a straight trajectory toward the target's position at launch. Its speed is in tiles per second. It is removed on target hit, contact with a solid tile, or expiry, and its damage decreases target health before the `on projectile hit entity` handler runs. Runtime tile edits are available with `place tile {$cover_stone} at (x, y)` and `clear tile at (x, y)`. Both tile-path routing and projectile obstruction use the shared collision resolver. Asset defaults live in the optional `assets/collision.json`; room cells can override them through `tileCollision` (`inherit`, `solid`, or `none`). Room Studio paints these modes. See `features/room-collision-metadata.md`. The current optional physics-body implementation is an initial fixed-tick swept-AABB solver; broader dynamic physics features remain future work.
 
-### Radial and fan attack patterns (introduced in v0.9.0; lifecycle fixes in v0.9.1)
+### Radial and fan attack patterns (introduced in v0.9.0; impact ordering refined in v0.9.2)
 
 ```cx
 on press key "1":
@@ -690,7 +689,7 @@ on press key "2":
     fire projectile pattern fan from "warden" toward "player" with texture {$ember_orb} count 5 spread 60 speed 4 damage 1
 ```
 
-`radial` makes 1–64 shots evenly spaced around 360 degrees, starting toward the target and continuing around the circle. `fan` distributes shots evenly across an arc centered on the target direction; `spread` is the full arc width, from 0 to 180 degrees. Both commands resolve the source and target when fired; individual shots travel straight and do not home. Each shot uses the existing target-specific hit behavior.
+`radial` makes 1–64 shots evenly spaced around 360 degrees, starting toward the target and continuing around the circle. `fan` distributes shots evenly across an arc centered on the target direction; `spread` is the full arc width, from 0 to 180 degrees. Both commands resolve the source and target when fired; individual shots travel straight and do not home. Each shot uses the existing target-specific hit behavior. Same-tick hits resolve in sampled time-of-impact order, with deterministic traversal order for equal sampled times.
 
 A pattern is rejected as a whole if it would exceed the global cap of 4096 active projectiles. High-speed projectile movement is swept in small increments so target and solid-tile contacts between tick endpoints can be detected. The limits are protective guards, not a replacement for a reasonable firing cooldown.
 
@@ -867,4 +866,4 @@ The syntax checker does not run events. Room Studio opens at `http://127.0.0.1:8
 
 Textures are discovered once per runtime reset, cached when used, and room tile geometry is grouped by texture. Geometry batches rebuild only when the active room's revision changes. The logic accumulator is fixed-rate and caps catch-up work after stalls.
 
-This release remains an early foundation. The basic entity, 8-way spritesheet animation, camera-follow, solid-tile collision/avoidance, scripted NPC paths, directed projectiles, radial/fan direction patterns, and sampled projectile sweeps exist. Robust physics, general collision events, dynamic obstacle avoidance, editor-authored paths, chunk culling, advanced audio routing, programmable shader effects, VST hosting, and broader cross-platform file-drop support remain future stages.
+This release remains an early foundation. The basic entity, 8-way spritesheet animation, camera-follow, solid-tile collision/avoidance, scripted NPC paths, directed projectiles, radial/fan direction patterns, sampled projectile sweeps, and an initial fixed-tick AABB physics-body system exist. Broader dynamic physics, generalized wildcard collision events, dynamic obstacle avoidance, editor-authored paths, chunk culling, advanced audio routing, programmable shader effects, VST hosting, and broader cross-platform file-drop support remain future stages.
