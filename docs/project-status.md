@@ -4,9 +4,9 @@
 **Development milestone:** v0.11.0 Skript-first language overhaul  
 **Integration PR:** [#2 — v0.11.0-language-overhaul](https://github.com/Decitle/CX/pull/2) (open, draft, targets `main`)
 
-**Latest completed six-target CI:** [run #170](https://github.com/Decitle/CX/actions/runs/51894688236) passed Linux x86-64/ARM64, Windows x86-64/ARM64, and macOS x86-64/ARM64 for commit `95869e4`. It includes CTest, all-example syntax checks, native packaging, extracted Number Hunt package checks, and the configured graphical smoke tests.
+**Latest completed six-target CI:** [run #171](https://github.com/Decitle/CX/actions/runs/51899610395) passed Linux x86-64/ARM64, Windows x86-64/ARM64, and macOS x86-64/ARM64 for the file-drop path-validation update. It includes native builds, CTest, all-example syntax checks, package creation, extracted Number Hunt package checks, and the configured Linux/Windows graphical smoke tests. macOS uses the workflow's archive/CLI validation rather than a graphical startup test.
 
-**Current follow-up:** commit `82e7698` hardens file-drop path validation. [Run #171](https://github.com/Decitle/CX/actions/runs/51899610395) is the six-target validation for that change; its result must be reviewed before this update is considered fully verified.
+**Current follow-up:** commit `e3dab20` adds documentation-snippet CI parsing, expression-driven path/input movement speeds, and the canonical `log` output effect. [Run #184](https://github.com/Decitle/CX/actions/runs/51901394562) is the validation for this current head and must pass before relying on those additions.
 
 ## Repository state
 
@@ -35,7 +35,9 @@ The branch has moved well beyond the original v0.10.14 baseline. Its implemented
 - Function signatures accept typed parameters, optional trailing defaults, and declared return types in both `returns type` and Skript `:: type` forms. Runtime checks validate argument counts, value types, and return types while preserving legacy untyped functions. Defaults run at call time from left to right; typed boolean defaults can evaluate comparison expressions such as `{_value} == 5`. This feature set passed six-target run #129.
 - Key input now has matching press/release event families: `on press key "SPACE":`, `on release key "SPACE":`, and consistent `on key ... pressed/released` aliases. Edge events stay distinct from held-key state; focus loss clears held keys without synthesizing release events. Parser and runtime regression tests cover the aliases and dispatch behavior.
 - Mouse input has symmetrical press/release events plus an unfiltered pointer-move event; event locals carry window-pixel coordinates, canonical button names and signed deltas. Held-button conditions can be polled from tick handlers. The full parser/runtime/package checks passed in run #157.
-- `send` and `broadcast` are currently identical developer-log output effects, not player-directed messaging; the docs state this explicitly and the core runtime suite verifies the equivalence.
+- `log` is the canonical developer-output effect. `broadcast` and `send` remain exact compatibility aliases; all three append evaluated text to the developer log and are not player-directed messaging. Parser and runtime tests cover the three spellings.
+- Entity path-follow and held-key movement speeds accept numeric expressions, including variables and arithmetic. Path speeds are validated at assignment; movement speeds are reevaluated each time the movement statement runs.
+- CTest syntax-checks fenced `cx`/`skript` snippets in the public Markdown documentation and README in addition to checking standalone and multi-file examples.
 - Engine setting names remain stable underscore identifiers shared with `config.json`; their technical spelling is intentional rather than an incomplete prose alias.
 - Typed sprite/entity object references with live-instance identity, property getters, the shared `<property> of <object>` setter grammar, and its equivalent possessive setter form. Supported getter/setter aliases, texture/visibility writes, maximum-health spellings, type restrictions and stale-handle behavior have expanded runtime test coverage.
 - Entity classification and tag collection operations, including whole-set tags, add, remove, clear and has-tag checks.
@@ -43,7 +45,7 @@ The branch has moved well beyond the original v0.10.14 baseline. Its implemented
 - Cross-platform runtime packaging and six-target validation are covered by the test workflow. The package-default correction, key press/release events, mouse press/release/move events, held-button conditions and packaged Number Hunt smoke tests passed the complete six-target run #157.
 - CI now syntax-checks each standalone `.cx` example and every multi-file example project through `tools/check_examples.py`; graphical smoke tests and runtime behavior tests remain separate.
 
-Historical validation: run #144 exposed the invalid default package config; commit `79d37f2` corrected it, and run #153 validated the package change and key-release events. The latest completed six-target matrix is run #170 on commit `95869e4`; run #171 is validating the later file-drop path-hardening change. The optional physics-body first slice is a separate v0.12.0 foundation and is not being conflated with v0.11.0 language acceptance.
+Historical validation: run #144 exposed the invalid default package config; commit `79d37f2` corrected it, and run #153 validated the package change and key-release events. The latest completed six-target matrix is run #171; run #184 is validating the current branch head, including the documentation-snippet check and the latest language syntax additions. The optional physics-body first slice is a separate v0.12.0 foundation and is not being conflated with v0.11.0 language acceptance.
 
 ## v0.12.0 gameplay foundations
 
@@ -66,7 +68,7 @@ Other remaining acceptance work includes:
 - The first-steps example and quickstart now demonstrate a live canvas score HUD, and the beginner/getting-started guides explain that on-screen text is distinct from developer-log output.
 - Added an asset-free first complete game, Number Hunt, with a multi-file example project, step-by-step tutorial, and runtime coverage of a full round lifecycle.
 - Expand the initial positive/negative syntax corpus across all advertised language families and compatibility aliases. The current subsystem corpus checks canonical/legacy forms, normalized parser meaning, invalid values, ambiguous anchors, missing selectors, and whitespace-only quoted event selectors. Runtime CTest coverage now checks every documented event payload field and the full implemented English comparison operator vocabulary; broader condition lifecycle cases remain part of the audit.
-- Validate Number Hunt through the actual download/extract/launch path using an installed package. This update changes the packaged starter to Number Hunt and adds clean extraction, manifest, packaged-CLI, and Windows/Linux graphical-launch checks; macOS graphical launch remains manual. Then consider a larger follow-up game.
+- Number Hunt's package, manifest, packaged-CLI and target-appropriate launch checks have passed across the six CI targets in runs #170 and #171. Repeat those checks on the final frozen v0.11.0 head; a tagged public release remains a separate workflow.
 - Pass CI and release/package verification on the final accepted branch head.
 
 ## Documentation and public reference

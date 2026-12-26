@@ -23,14 +23,16 @@ The roadmap is dependency-ordered, not a delivery-date promise. It distinguishes
 - Event payload contracts, positive/negative event-header corpus, suspended-handler lifecycle and room-context safety; mouse press/release/move events expose cursor coordinates and drag deltas, and held-button conditions support tick polling.
 - Fixed-step tweens, paths, collision filters, triggers, focus, projectiles, named animation clips, lights/beams, screen effects and canvas UI.
 - Cross-system tests for animation completion across room transitions and fade/shake interruption across room transitions.
-- CI syntax checks for standalone examples and multi-file projects.
+- CI syntax checks for standalone examples and multi-file projects, plus parse-checking fenced `cx`/`skript` snippets in Markdown documentation and the README.
+- Path-follow and held-key movement commands accept evaluated numeric expressions; legacy quoted numeric path speeds remain accepted.
+- The canonical developer-output effect is `log`; `broadcast` and `send` remain compatibility aliases.
 
 ### Remaining v0.11.0 gates
 
-1. Complete extracted Number Hunt package validation on all six native targets. The package must contain the game, verify its manifest, pass the included CLI, and launch graphically on Windows/Linux CI; macOS gets archive and CLI validation, with graphical launch retained as a manual platform check.
-2. Finish the exhaustive syntax-family and compatibility audit. The current event and subsystem corpus is broad but does not prove every documented spelling, invalid type or error boundary.
-3. Align examples, beginner material, feature pages and the searchable versioned reference after canonical grammar is frozen.
-4. Run final six-target CI on the final accepted head, perform a clean extraction/launch check, and present the draft for owner review.
+1. Number Hunt's extracted package, manifest, packaged-CLI and target-appropriate launch checks passed on all six native targets in runs #170 and #171. Repeat this validation on the final frozen v0.11.0 head; macOS physical-device graphical testing remains a manual platform check.
+2. Finish the exhaustive syntax-family and compatibility audit. The event and subsystem corpora cover major canonical/legacy forms, and CTest now parse-checks public documentation snippets; remaining UI/graphics/audio/settings families and their runtime/error boundaries still need a complete source-to-doc review.
+3. Align examples, beginner material, feature pages and the searchable versioned reference after canonical grammar is frozen. The release reference stays pinned to v0.10.14 until acceptance.
+4. Run final six-target CI on the final accepted head, including documentation-snippet checks and clean package extraction/launch, then present the draft for owner review.
 
 **Release rule:** do not merge PR #2, tag v0.11.0 or publish a release until these gates and owner review are complete.
 

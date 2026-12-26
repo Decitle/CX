@@ -4,7 +4,7 @@ CX uses a C++20 core with a platform-specific graphical runtime. The project aim
 
 ## Current native CI evidence
 
-GitHub Actions [run #170](https://github.com/Decitle/CX/actions/runs/51894688236) completed successfully for all six configured native targets at commit `95869e4`. Each job built the graphical runtime and CLI, ran CTest, checked every example script, packaged the Number Hunt starter runtime, and validated the extracted package. Linux and Windows jobs also ran the configured graphical startup smoke test; macOS graphical startup is not covered by the current workflow. Run [#171](https://github.com/Decitle/CX/actions/runs/51899610395) is validating subsequent file-drop path checks.
+GitHub Actions [run #171](https://github.com/Decitle/CX/actions/runs/51899610395) completed successfully for all six configured native targets after the file-drop path validation update. Each job built the graphical runtime and CLI, ran CTest, checked every example script, packaged the Number Hunt starter runtime, and validated the extracted package. Linux and Windows jobs also ran the configured graphical startup smoke test; macOS graphical startup is not covered by the current workflow. Run [#184](https://github.com/Decitle/CX/actions/runs/51901394562) is validating the current head, which adds CTest parsing of public Markdown snippets and expression-driven path/input movement speeds.
 
 | Platform | Native build / CTest / starter check | Graphical startup smoke |
 |---|---|---|
@@ -21,7 +21,7 @@ These are native CI checks, not physical-device QA. Individual GPU drivers, disp
 
 The published [v0.10.14-preview.8 release](https://github.com/Decitle/CX/releases/tag/v0.10.14-preview.8) completed its all-or-nothing release workflow successfully on November 11, 2026. It contains six native runtime archives, six SHA-256 sidecars, and the version-matched HTML reference. The release assets were uploaded together only after all six native package jobs and the reference job passed.
 
-The regular CI workflow continues to exercise native packaging on all six targets. Run #170 is the latest completed green matrix; run #171 is checking the latest file-drop validation change. Unknown application DLL dependencies remain package content rather than being silently ignored.
+The regular CI workflow continues to exercise native packaging on all six targets. Run #171 is the latest completed green matrix; run #184 is the current-head check. Unknown application DLL dependencies remain package content rather than being silently ignored.
 
 ## Supported package targets
 

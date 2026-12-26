@@ -4,7 +4,7 @@ CX is a C++20 graphical 2D game engine with an approachable, Skript-inspired scr
 
 > **Released syntax (v0.10.14):** [Open the interactive CX Script & Runtime Reference](reference.html) — this searchable catalogue is pinned to the current published release.
 >
-> **v0.11.0 development:** Follow the [language design charter](language-design.md), [Skript syntax audit](SKRIPT_SYNTAX_AUDIT.md), and [development syntax guide](syntax.md) for the in-progress overhaul. These additions are not part of the published runtime yet.
+> **v0.11.0 development:** Follow the [language design charter](language-design.md), [Skript syntax audit](SKRIPT_SYNTAX_AUDIT.md), and [development syntax guide](syntax.md) for the in-progress overhaul. These additions are not part of the published runtime yet. The current branch also contains expression-driven path/input movement speeds, a canonical developer `log` effect with legacy aliases, and CTest parsing of documentation snippets; see [Project status](project-status.md) for CI evidence and remaining acceptance gates.
 >
 > **New to CX?** Follow [Getting started](getting-started.md), then the [CX Script learning guide](learn-cx-script.md).
 
