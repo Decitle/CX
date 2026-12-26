@@ -56,7 +56,7 @@ An event header ends with `:`. Its commands are indented under it. Entity, trigg
 | Tween completion | `on tween complete for entity "boulder":` | — |
 | Animation completion | `on animation complete "wake" for entity "player":` | — |
 
-Entity, clip, key, and button selectors are matched case-insensitively after trimming surrounding whitespace. A quoted selector containing only whitespace is invalid. Key and mouse press/release handlers run only for actual input edges delivered to the game window; focus loss clears held input state without synthesizing release callbacks. `key "W" is down` and `mouse button "LEFT" is down` remain separate held-state conditions. This table records what the v0.11.0 development parser accepts today; it is not a claim that the event vocabulary has reached its final Skript-first design. Window-focus, room-lifecycle and wildcard collision events remain future design work.
+Entity, clip, key, and button selectors are matched case-insensitively after trimming surrounding whitespace. A quoted selector containing only whitespace is invalid. Key and mouse press/release handlers run only for actual input edges delivered to the game window; focus loss clears held input state without synthesizing release callbacks. `key "W" is pressed` / `key "W" is not pressed` are the preferred held-key conditions; `is down`, `is not down`, `is up`, and `is not up` remain equivalent compatibility aliases. The word `pressed` here means the key is currently held, not just that a one-frame press event occurred. `on press key "W":` remains the separate edge event. Mouse conditions remain `mouse button "LEFT" is down` / `is not down` (also `is held`). This table records what the v0.11.0 development parser accepts today; it is not a claim that the event vocabulary has reached its final Skript-first design. Window-focus, room-lifecycle and wildcard collision events remain future design work.
 
 ## Global and event-local variables
 
@@ -414,7 +414,7 @@ on load:
     set sprite "player" position to (616, 336)
 
 on tick:
-    if key "W" is down:
+    if key "W" is pressed:
         move sprite "player" by (0, -3)
     if key "A" is down:
         move sprite "player" by (-3, 0)
@@ -433,7 +433,7 @@ on tick:
 - `move sprite "name" by (dx, dy)`
 - `delete sprite "name"`
 
-The graphical runtime updates keyboard state from key-press and key-release events, enabling conditions such as `if key "W" is down:`. Since `on tick:` runs at 60 Hz by default, a delta of 3 logical units per tick moves at approximately 180 logical units per second. Change the delta or `engine::tick_rate` to adjust speed. `set engine::show_debug_overlay to false` leaves a clean dark void with no engine header. When `engine::console_enabled` is true, `Ctrl+Tab` opens/closes the compact black terminal drawer sliding from the top; no terminal bar is shown while closed. The bundled `scripts/menus.cx` provides an in-game display/settings menu on F2.
+The graphical runtime updates keyboard state from key-press and key-release events, enabling conditions such as `if key "W" is pressed:`. Since `on tick:` runs at 60 Hz by default, a delta of 3 logical units per tick moves at approximately 180 logical units per second. Change the delta or `engine::tick_rate` to adjust speed. `set engine::show_debug_overlay to false` leaves a clean dark void with no engine header. When `engine::console_enabled` is true, `Ctrl+Tab` opens/closes the compact black terminal drawer sliding from the top; no terminal bar is shown while closed. The bundled `scripts/menus.cx` provides an in-game display/settings menu on F2.
 
 ### Entity classification and collision filtering (v0.10.2)
 

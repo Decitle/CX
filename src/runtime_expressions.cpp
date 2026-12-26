@@ -1231,11 +1231,19 @@ bool Runtime::evaluateCondition(std::string_view rawExpression, const ExecutionC
     const std::string expression = stripOuterParentheses(std::string(rawExpression));
     if (expression.empty()) { error = "The condition is empty."; return false; }
 
-    static const std::regex keyDownPattern(R"KEY(^key\s+"?([A-Za-z0-9_]+)"?\s+is\s+(not\s+)?down$)KEY", std::regex::icase);
-    std::smatch keyDownMatch;
-    if (std::regex_match(expression, keyDownMatch, keyDownPattern)) {
-        result = keyDown(keyDownMatch[1].str());
-        if (keyDownMatch[2].matched) result = !result;
+    // "Pressed" is the preferred held-state wording. "Down"/"up" remain
+    // compatibility aliases; these conditions poll current state and are not
+    // one-frame press/release events.
+    static const std::regex keyStatePattern(
+        R"KEY(^key\s+"?([A-Za-z0-9_]+)"?\s+is\s+(not\s+)?(pressed|down|up)$)KEY",
+        std::regex::icase);
+    std::smatch keyStateMatch;
+    if (std::regex_match(expression, keyStateMatch, keyStatePattern)) {
+        const bool currentlyDown = keyDown(keyStateMatch[1].str());
+        const std::string state = lower(keyStateMatch[3].str());
+        const bool expectsDown = state == "pressed" || state == "down";
+        result = expectsDown ? currentlyDown : !currentlyDown;
+        if (keyStateMatch[2].matched) result = !result;
         return true;
     }
 

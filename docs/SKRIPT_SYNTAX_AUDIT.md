@@ -93,7 +93,7 @@ The branch already implements natural aliases for common scalar operations (abso
 
 - `if condition:` / `else if condition:` / `else:` chains
 - `value is set` / `value is not set`
-- Held-key state: `key "W" is down` / `is not down`
+- Held-key state: `key "W" is pressed` / `is not pressed` (compatibility aliases: `is down`, `is not down`, `is up`, `is not up`)
 - Held-mouse-button state: `mouse button "LEFT" is down` / `is not down` (also `is held`)
 - `mouse cursor is over button "id"`
 - Entity AABB overlap query

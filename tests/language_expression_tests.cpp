@@ -771,6 +771,58 @@ void testCountedRandomListRejectsUnsafeCounts() {
     rejects("counted-random-negative-count", "-1");
     rejects("counted-random-excessive-count", "4097");
 }
+void testHeldKeyConditionEnglishAliases() {
+    const auto root = fixture("held-key-natural-aliases", R"CX(
+on tick:
+    set {key_pressed} to false
+    set {key_not_pressed} to false
+    set {key_down} to false
+    set {key_not_down} to false
+    set {key_up} to false
+    set {key_not_up} to false
+    if key "W" is pressed:
+        set {key_pressed} to true
+    if key "W" is not pressed:
+        set {key_not_pressed} to true
+    if key "W" is down:
+        set {key_down} to true
+    if key "W" is not down:
+        set {key_not_down} to true
+    if key "W" is up:
+        set {key_up} to true
+    if key "W" is not up:
+        set {key_not_up} to true
+)CX");
+    cx::Runtime runtime(root);
+    expect(runtime.loadScripts(), "held-key wording aliases should load");
+    runtime.tick();
+    expect(!runtime.getGlobal("key_pressed").truthy() &&
+           runtime.getGlobal("key_not_pressed").truthy() &&
+           !runtime.getGlobal("key_down").truthy() &&
+           runtime.getGlobal("key_not_down").truthy() &&
+           runtime.getGlobal("key_up").truthy() &&
+           !runtime.getGlobal("key_not_up").truthy(),
+           "pressed/down and not-pressed/up conditions should agree while a key is released");
+
+    runtime.setKeyDown("W", true);
+    runtime.tick();
+    expect(runtime.getGlobal("key_pressed").truthy() &&
+           !runtime.getGlobal("key_not_pressed").truthy() &&
+           runtime.getGlobal("key_down").truthy() &&
+           !runtime.getGlobal("key_not_down").truthy() &&
+           !runtime.getGlobal("key_up").truthy() &&
+           runtime.getGlobal("key_not_up").truthy(),
+           "pressed/down and not-pressed/up conditions should agree while a key is held");
+
+    runtime.setKeyDown("W", false);
+    runtime.tick();
+    expect(!runtime.getGlobal("key_pressed").truthy() &&
+           runtime.getGlobal("key_not_pressed").truthy() &&
+           runtime.getGlobal("key_up").truthy(),
+           "key-state aliases should return to their released values after key-up");
+    std::filesystem::remove_all(root);
+}
+
 void testMathDomainResultsCanBeCheckedAsNaN() {
     const auto root = fixture("math-domain", R"CX(
 on load:
@@ -809,6 +861,7 @@ int main() {
     testNaturalTypeAndValuePredicateAliases();
     testSkriptStyleElseIfChains();
     testTypedFunctionSignaturesDefaultsAndReturnContracts();
+    testHeldKeyConditionEnglishAliases();
     testMathDomainResultsCanBeCheckedAsNaN();
     testNaturalClampRejectsInvalidRange();
     testSkriptStyleCountedRandomListAssignment();
