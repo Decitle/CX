@@ -17,17 +17,30 @@ The CLI checks script structure; it does not prove that a graphical behavior loo
 ```skript
 set {player_name} to "Mira"
 set {score} to 0
+set {status_message} to "Press SPACE to earn points."
+
+canvas "FirstSteps":
+    create panel "hud" at (24, 24) size (520, 200) color (12, 20, 32, 230)
+    create text "CX Script: First Steps" at (48, 42) font size 26
+    create text "Welcome, {player_name}" at (48, 86) font size 18
+    create text "Score: {score}" at (48, 118) font size 20
+    create text "{status_message}" at (48, 154) font size 16
 
 on load:
-    broadcast "Welcome, {player_name}!"
+    open canvas "FirstSteps"
+    log "First Steps HUD opened."
 
 on press key "SPACE":
     add 1 to {score}
-    broadcast "Score: {score}"
+    if {score} >= 5:
+        set {status_message} to "Milestone reached!"
+        log "Five points reached."
+    else:
+        set {status_message} to "Keep going. Press SPACE again."
 ```
 
 - A command such as `set` or `add` does work.
-- `broadcast` and `send` print to the runtime developer log; neither sends player-specific chat.
+- `log` writes to the developer log. `broadcast` and `send` remain compatibility aliases for the same log; they do not display player-facing chat or toast notifications. Use canvas text for visible score/status messages.
 - An event header such as `on press key "SPACE":` says *when* the indented commands should run.
 - The colon `:` opens a block. Commands belonging to the block are indented beneath it.
 - A line beginning with `#` is a comment. Comments help people; they do not run.
@@ -54,7 +67,7 @@ on press key "SPACE":
     add 1 to {score}
 ```
 
-Use `on tick:` for state that genuinely needs updating each logic step, such as movement while a key is held. Keep tick handlers short because they run frequently. Use `every 1 second:` for slower periodic tasks. Do not create an endless loop without an exit or a deliberate `wait`.
+Use `key "W" is pressed` / `key "W" is not pressed` for held-state conditions (the older `is down` / `is up` forms remain aliases). Use `on press key "W":` for a one-time input edge. Use `on tick:` for state that genuinely needs updating each logic step, such as movement while a key is held. Keep tick handlers short because they run frequently. Use `every 1 second:` for slower periodic tasks. Do not create an endless loop without an exit or a deliberate `wait`.
 
 Mouse press/release events are useful for one-time actions; `on mouse move:` supplies the pointer position and signed pixel deltas. Held state can be queried from an event or any condition block with `mouse button "LEFT" is down`. For a drag gesture:
 

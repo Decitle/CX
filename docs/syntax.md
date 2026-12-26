@@ -34,7 +34,7 @@ on tween complete for entity "boulder":
     set {last_boulder_x} to {_tween_x}
 ```
 
-An event header ends with `:`. Its commands are indented under it. Entity, trigger, animation-clip, and canvas-button selectors are quoted and must contain a non-whitespace name. The `on press key` and `on key press` forms also accept an unquoted single-token key name; multi-word key names use the `on key "..." pressed` or `when key "..." is pressed` forms. Key releases have matching `on release key` and `on key release` word orders, plus `on key "..." released` and `when key "..." is released` forms. Quotes must be balanced. Surrounding whitespace in quoted selectors is trimmed and matching is case-insensitive. Key aliases are normalized: `RETURN` maps to `ENTER`, and `ESC` maps to `ESCAPE`. Mouse-button selectors accept quoted or unquoted single-token names and normalize common aliases to the five canonical buttons. `on tick:` uses the fixed logic rate, so avoid file I/O, expensive searches, and unbounded loops there. Use `{^...}` for high-frequency counters that do not need persistence, so they do not trigger unnecessary variable-file writes. Named trigger handlers run once when an actor starts overlapping a trigger area and once when that contact ends. Tween completion handlers run once when a deterministic entity movement finishes. Event-specific local values are catalogued in the [event context reference](event-context.md).
+Key aliases are normalized: RETURN maps to ENTER, and ESC maps to ESCAPE. Supported key names match the graphical host: A–Z, 0–9, SPACE, ESCAPE, ENTER, TAB, BACKSPACE, LEFT, RIGHT, UP, DOWN, ADD, SUBTRACT, SHIFT, CTRL, and F1–F12. The parser rejects unknown key names in event headers and held-key conditions, so misspellings are reported by cx-cli --check. Mouse-button selectors accept quoted or unquoted single-token names and normalize common aliases to the five canonical buttons.
 
 ### Currently accepted event headers
 
@@ -322,7 +322,7 @@ Each runtime instance owns its stream state. A successful `/reload` builds a new
 
 ## Separate rooms and named entrances
 
-Rooms are stored in `rooms/<name>.room.json`. Use Room Studio to paint a room grid and define named entrances without hand-counting tiles.
+Rooms are stored in rooms/<name>.room.json using the canonical cx-room JSON format. You can edit the grid and named entrances directly; see [Room data and authoring](room-data.md).
 
 ```skript
 load room "start"
@@ -343,13 +343,13 @@ on press key "R":
     reload room "start"
 ```
 
-Room Studio entrance `spawn` in `start.room.json` automatically becomes `{entrance::start::spawn}` when that room is loaded. The variable is a tile coordinate pair such as `(6, 9)`. Room coordinates start at `(0, 0)` in the top-left. `enter room` loads the target if necessary and unloads the previous active room by default. `load room`, `unload room`, and `reload room` can also be used directly.
+The named entrance spawn in start.room.json automatically becomes {entrance::start::spawn} when that room is loaded. The variable is a tile coordinate pair such as (6, 9). Room coordinates start at (0, 0) in the top-left. enter room loads the target if necessary and unloads the previous active room by default. load room, unload room, and reload room can also be used directly.
 
 ## Automatic texture IDs and per-tile zoom
 
 Put files such as `grass.png`, `stone_up.png`, or `water.png` in `assets/textures/`. The filename without extension becomes a lowercase texture ID: `stone_up.png` becomes `{$stone_up}`. These texture identifiers are read-only. In room files, a tile stores only a texture ID (or `null` for empty); the image is loaded once by the renderer and reused.
 
-Room Studio's **Texture zoom** control applies a zoom value when painting. Select **Scale** to change the zoom of existing cells. Each room has a `tileScales` grid parallel to `tiles`; older rooms without it default to `1.0`.
+Each room may include a tileScales grid parallel to tiles; older rooms without it default to 1.0. Each scale value must be between 0.25 and 4.0.
 
 - `1.0×`: normal texture mapping.
 - Below `1.0×`: repeat the texture more tightly inside the cell.
@@ -384,7 +384,7 @@ Absolute `at (x, y)` declarations remain useful for pixel layouts and are scaled
 
 ## Oblique room projection and transparent overlays
 
-Room JSON supports `projection: "orthogonal"` (default) or `projection: "oblique"`. The oblique view draws each tile as a 2:1 diamond, but does not change the logical `(x, y)` tile coordinates used by entrances, paths, or the collision grid. Room Studio lets you switch the projection without reauthoring the room.
+Room JSON supports projection: orthogonal (default) or oblique. The oblique view draws each tile as a 2:1 diamond, but does not change the logical (x, y) tile coordinates used by entrances, paths, or the collision grid. Set the projection field in JSON to switch projection without changing tile coordinates.
 
 A transparent image needs an overlay when you want to see the ground beneath it. If you place a cut-out PNG into a base tile, that cell replaces the grass and its transparent pixels show the empty background. Use:
 
@@ -416,11 +416,11 @@ on load:
 on tick:
     if key "W" is pressed:
         move sprite "player" by (0, -3)
-    if key "A" is down:
+    if key "A" is pressed:
         move sprite "player" by (-3, 0)
-    if key "S" is down:
+    if key "S" is pressed:
         move sprite "player" by (0, 3)
-    if key "D" is down:
+    if key "D" is pressed:
         move sprite "player" by (3, 0)
 ```
 
@@ -460,7 +460,7 @@ Projectiles use the `projectiles` layer, inherit the firing entity's team, and c
 
 ### Static room tile collision (v0.10.6)
 
-Static tile solidity can be authored with `assets/collision.json` and per-cell `tileCollision` room data. These are room/asset data contracts rather than scripting commands. See `features/room-collision-metadata.md` for the JSON schema and Room Studio workflow. Entity collision layers/masks remain separate.
+Static tile solidity can be authored with assets/collision.json and per-cell tileCollision room data. These are room/asset data contracts rather than scripting commands. See [Room data and authoring](room-data.md) and features/room-collision-metadata.md for the JSON schema and collision rules. Entity collision layers/masks remain separate.
 
 ### Named entity animation clips (v0.10.7)
 
@@ -684,7 +684,7 @@ on projectile hit entity "warden":
         delete entity "warden"
 ```
 
-A projectile chooses a straight trajectory toward the target's position at launch. Its speed is in tiles per second. It is removed on target hit, contact with a solid tile, or expiry, and its damage decreases target health before the `on projectile hit entity` handler runs. Runtime tile edits are available with `place tile {$cover_stone} at (x, y)` and `clear tile at (x, y)`. Both tile-path routing and projectile obstruction use the shared collision resolver. Asset defaults live in the optional `assets/collision.json`; room cells can override them through `tileCollision` (`inherit`, `solid`, or `none`). Room Studio paints these modes. See `features/room-collision-metadata.md`. The current optional physics-body implementation is an initial fixed-tick swept-AABB solver; broader dynamic physics features remain future work.
+A projectile chooses a straight trajectory toward the target's position at launch. Its speed is in tiles per second. It is removed on target hit, contact with a solid tile, or expiry, and its damage decreases target health before the on projectile hit entity handler runs. Runtime tile edits are available with place tile and clear tile. Both tile-path routing and projectile obstruction use the shared collision resolver. Asset defaults live in optional assets/collision.json; room cells can override them through tileCollision (inherit, solid, or none). See [Room data and authoring](room-data.md) for the room data and features/room-collision-metadata.md for collision resolution. The current optional physics-body implementation is an initial fixed-tick swept-AABB solver; broader dynamic physics features remain future work.
 
 ### Radial and fan attack patterns (introduced in v0.9.0; impact ordering refined in v0.9.2)
 
@@ -866,14 +866,14 @@ broadcast "&#66ff99Green &lbold &oitalic &nunderline &mstrike &rreset"
 
 Also supported: `&0`–`&f`, `&l` bold, `&o` italic, `&n` underline, `&m` strikethrough, `&r` reset, `&#RRGGBB`, `<#RRGGBB>... </#RRGGBB>`, and `<gradient:#RRGGBB:#RRGGBB>...</gradient>`. Add a licensed Nerd Font Propo `.ttf`/`.otf` file under `assets/fonts/` to enable Nerd Font glyphs, or set `engine::font_path` explicitly. No font is bundled.
 
-## Debugging and editor workflow
+## Debugging and room-data workflow
 
 ```sh
 ./build/cx-cli --check .
-python3 tools/room_editor_server.py
 ```
 
-The syntax checker does not run events. Room Studio opens at `http://127.0.0.1:8765/tools/room-editor.html`. It is a project-local web editor served by a localhost-only Python server, not an external website. Press `Ctrl+S` to save and `Ctrl+Z` to undo. Put textures in `assets/textures/`, then use Refresh assets in the editor.
+The syntax checker validates CX script grammar and known key/engine-setting names. It does not execute event handlers or validate room JSON. The runtime validates a room when it is loaded or reloaded. The canonical room format is described in [Room data and authoring](room-data.md). The optional legacy Room Studio is documented separately and is not a required project tool.
+
 
 ## Optimization notes and known limits
 

@@ -26,7 +26,7 @@ The published v0.10.14 searchable reference contains **128 catalogue entries** a
 | Graphics | 7 | Lighting, beams, projection and visual layers |
 | Audio | 5 | Asset IDs, generated waves and playback controls |
 | Settings | 10 | Window, simulation, console, display, lighting and UI configuration |
-| Debug | 4 | CLI checking, reload, diagnostics and Room Studio |
+| Debug | 4 | CLI checking, reload, diagnostics and optional legacy optional legacy Room Studio tooling |
 | **Total** | **128** | |
 
 The current parser's `EventType` enumeration includes `Load`, `Tick`, `Periodic`, `KeyPress`, `KeyRelease`, `MousePress`, `MouseRelease`, `MouseMove`, `ButtonClick`, `FileAttach`, `ProjectileHit`, `TriggerEnter`, `TriggerExit`, `FocusEnter`, `FocusExit`, `TweenComplete`, and `AnimationComplete`.
@@ -89,13 +89,15 @@ Count-prefix/plural random forms are implemented and validated on the developmen
 
 The runtime evaluator now rejects several malformed fallbacks that previously became text: dangling arithmetic operators, unbalanced parentheses/braces, unknown function-shaped calls, and unquoted multi-word phrases. This is intentionally conservative: single-token bare words remain accepted for compatibility. It is not yet a complete expression compiler, and `cx-cli --check` still performs parser-only validation; it does not run this expression check, validate every expression at load time, or catch unknown engine-setting/key identifiers. A shared side-effect-free validation pass is still required before v0.11.0 can be accepted.
 
+The runtime evaluator currently diagnoses several malformed fallbacks, including incomplete arithmetic, unbalanced parentheses/braces and unknown function-shaped calls. The strict unquoted multi-word fallback is still being validated against all natural condition forms and is not yet an accepted language contract. The checker also does not yet perform a complete side-effect-free expression semantic pass. Keep the remaining P0 gate open until the full parser/runtime test matrix is green and every valid natural condition remains accepted.
+
 The branch already implements natural aliases for common scalar operations (absolute value, square root, floor/ceiling, trigonometry, rounding, averages, min/max and collection aggregates). Natural clamp syntax now accepts `clamp value between minimum and maximum` and reuses the existing range validation. Procedural `noise2d`/`fbm2d` and interpolation `lerp` remain function-call forms for now; they have more technical parameter structures and are not everyday beginner operations. Parentheses remain appropriate for coordinate/vector tuples, grouping and advanced function calls.
 
 ### Conditions — 11 groups
 
 - `if condition:` / `else if condition:` / `else:` chains
 - `value is set` / `value is not set`
-- Held-key state: `key "W" is pressed` / `is not pressed` (compatibility aliases: `is down`, `is not down`, `is up`, `is not up`)
+- Held-key state: key "W" is pressed / is not pressed (compatibility aliases: is down, is not down, is up, is not up)
 - Held-mouse-button state: `mouse button "LEFT" is down` / `is not down` (also `is held`)
 - `mouse cursor is over button "id"`
 - Entity AABB overlap query
@@ -105,7 +107,7 @@ The branch already implements natural aliases for common scalar operations (abso
 - Entity tag query
 - Comparisons and boolean operators
 
-**Audit result:** symbolic comparisons and the English alias families are implemented and have a runtime regression matrix covering inclusive bounds, equality/inequality, string containment, list membership, and boolean composition. Type/value predicates have positive and negative runtime cases, including article/no-article string forms and type-coercion checks. Held-key and held-mouse conditions are available for polling input from the game tick. Skript-style `else if` chains are parsed as nested conditional branches and tested for first-match, fall-through, final-else, and nested behavior. Their original all-target validation is run #157; the full language test suite was also covered by later six-target green runs #170 and #186. Presence checks, held-key state and existing geometry/focus queries remain distinct condition families.
+**Audit result:** symbolic comparisons and the English alias families are implemented and have a runtime regression matrix covering inclusive bounds, equality/inequality, string containment, list membership, and boolean composition. Type/value predicates have positive and negative runtime cases, including article/no-article string forms and type-coercion checks. Held-key and held-mouse conditions are available for polling input from the game tick. Key names are now validated against the graphical host whitelist by both event parsing and held-key condition parsing; unknown names such as Spcae or Banana are rejected. The engine:: namespace is validated against the 22 settings implemented by Runtime::applySetting. Skript-style `else if` chains are parsed as nested conditional branches and tested for first-match, fall-through, final-else, and nested behavior. Their original all-target validation is run #157; the full language test suite was also covered by later six-target green runs #170 and #186. Presence checks, held-key state and existing geometry/focus queries remain distinct condition families.
 
 ### Effects — 15 groups
 
@@ -125,7 +127,6 @@ The output effect's canonical spelling is `log`; `broadcast` and `send` remain c
 - Enter room at an entrance
 - Place/clear tile
 - Place/clear overlay tile
-- Place/clear overlay tile
 - Immediate screen opacity, timed fades and screen shake
 
 **Audit result:** variable mutation and basic control effects are reasonably Skript-like. The typed object-property grammar now covers entity health as well as common visual/geometry properties, using forms such as `set health of entity "id" to 5`; the older `set entity "id" health to 5` form remains as a compatibility alias. Entity kind and team now use the shared property grammar; tags and advanced collision settings still use command-specific forms. `log` is the canonical spelling for developer output. `broadcast` and `send` remain exact compatibility aliases: all three append evaluated text to the runtime developer log and none accepts a recipient. This is documented and runtime-tested so users do not mistake the old aliases for player-directed chat. A future player-facing message effect should use explicit recipient/audience syntax. Retain good `play sound {@impact}`-style forms.
@@ -140,7 +141,7 @@ The output effect's canonical spelling is `log`; `broadcast` and `send` remain c
 
 ### World, UI, graphics, audio, settings and debug
 
-The reference adds 23 world/entity entries, 6 project-structure entries, 7 UI entries, 7 graphics entries, 5 audio entries, 10 settings entries and 4 debug entries. They include named rooms/entrances, sprite and entity operations, properties, collision metadata, movement, paths, animation, timed motion, canvas elements and layout, lights/beams/layers, wave creation/export, sound playback, engine configuration, diagnostics and Room Studio.
+The reference adds 23 world/entity entries, 6 project-structure entries, 7 UI entries, 7 graphics entries, 5 audio entries, 10 settings entries and 4 debug entries. They include named rooms/entrances, sprite and entity operations, properties, collision metadata, movement, paths, animation, timed motion, canvas elements and layout, lights/beams/layers, wave creation/export, sound playback, engine configuration, diagnostics and an optional legacy room editor.
 
 **Audit result:** the API breadth is real, but the wording is uneven. Some operations still expose implementation labels, but canvas font size, anchors, audio sample rate, tween easing and textured-beam properties now accept natural word-spaced forms while preserving the underscored compatibility spellings. Engine setting identifiers such as `engine::ui_reference_width` intentionally remain machine-readable keys shared with `config.json`; they are not command prose. Coordinate tuples such as `(x, y)` are appropriate and should remain. The system-wide task is to unify the surrounding command grammar, not to remove useful technical parameters.
 
