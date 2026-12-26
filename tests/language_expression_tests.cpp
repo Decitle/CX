@@ -833,6 +833,13 @@ void testMalformedExpressionsDoNotBecomeTextValues() {
             [&](const cx::Diagnostic& diagnostic) {
                 return diagnostic.message.find(expectedDiagnostic) != std::string::npos;
             });
+        if (!hasExpectedDiagnostic) {
+            for (const auto& diagnostic : runtime.diagnostics()) {
+                std::cerr << "MALFORMED EXPRESSION DIAGNOSTIC line=" << diagnostic.line
+                          << " source=" << diagnostic.sourceLineText
+                          << " message=" << diagnostic.message << '\\n';
+            }
+        }
         expect(hasExpectedDiagnostic, "malformed expression should explain the syntax problem: " + expression);
         std::filesystem::remove_all(root);
     };

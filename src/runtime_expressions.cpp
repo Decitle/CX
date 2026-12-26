@@ -205,6 +205,8 @@ std::optional<OperatorMatch> findOperator(std::string_view expression,
     bool escaped = false;
     int braceDepth = 0;
     int parenDepth = 0;
+    // Validate quote and delimiter balance before interpreting any expression form.
+
     const auto lowered = lower(expression);
     for (std::size_t i = 0; i < expression.size(); ++i) {
         const char c = expression[i];
@@ -1296,7 +1298,7 @@ Value Runtime::evaluateValue(std::string_view rawExpression, const ExecutionCont
     const bool hasWhitespace = std::any_of(cleanedExpression.begin(), cleanedExpression.end(),
         [](unsigned char ch) { return std::isspace(ch); });
     if (hasWhitespace) {
-        error = "Unquoted text with spaces is not a valid expression. Enclose multi-word text in double quotes.";
+        error = "Unquoted text with spaces (`" + cleanedExpression + "`) is not a valid expression. Enclose multi-word text in double quotes.";
         return {};
     }
     return Value(expression);
