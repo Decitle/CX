@@ -9,7 +9,7 @@ The roadmap is dependency-ordered, not a delivery-date promise. It distinguishes
 - Published runtime: [v0.10.14-preview.8](https://github.com/Decitle/CX/releases/tag/v0.10.14-preview.8).
 - `main` and the public versioned reference remain on v0.10.14 until the development branch is accepted.
 - The active branch is `v0.11.0-language-overhaul`; draft PR [#2](https://github.com/Decitle/CX/pull/2) remains open and unmerged.
-- The latest all-six-target green matrix is [run #160](https://github.com/Decitle/CX/actions/runs/51855516091), which includes mouse press/release/move events, held-button conditions, focus-loss delta reset, example syntax checks and extracted runtime package checks; see [project status](project-status.md) for remaining acceptance work.
+- Current all-six-target CI status and the verified branch head are tracked in [project status](project-status.md); mouse press/release/move events, held-button conditions and focus-loss pointer reset have already passed cross-platform validation.
 
 ## v0.11.0 — language consistency and first-game acceptance
 
@@ -70,7 +70,6 @@ Keep the first solver intentionally bounded: AABB bodies and static room geometr
 - Versioned save slots for room, entity, inventory/quest and progression state, while retaining the current variable CSV/cache format as a lower-level store.
 - Transactional save/checkpoint/restore and migration tests.
 - Text input, toggles, sliders, choice/list widgets, scrolling and focus navigation.
-- Candidate declarative UI-layout slice: parent/child anchors, dynamic bindings to CX variables, corner radius, per-element conditional visibility, show/hide fades and pointer-captured drag/reparenting. Keep these in the existing CX language rather than adding a second scripting runtime unless a concrete need emerges.
 - Candidate declarative UI-layout slice: parent/child anchors, dynamic bindings to CX variables, corner radius, per-element conditional visibility, show/hide fades and pointer-captured drag/reparenting. Keep these in the existing CX language rather than adding a second scripting runtime unless a concrete need emerges. This remains future work after v0.11.0 language acceptance; the exact grammar and architecture are intentionally unsettled.
 - Keyboard/controller focus order, accessibility labels/roles, high-contrast and larger-text controls.
 

@@ -37,17 +37,28 @@ set {drop_x} to -1
 set {drop_y} to -1
 set {drop_button} to "not supplied"
 set {drop_count} to 0
+set {drop_cursor_over_absolute} to false
+set {drop_cursor_over_grid} to false
 set {resumed_path} to "not resumed"
 set {resumed_x} to -1
 set {resumed_button} to "not resumed"
 
 canvas "Drop":
     create button "drop_zone" at (10, 20) size (100, 50) label "Drop"
+    create button "grid_drop_zone" at grid (127, 127) anchor bottom right size (100, 50) label "Grid drop"
 
 on load:
     open canvas "Drop"
 
 on file drop:
+    if mouse cursor is over button "drop_zone":
+        set {drop_cursor_over_absolute} to true
+    else:
+        set {drop_cursor_over_absolute} to false
+    if mouse cursor is over button "grid_drop_zone":
+        set {drop_cursor_over_grid} to true
+    else:
+        set {drop_cursor_over_grid} to false
     set {attached_path} to {_attached_file}
     set {dropped_path} to {_dropped_file}
     set {drop_x} to {_mouse_x}
@@ -63,6 +74,7 @@ on file drop:
 
     cx::Runtime runtime(root);
     expect(runtime.loadScripts(), "file-attachment event fixture should load");
+    runtime.setViewportSize(800.0F, 600.0F);
 
     // The public host API resolves a relative path against the project root before
     // dispatching the desktop file-drop event. The preferred and legacy local names
@@ -80,6 +92,10 @@ on file drop:
            "file-attachment context should contain the cursor y coordinate");
     expect(runtime.getGlobal("drop_button").toString() == "drop_zone",
            "file-attachment context should identify the open canvas button under the cursor");
+    expect(runtime.getGlobal("drop_cursor_over_absolute").truthy(),
+           "mouse-over-button condition should recognize an absolute-layout drop target");
+    expect(!runtime.getGlobal("drop_cursor_over_grid").truthy(),
+           "mouse-over-button condition should reject a grid-layout target elsewhere");
     expect(runtime.getGlobal("drop_count").numberOr(0.0) == 1.0,
            "one accepted file attachment should dispatch exactly one event");
     expect(runtime.getGlobal("resumed_path").toString() == "not resumed",
@@ -101,12 +117,27 @@ on file drop:
     runtime.attachFile("drop.txt", 200.0F, 200.0F);
     expect(runtime.getGlobal("drop_button").toString().empty(),
            "file-attachment context should provide empty text when no canvas button is under the cursor");
+    expect(!runtime.getGlobal("drop_cursor_over_absolute").truthy() &&
+           !runtime.getGlobal("drop_cursor_over_grid").truthy(),
+           "mouse-over-button conditions should reject a drop outside all open buttons");
     expect(runtime.getGlobal("drop_count").numberOr(0.0) == 2.0,
            "each accepted file attachment should dispatch exactly one event");
     std::this_thread::sleep_for(std::chrono::milliseconds(15));
     runtime.tick();
     expect(runtime.getGlobal("resumed_button").toString().empty(),
            "the empty button ID should also remain available after event-handler resumption");
+
+    // This location lies inside the grid-anchored button only after viewport
+    // scaling and bottom-right anchoring are resolved (800x600 from 1280x720).
+    // A hit test against the source declaration's raw coordinates misses it.
+    runtime.attachFile("drop.txt", 750.0F, 580.0F);
+    expect(runtime.getGlobal("drop_button").toString() == "grid_drop_zone",
+           "file-attachment payload should hit-test scaled grid/anchor button bounds");
+    expect(!runtime.getGlobal("drop_cursor_over_absolute").truthy() &&
+           runtime.getGlobal("drop_cursor_over_grid").truthy(),
+           "mouse-over-button condition and file-drop button ID should agree for resolved grid bounds");
+    expect(runtime.getGlobal("drop_count").numberOr(0.0) == 3.0,
+           "grid-layout file attachment should dispatch exactly one event");
 
     expect(!runtime.hasErrors(), "valid file-attachment context should not produce runtime diagnostics");
     std::filesystem::remove_all(root);

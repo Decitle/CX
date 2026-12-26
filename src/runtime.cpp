@@ -962,7 +962,11 @@ void Runtime::fireFileAttach(const std::filesystem::path& filePath, float mouseX
     for (const auto& canvasName : openCanvases_) {
         const auto* canvas = findCanvas(canvasName);
         if (!canvas) continue;
-        for (const auto& element : canvas->elements) {
+        // Pointer coordinates are viewport pixels. Hit-test the same resolved
+        // rectangles used by drawing and by the mouse-over-button condition; raw
+        // canvas source coordinates are wrong after scaling, anchoring or layout.
+        const auto resolvedElements = resolveCanvasElements(*canvas, viewportWidth_, viewportHeight_);
+        for (const auto& element : resolvedElements) {
             if (element.type == CanvasElementType::Button && mouseX >= element.x && mouseY >= element.y &&
                 mouseX <= element.x + element.width && mouseY <= element.y + element.height) {
                 buttonUnderCursor = element.id;
