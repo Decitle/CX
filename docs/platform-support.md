@@ -4,7 +4,7 @@ CX uses a C++20 core with a platform-specific graphical runtime. The project aim
 
 ## Current native CI evidence
 
-GitHub Actions [run #13](https://github.com/Decitle/CX/actions/runs/42743276494) completed successfully for the six configured native targets before the latest release-packaging fix. Each job built the graphical runtime and CLI, ran CTest, and checked the starter project.
+GitHub Actions [run #170](https://github.com/Decitle/CX/actions/runs/51894688236) completed successfully for all six configured native targets at commit `95869e4`. Each job built the graphical runtime and CLI, ran CTest, checked every example script, packaged the Number Hunt starter runtime, and validated the extracted package. Linux and Windows jobs also ran the configured graphical startup smoke test; macOS graphical startup is not covered by the current workflow. Run [#171](https://github.com/Decitle/CX/actions/runs/51899610395) is validating subsequent file-drop path checks.
 
 | Platform | Native build / CTest / starter check | Graphical startup smoke |
 |---|---|---|
@@ -19,9 +19,9 @@ These are native CI checks, not physical-device QA. Individual GPU drivers, disp
 
 ## Release packaging status
 
-The first release workflow attempt built and tested all six platforms. The Windows ARM64 post-build install step failed when CMake's dependency scanner encountered five unresolved Windows system components; the other five runtime package jobs completed. Because release publication waits for every runtime job, no partial runtime downloads were attached.
+The published [v0.10.14-preview.8 release](https://github.com/Decitle/CX/releases/tag/v0.10.14-preview.8) completed its all-or-nothing release workflow successfully on November 11, 2026. It contains six native runtime archives, six SHA-256 sidecars, and the version-matched HTML reference. The release assets were uploaded together only after all six native package jobs and the reference job passed.
 
-The current main branch adds exact-name exclusions for those five unresolved Windows system DLLs and regression coverage in the runtime packager. Unknown application DLL dependencies are still treated as package content rather than being ignored. A new preview tag is required to run the corrected package workflow.
+The regular CI workflow continues to exercise native packaging on all six targets. Run #170 is the latest completed green matrix; run #171 is checking the latest file-drop validation change. Unknown application DLL dependencies remain package content rather than being silently ignored.
 
 ## Supported package targets
 
