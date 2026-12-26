@@ -1223,6 +1223,82 @@ Value Runtime::evaluateValue(std::string_view rawExpression, const ExecutionCont
         error = "Variables must be written as {name}, and text containing variables must be inside quotes.";
         return {};
     }
+    // Unknown multi-word text is almost always a missing pair of quotes or a
+    // misspelled expression. Keep single-token bare values as a temporary
+    // compatibility form, but do not silently turn malformed syntax into data.
+    bool inString = false;
+    bool escaped = false;
+    int parentheses = 0;
+    int braces = 0;
+    for (const char ch : expression) {
+        if (escaped) { escaped = false; continue; }
+        if (ch == '\\' && inString) { escaped = true; continue; }
+        if (ch == '"') { inString = !inString; continue; }
+        if (inString) continue;
+        if (ch == '(') ++parentheses;
+        else if (ch == ')') {
+            if (--parentheses < 0) {
+                error = "There is a closing parenthesis without a matching opening parenthesis.";
+                return {};
+            }
+        } else if (ch == '{') ++braces;
+        else if (ch == '}') {
+            if (--braces < 0) {
+                error = "There is a closing brace without a matching opening brace.";
+                return {};
+            }
+        }
+    }
+    if (inString) {
+        error = "A quoted text value is missing its closing double quote.";
+        return {};
+    }
+    if (parentheses != 0) {
+        error = "A grouped expression or function call has an unmatched parenthesis.";
+        return {};
+    }
+    if (braces != 0) {
+        error = "A variable reference has an unmatched brace.";
+        return {};
+    }
+
+    const std::string cleanedExpression = trim(expression);
+    if (!cleanedExpression.empty()) {
+        const char last = cleanedExpression.back();
+        if (cleanedExpression.size() > 1 &&
+            (last == '+' || last == '-' || last == '*' || last == '/' || last == '%' || last == '^')) {
+            error = "The expression ends with an arithmetic operator and is missing its right-hand value.";
+            return {};
+        }
+        if (cleanedExpression.front() == '*' || cleanedExpression.front() == '/' ||
+            cleanedExpression.front() == '%' || cleanedExpression.front() == '^') {
+            error = "An arithmetic expression cannot begin with this operator.";
+            return {};
+        }
+    }
+
+    // A function-shaped expression that did not match a built-in or declared
+    // function must not fall through as an ordinary string.
+    const auto callParen = cleanedExpression.find('(');
+    if (callParen != std::string::npos && cleanedExpression.back() == ')') {
+        const std::string functionName = trim(std::string_view(cleanedExpression).substr(0, callParen));
+        const bool identifier = !functionName.empty() &&
+            (std::isalpha(static_cast<unsigned char>(functionName.front())) || functionName.front() == '_') &&
+            std::all_of(functionName.begin() + 1, functionName.end(), [](unsigned char ch) {
+                return std::isalnum(ch) || ch == '_';
+            });
+        if (identifier) {
+            error = "Unknown function " + functionName + ". Check its spelling or define it with a function declaration.";
+            return {};
+        }
+    }
+
+    const bool hasWhitespace = std::any_of(cleanedExpression.begin(), cleanedExpression.end(),
+        [](unsigned char ch) { return std::isspace(ch); });
+    if (hasWhitespace) {
+        error = "Unquoted text with spaces is not a valid expression. Put text inside double quotes, for example: \\"banana split\\".";
+        return {};
+    }
     return Value(expression);
 }
 

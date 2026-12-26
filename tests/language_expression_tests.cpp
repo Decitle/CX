@@ -823,6 +823,37 @@ on tick:
     std::filesystem::remove_all(root);
 }
 
+void testMalformedExpressionsDoNotBecomeTextValues() {
+    const auto rejects = [](const std::string& name, const std::string& expression,
+                            const std::string& expectedDiagnostic) {
+        const auto root = fixture(name, "set {result} to " + expression + "\n");
+        cx::Runtime runtime(root);
+        expect(!runtime.loadScripts(), "malformed expression should stop script initialization: " + expression);
+        const bool hasExpectedDiagnostic = std::any_of(runtime.diagnostics().begin(), runtime.diagnostics().end(),
+            [&](const cx::Diagnostic& diagnostic) {
+                return diagnostic.message.find(expectedDiagnostic) != std::string::npos;
+            });
+        expect(hasExpectedDiagnostic, "malformed expression should explain the syntax problem: " + expression);
+        std::filesystem::remove_all(root);
+    };
+
+    rejects("bad-expression-trailing-plus", "1 +", "ends with an arithmetic operator");
+    rejects("bad-expression-unquoted-phrase", "banana split", "Unquoted text with spaces");
+    rejects("bad-expression-unclosed-group", "(2+3*4", "unmatched parenthesis");
+    rejects("bad-expression-unclosed-variable", "{_missing", "unmatched brace");
+    rejects("bad-expression-misspelled-natural-form", "sqaure root of 9", "Unquoted text with spaces");
+    rejects("bad-expression-unknown-function", "sqaure_root(9)", "Unknown function");
+
+    const auto validRoot = fixture("quoted-multiword-text", R"CX(
+set {dessert} to "banana split"
+)CX");
+    cx::Runtime validRuntime(validRoot);
+    expect(validRuntime.loadScripts(), "quoted multi-word text should remain a valid string expression");
+    expect(validRuntime.getGlobal("dessert").toString() == "banana split",
+           "quoted multi-word text should preserve its contents");
+    std::filesystem::remove_all(validRoot);
+}
+
 void testMathDomainResultsCanBeCheckedAsNaN() {
     const auto root = fixture("math-domain", R"CX(
 on load:
@@ -862,6 +893,7 @@ int main() {
     testSkriptStyleElseIfChains();
     testTypedFunctionSignaturesDefaultsAndReturnContracts();
     testHeldKeyConditionEnglishAliases();
+    testMalformedExpressionsDoNotBecomeTextValues();
     testMathDomainResultsCanBeCheckedAsNaN();
     testNaturalClampRejectsInvalidRange();
     testSkriptStyleCountedRandomListAssignment();
