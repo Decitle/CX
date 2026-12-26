@@ -1462,6 +1462,10 @@ void Runtime::setVariable(std::string_view rawName, Value value, ExecutionContex
 
 bool Runtime::applySetting(std::string_view nameView, const Value& value, std::string& error) {
     const std::string name = lower(nameView);
+    if (!isSupportedEngineSettingName(name)) {
+        error = "Unknown engine setting: `" + name + "`.";
+        return false;
+    }
     auto unsignedSetting = [&](unsigned int& target, unsigned int minimum, unsigned int maximum, std::string_view label) {
         const double number = value.numberOr(std::numeric_limits<double>::quiet_NaN());
         if (!std::isfinite(number) || std::floor(number) != number || number < minimum || number > maximum) {

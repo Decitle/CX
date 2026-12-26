@@ -19,6 +19,29 @@ void expectRejected(const std::string& source, const std::string& label) {
     const auto program = parse(source);
     expect(!program.diagnostics.empty(), "invalid syntax case '" + label + "' must be rejected");
 }
+void testSupportedSettingNamesAndRejectUnknowns() {
+    const std::vector<std::string> supported = {
+        "engine::window_title", "engine::window_width", "engine::window_height", "engine::vsync",
+        "engine::target_fps", "engine::tick_rate", "engine::gravity", "engine::console_enabled",
+        "engine::show_debug_overlay", "engine::texture_filter", "engine::pixel_perfect",
+        "engine::lighting_enabled", "engine::screen_flash", "engine::ambient_light",
+        "engine::lighting_quality", "engine::ui_scale", "engine::ui_reference_width",
+        "engine::ui_reference_height", "engine::world_view_height_tiles", "engine::camera_follow",
+        "engine::resolution_mode", "engine::font_path"
+    };
+    expect(supported.size() == 22, "engine settings inventory should contain 22 supported names");
+    for (const auto& name : supported)
+        expect(cx::isSupportedEngineSettingName(name), "known engine setting should be accepted: " + name);
+    expect(!cx::isSupportedEngineSettingName("engine::tik_rate"),
+           "unknown or misspelled engine settings should be rejected");
+
+    expectRejected("set engine::tik_rate to 5\n", "unknown engine setting name");
+    expectRejected(R"CX(on tick:
+    if key "Banana" is down:
+        log "never"
+)CX", "unknown held-key condition identifier");
+}
+
 void testNaturalFormsNormalizeToExistingSemantics() {
     const auto program = parse(R"CX(
 on load:
@@ -272,6 +295,7 @@ void testNegativeAmbiguousAndMissingContextForms() {
 }
 }
 int main() {
+    testSupportedSettingNamesAndRejectUnknowns();
     testNaturalFormsNormalizeToExistingSemantics();
     testUnderscoredCompatibilityAliases();
     testProceduralAudioLayerExpressionsAndLightProperties();

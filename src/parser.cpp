@@ -3,6 +3,7 @@
 #include "cx/value.hpp"
 
 #include <algorithm>
+#include <array>
 #include <cctype>
 #include <cmath>
 #include <fstream>
@@ -571,6 +572,60 @@ std::optional<CanvasElement> parseCanvasElement(const SourceLine& line, const st
 // Parse one non-block statement by recognizing the language's supported command
 // forms. `parseStatements` handles nested blocks around this function; keeping the two
 // jobs separate makes it easier to add syntax without rewriting indentation logic.
+std::optional<std::string> findUnsupportedKeyStateName(std::string_view condition) {
+    bool inString = false;
+    bool escaped = false;
+    const auto isWord = [](unsigned char ch) { return std::isalnum(ch) || ch == '_'; };
+    for (std::size_t i = 0; i < condition.size(); ++i) {
+        const char ch = condition[i];
+        if (escaped) { escaped = false; continue; }
+        if (ch == '\\' && inString) { escaped = true; continue; }
+        if (ch == '"') { inString = !inString; continue; }
+        if (inString) continue;
+        if (i > 0 && isWord(static_cast<unsigned char>(condition[i - 1]))) continue;
+        if (i + 3 > condition.size() || lower(condition.substr(i, 3)) != "key") continue;
+        if (i + 3 < condition.size() && isWord(static_cast<unsigned char>(condition[i + 3]))) continue;
+
+        std::size_t cursor = i + 3;
+        const auto skipSpaces = [&]() {
+            while (cursor < condition.size() && std::isspace(static_cast<unsigned char>(condition[cursor]))) ++cursor;
+        };
+        skipSpaces();
+        std::string keyName;
+        if (cursor < condition.size() && condition[cursor] == '"') {
+            const std::size_t start = ++cursor;
+            while (cursor < condition.size() && condition[cursor] != '"') ++cursor;
+            if (cursor >= condition.size()) continue;
+            keyName = std::string(condition.substr(start, cursor - start));
+            ++cursor;
+        } else {
+            const std::size_t start = cursor;
+            while (cursor < condition.size() && isWord(static_cast<unsigned char>(condition[cursor]))) ++cursor;
+            if (cursor == start) continue;
+            keyName = std::string(condition.substr(start, cursor - start));
+        }
+        skipSpaces();
+        if (cursor + 2 > condition.size() || lower(condition.substr(cursor, 2)) != "is") continue;
+        if (cursor + 2 < condition.size() && isWord(static_cast<unsigned char>(condition[cursor + 2]))) continue;
+        cursor += 2;
+        skipSpaces();
+        if (cursor + 3 <= condition.size() && lower(condition.substr(cursor, 3)) == "not" &&
+            (cursor + 3 == condition.size() || !isWord(static_cast<unsigned char>(condition[cursor + 3])))) {
+            cursor += 3;
+            skipSpaces();
+        }
+        const std::size_t stateStart = cursor;
+        while (cursor < condition.size() && std::isalpha(static_cast<unsigned char>(condition[cursor]))) ++cursor;
+        const std::string state = lower(condition.substr(stateStart, cursor - stateStart));
+        if ((state == "down" || state == "up" || state == "pressed") &&
+            (cursor == condition.size() || !isWord(static_cast<unsigned char>(condition[cursor]))) &&
+            !isSupportedEventKeyName(keyName)) {
+            return keyName;
+        }
+    }
+    return std::nullopt;
+}
+
 std::optional<Statement> parseStatement(const SourceLine& line, const std::filesystem::path& source,
                                         std::vector<Diagnostic>& diagnostics) {
     const auto text = trim(line.text);
@@ -1236,6 +1291,11 @@ std::optional<Statement> parseStatement(const SourceLine& line, const std::files
             error("A while loop needs a condition.", "Use: while {_count} > 0:");
             return std::nullopt;
         }
+        if (const auto unknownKey = findUnsupportedKeyStateName(stmt.expression)) {
+            error("Unknown key name `" + *unknownKey + "` in held-key condition.",
+                  "Use a supported key such as `SPACE`, `W`, `LEFT`, `ENTER`, or `F1`.");
+            return std::nullopt;
+        }
         return stmt;
     }
     static const std::regex waitPattern(R"WAIT(^(?:wait|halt)(?:\s+for)?\s+(.+?)\s*(milliseconds?|msecs?|ms|seconds?|secs?|s|ticks?|tick|minutes?|mins?|m|hours?|hrs?|h)\s*$)WAIT", std::regex::icase);
@@ -1261,7 +1321,15 @@ std::optional<Statement> parseStatement(const SourceLine& line, const std::files
     if (startsWithInsensitive(text, "if ") && endsWithColon(text)) {
         stmt.type = StatementType::If;
         stmt.expression = trim(std::string_view(text).substr(3, text.size() - 4));
-        if (stmt.expression.empty()) error("The if condition is empty.", "Example: if {score} > 10:", 4, 1);
+        if (stmt.expression.empty()) {
+            error("The if condition is empty.", "Example: if {score} > 10:", 4, 1);
+            return stmt;
+        }
+        if (const auto unknownKey = findUnsupportedKeyStateName(stmt.expression)) {
+            error("Unknown key name `" + *unknownKey + "` in held-key condition.",
+                  "Use a supported key such as `SPACE`, `W`, `LEFT`, `ENTER`, or `F1`.");
+            return std::nullopt;
+        }
         return stmt;
     }
     if (startsWithInsensitive(text, "seed random stream ")) {
@@ -1309,6 +1377,11 @@ std::optional<Statement> parseStatement(const SourceLine& line, const std::files
         }
         const auto rawTarget = lower(trim(rest.substr(0, to)));
         const bool engineSetting = rawTarget.starts_with("engine::");
+        if (engineSetting && !isSupportedEngineSettingName(rawTarget)) {
+            error("Unknown engine setting `" + rawTarget + "`.",
+                  "Check the supported setting names in docs/engine-settings.md.");
+            return std::nullopt;
+        }
         if (!engineSetting && (rawTarget.find('{') == std::string::npos || rawTarget.find('}') == std::string::npos)) {
             error("Variables must be wrapped in curly braces. Engine settings are the one exception.",
                   "Use: set {score} to 10   (or set engine::vsync to true for a built-in engine setting)",
@@ -1379,6 +1452,11 @@ std::optional<Statement> parseStatement(const SourceLine& line, const std::files
         const auto rawTarget = trim(std::string_view(text).substr(7));
         stmt.target = canonicalVariableName(rawTarget);
         if (stmt.target.empty()) { error("Toggle needs a variable.", "Example: toggle {paused}"); return std::nullopt; }
+        if (lower(rawTarget).starts_with("engine::") && !isSupportedEngineSettingName(rawTarget)) {
+            error("Unknown engine setting `" + rawTarget + "`.",
+                  "Check the supported setting names in docs/engine-settings.md.");
+            return std::nullopt;
+        }
         if (!lower(rawTarget).starts_with("engine::") && (rawTarget.find('{') == std::string::npos || rawTarget.find('}') == std::string::npos)) {
             error("The target must be a variable wrapped in curly braces.", "Use: toggle {paused} (or toggle engine::vsync for a built-in setting)", 8, static_cast<int>(rawTarget.size()));
             return std::nullopt;
@@ -1718,6 +1796,7 @@ bool parseEventHeader(const std::string& header, EventHandler& event) {
         if (rawKey.empty()) return false;
         event.type = EventType::KeyPress;
         event.selector = canonicalEventKey(rawKey);
+        if (!isSupportedEventKeyName(event.selector)) return false;
         return true;
     }
     if (std::regex_match(header, match, keyPressedPattern) ||
@@ -1726,6 +1805,7 @@ bool parseEventHeader(const std::string& header, EventHandler& event) {
         if (rawKey.empty()) return false;
         event.type = EventType::KeyPress;
         event.selector = canonicalEventKey(rawKey);
+        if (!isSupportedEventKeyName(event.selector)) return false;
         return true;
     }
     if (std::regex_match(header, match, keyReleasePattern)) {
@@ -1733,6 +1813,7 @@ bool parseEventHeader(const std::string& header, EventHandler& event) {
         if (rawKey.empty()) return false;
         event.type = EventType::KeyRelease;
         event.selector = canonicalEventKey(rawKey);
+        if (!isSupportedEventKeyName(event.selector)) return false;
         return true;
     }
     if (std::regex_match(header, match, keyReleasedPattern) ||
@@ -1741,6 +1822,7 @@ bool parseEventHeader(const std::string& header, EventHandler& event) {
         if (rawKey.empty()) return false;
         event.type = EventType::KeyRelease;
         event.selector = canonicalEventKey(rawKey);
+        if (!isSupportedEventKeyName(event.selector)) return false;
         return true;
     }
     if (std::regex_match(header, match, buttonPattern) ||
@@ -1798,6 +1880,31 @@ std::string canonicalEventKey(std::string_view raw) {
     if (key == "RETURN") return "ENTER";
     if (key == "ESC") return "ESCAPE";
     return key.empty() ? "UNKNOWN" : key;
+}
+
+bool isSupportedEventKeyName(std::string_view raw) {
+    const std::string key = canonicalEventKey(raw);
+    if (key.size() == 1 && ((key[0] >= 'A' && key[0] <= 'Z') || (key[0] >= '0' && key[0] <= '9')))
+        return true;
+    static constexpr std::array<std::string_view, 25> specialKeys{{
+        "SPACE", "ESCAPE", "ENTER", "TAB", "BACKSPACE",
+        "LEFT", "RIGHT", "UP", "DOWN", "ADD", "SUBTRACT", "SHIFT", "CTRL",
+        "F1", "F2", "F3", "F4", "F5", "F6", "F7", "F8", "F9", "F10", "F11", "F12"
+    }};
+    return std::find(specialKeys.begin(), specialKeys.end(), key) != specialKeys.end();
+}
+
+bool isSupportedEngineSettingName(std::string_view raw) {
+    std::string name = lower(trim(raw));
+    if (name.starts_with("engine::")) name.erase(0, 8);
+    static constexpr std::array<std::string_view, 22> settingNames{{
+        "window_title", "window_width", "window_height", "vsync", "target_fps", "tick_rate",
+        "gravity", "console_enabled", "show_debug_overlay", "texture_filter", "pixel_perfect",
+        "lighting_enabled", "screen_flash", "ambient_light", "lighting_quality", "ui_scale",
+        "ui_reference_width", "ui_reference_height", "world_view_height_tiles", "camera_follow",
+        "resolution_mode", "font_path"
+    }};
+    return std::find(settingNames.begin(), settingNames.end(), name) != settingNames.end();
 }
 
 std::string canonicalMouseButton(std::string_view raw) {

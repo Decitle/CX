@@ -223,6 +223,17 @@ when button "save" is clicked:
     expect(hasEvent(cx::EventType::KeyRelease, "ENTER"), "RETURN should canonicalize consistently for key release");
     expect(hasEvent(cx::EventType::KeyRelease, "ESCAPE"), "escape release aliases should canonicalize consistently");
     expect(countType(cx::EventType::KeyRelease) == 6, "all documented key-release forms should map to key release");
+    const auto invalidPressKey = cx::ScriptParser{}.parseText("on press key \"Spcae\":\\n    log \"bad\"\\n");
+    expect(!invalidPressKey.diagnostics.empty(), "misspelled key names in press events should be rejected");
+    const auto invalidReleaseKey = cx::ScriptParser{}.parseText("on release key \"Banana\":\\n    log \"bad\"\\n");
+    expect(!invalidReleaseKey.diagnostics.empty(), "unsupported key names in release events should be rejected");
+    for (const std::string key : {"A", "Z", "0", "9", "SPACE", "ENTER", "RETURN", "ESCAPE", "ESC",
+                                  "TAB", "BACKSPACE", "LEFT", "RIGHT", "UP", "DOWN", "ADD", "SUBTRACT",
+                                  "SHIFT", "CTRL", "F1", "F12"}) {
+        expect(cx::isSupportedEventKeyName(key), "key validator should accept host key " + key);
+    }
+    expect(!cx::isSupportedEventKeyName("Spcae"), "key validator should reject misspellings");
+    expect(!cx::isSupportedEventKeyName("Banana"), "key validator should reject unsupported names");
 
     expect(countType(cx::EventType::MousePress) == 13, "canonical names and all documented left/right/middle/extra-button aliases should map to mouse press");
     expect(countSelector(cx::EventType::MousePress, "LEFT") == 5, "PRIMARY, LMB, BUTTON1, and MOUSE1 should all normalize to LEFT");

@@ -162,5 +162,7 @@ public:
 [[nodiscard]] std::string canonicalVariableName(std::string_view raw);
 [[nodiscard]] std::string canonicalEventKey(std::string_view raw);
 [[nodiscard]] std::string canonicalMouseButton(std::string_view raw);
+[[nodiscard]] bool isSupportedEventKeyName(std::string_view raw);
+[[nodiscard]] bool isSupportedEngineSettingName(std::string_view raw);
 
 } // namespace cx

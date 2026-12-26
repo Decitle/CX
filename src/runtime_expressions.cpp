@@ -1315,6 +1315,11 @@ bool Runtime::evaluateCondition(std::string_view rawExpression, const ExecutionC
         std::regex::icase);
     std::smatch keyStateMatch;
     if (std::regex_match(expression, keyStateMatch, keyStatePattern)) {
+        if (!isSupportedEventKeyName(keyStateMatch[1].str())) {
+            error = "Unknown key name `" + keyStateMatch[1].str() +
+                "`. Use a supported key such as SPACE, W, LEFT, ENTER, or F1.";
+            return false;
+        }
         const bool currentlyDown = keyDown(keyStateMatch[1].str());
         const std::string state = lower(keyStateMatch[3].str());
         const bool expectsDown = state == "pressed" || state == "down";
