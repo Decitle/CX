@@ -108,6 +108,72 @@ on tick:
     move entity "npc" using WASD at speed
 )CX", "movement input with a missing speed expression");
 }
+void testProceduralAudioLayerExpressionsAndLightProperties() {
+    const auto program = parse(R"CX(
+on load:
+    set {_frequency} to 440
+    set {_amplitude} to 0.2
+    set {_noise_seed} to 12
+    create wave "tone" duration 0.2 sample rate 44100
+    add sine wave to "tone" frequency {_frequency} * 2 amplitude {_amplitude} / 2 phase 0.25 + 0.1
+    add square wave to "tone" frequency 220 amplitude 0.1
+    add triangle wave to "tone" frequency 330 amplitude 0.1
+    add saw wave to "tone" frequency 110 amplitude 0.1
+    add noise wave to "tone" amplitude {_amplitude} seed {_noise_seed} + 1
+    set wave "tone" envelope attack 0.02 decay 0.05 sustain 0.7 release 0.1
+    normalize wave "tone"
+    save wave "tone" to "assets/audio/tone.wav"
+    visualize wave "tone" to "assets/audio/tone.svg"
+    play sound "tone"
+    create light "torch" at (8, 5)
+    set light "torch" radius to 180
+    set light "torch" intensity to 0.85
+    set light "torch" direction to 35
+    set light "torch" beam to 55
+    set light "torch" color to (255, 190, 120)
+    set screen opacity to 0.25
+    fade screen to opacity 0.5 over 250 milliseconds
+    shake screen for 200 milliseconds with amplitude 0.35
+)CX");
+    expect(program.diagnostics.empty(),
+           "wave-layer numeric expressions, all waveform kinds, light properties, and screen effects should parse");
+    expect(program.handlers.size() == 1, "audio/light/screen sample should remain one startup handler");
+    if (program.handlers.size() == 1) {
+        const auto& body = program.handlers.front().body;
+        const auto has = [&](cx::StatementType type, const std::string& property) {
+            for (const auto& statement : body) {
+                if (statement.type == type && statement.property == property) return true;
+            }
+            return false;
+        };
+        expect(has(cx::StatementType::AddWaveLayer, "sine") &&
+               has(cx::StatementType::AddWaveLayer, "square") &&
+               has(cx::StatementType::AddWaveLayer, "triangle") &&
+               has(cx::StatementType::AddWaveLayer, "saw") &&
+               has(cx::StatementType::AddWaveLayer, "noise"),
+               "all five procedural waveform-layer commands should retain their kind");
+        bool hasExpressionLayer = false;
+        for (const auto& statement : body) {
+            if (statement.type == cx::StatementType::AddWaveLayer &&
+                statement.property == "sine" &&
+                statement.expression.find("{_frequency} * 2") != std::string::npos &&
+                statement.expression.find("{_amplitude} / 2") != std::string::npos) {
+                hasExpressionLayer = true;
+            }
+        }
+        expect(hasExpressionLayer, "wave-layer parameter expressions should be preserved for runtime evaluation");
+        expect(has(cx::StatementType::SetLight, "radius") &&
+               has(cx::StatementType::SetLight, "intensity") &&
+               has(cx::StatementType::SetLight, "direction") &&
+               has(cx::StatementType::SetLight, "beam") &&
+               has(cx::StatementType::SetLight, "color"),
+               "all five whitelisted light properties should be supported");
+        expect(has(cx::StatementType::SetScreenOpacity, "") &&
+               has(cx::StatementType::FadeScreen, "to_opacity") &&
+               has(cx::StatementType::ShakeScreen, ""),
+               "immediate opacity, timed opacity fade, and explicit screen shake should parse");
+    }
+}
 void testUnderscoredCompatibilityAliases() {
     const auto program = parse(R"CX(
 on load:
@@ -156,6 +222,9 @@ void testNegativeAmbiguousAndMissingContextForms() {
         {R"CX(on release mouse button "SIDE":
     set {released} to true
 )CX", "mouse-release event with an unsupported button selector"},
+        {R"CX(on load:
+    set light "torch" blur to 20
+)CX", "unknown light property"}, 
         {R"CX(on projectile hit:
     set {damage} to {_hit_damage}
 )CX", "projectile-hit without target selector"},
@@ -205,6 +274,7 @@ void testNegativeAmbiguousAndMissingContextForms() {
 int main() {
     testNaturalFormsNormalizeToExistingSemantics();
     testUnderscoredCompatibilityAliases();
+    testProceduralAudioLayerExpressionsAndLightProperties();
     testPathSpeedExpressionsAndLegacyNumberAlias();
     testNegativeAmbiguousAndMissingContextForms();
     if (failures != 0) {

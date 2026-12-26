@@ -24,6 +24,8 @@ Path-follow speed accepts a numeric expression in `set path of "npc" to path "pa
 
 Keyboard movement speed accepts a numeric expression in `move entity "player" using WASD at speed {movement_speed}`. It is evaluated each time the movement statement executes, so changing the variable changes movement speed during play. The value must be finite and between 0 and 100,000 world pixels per second. These expression forms do not change the separate input contract: the host updates held-key state, while press/release events represent input edges.
 
+Procedural wave-layer frequency, amplitude, phase and optional noise seed also accept numeric expressions. Each parameter is evaluated when the layer is added; oscillator frequencies must be greater than 0 and at most 96000 Hz, amplitudes must be between -4 and 4, phase must be finite, and a seed must be a whole number from 0 to 4294967295. The original numeric literal forms remain valid.
+
 ## Governing documents
 
 - [Language design charter](language-design.md) — binding syntax and product principles for v0.11.0.

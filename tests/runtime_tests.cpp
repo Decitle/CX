@@ -1139,8 +1139,15 @@ void testWaveGenerationAndNoise() {
         script << R"CX(
 on load:
     create wave "chime" duration 0.05 sample_rate 8000
-    add sine wave to "chime" frequency 440 amplitude 0.5 phase 0
-    add sine wave to "chime" frequency 880 amplitude 0.2 phase 0.4
+    set {_base_frequency} to 440
+    set {_layer_amplitude} to 0.5
+    set {_layer_phase} to 0.4
+    set {_noise_seed} to 20
+    add sine wave to "chime" frequency {_base_frequency} amplitude {_layer_amplitude} phase {_layer_phase}
+    add square wave to "chime" frequency {_base_frequency} / 2 amplitude 0.08
+    add triangle wave to "chime" frequency 330 amplitude 0.08
+    add saw wave to "chime" frequency 220 amplitude 0.08
+    add noise wave to "chime" amplitude 0.04 seed {_noise_seed} + 1
     set wave "chime" envelope attack 0.002 decay 0.01 sustain 0.7 release 0.01
     normalize wave "chime"
     save wave "chime" to "assets/audio/chime.wav"
@@ -1156,8 +1163,15 @@ on load:
     const auto* wave = runtime.audio().find("chime");
     expect(wave != nullptr, "script should create a reusable named generated wave");
     expect(wave->samples.size() == 400U, "generated samples should match duration times sample rate");
+    expect(wave->layers.size() == 5, "all supported waveform-layer kinds should be stored in the recipe");
+    expect(std::abs(wave->layers[0].frequency - 440.0) < 0.0001 &&
+           std::abs(wave->layers[0].amplitude - 0.5) < 0.0001 &&
+           std::abs(wave->layers[0].phaseRadians - 0.4) < 0.0001,
+           "frequency, amplitude and phase expressions should evaluate using event-local variables");
+    expect(wave->layers[4].seed == 21U,
+           "noise seed expressions should evaluate to an unsigned whole-number seed");
     expect(std::any_of(wave->samples.begin(), wave->samples.end(), [](float v) { return std::abs(v) > 0.01F; }),
-           "stacked sine layers should generate audible nonzero samples");
+           "stacked sine, square, triangle, saw and noise layers should generate nonzero samples");
     expect(std::filesystem::exists(root / "assets/audio/chime.wav"), "script should export its sound to a standard WAV file");
     expect(std::filesystem::exists(root / "assets/audio/chime.svg"), "script should export a waveform visualization SVG");
     const auto queued = runtime.audio().takePlayRequests();
@@ -1167,6 +1181,13 @@ on load:
     expect(noise >= -1.0 && noise <= 1.0, "noise2d should return normalized noise");
     expect(runtime.getGlobal("terrain_noise").numberOr(2.0) >= -1.0 && runtime.getGlobal("terrain_noise").numberOr(2.0) <= 1.0,
            "fbm2d should return normalized fractal noise");
+
+    const std::size_t layerCount = wave->layers.size();
+    runtime.executeInline("add sine wave to \"chime\" frequency 0 amplitude 0.5");
+    expect(runtime.hasErrors(), "a zero oscillator frequency should be rejected");
+    expect(wave->layers.size() == layerCount,
+           "an invalid waveform layer must not mutate the existing wave recipe");
+    runtime.clearDiagnostics();
     std::filesystem::remove_all(root);
 }
 

@@ -1604,7 +1604,9 @@ void Runtime::runExecution(ExecutionContext& context) {
                 break;
             }
             case StatementType::AddWaveLayer: {
-                static const std::regex layerArgs(R"ARGS(^(?:frequency\s+([-+]?(?:\d+(?:\.\d*)?|\.\d+))\s+)?amplitude\s+([-+]?(?:\d+(?:\.\d*)?|\.\d+))(?:\s+phase\s+([-+]?(?:\d+(?:\.\d*)?|\.\d+)))?(?:\s+seed\s+(\d+))?\s*$)ARGS", std::regex::icase);
+                static const std::regex layerArgs(
+                    R"ARGS(^(?:frequency\s+(.+?)\s+)?amplitude\s+(.+?)(?:\s+phase\s+(.+?))?(?:\s+seed\s+(.+?))?\s*$)ARGS",
+                    std::regex::icase);
                 std::smatch match;
                 if (!std::regex_match(statement.expression, match, layerArgs)) {
                     runtimeError(statement, "Wave layer parameters could not be read.",
@@ -1618,16 +1620,40 @@ void Runtime::runExecution(ExecutionContext& context) {
                 else if (kind == "triangle") layer.kind = WaveformKind::Triangle;
                 else if (kind == "saw") layer.kind = WaveformKind::Saw;
                 else layer.kind = WaveformKind::Noise;
-                try {
-                    if (match[1].matched) layer.frequency = std::stod(match[1].str());
-                    else if (layer.kind != WaveformKind::Noise) throw std::invalid_argument("frequency");
-                    layer.amplitude = std::stod(match[2].str());
-                    if (match[3].matched) layer.phaseRadians = std::stod(match[3].str());
-                    if (match[4].matched) layer.seed = static_cast<std::uint32_t>(std::stoul(match[4].str()));
-                } catch (...) {
-                    runtimeError(statement, "Wave layer is missing a required number.",
-                        "Sine, square, triangle, and saw require frequency and amplitude. Noise requires amplitude and can accept seed.");
+                const auto evaluateLayerNumber = [&](std::size_t capture, const std::string& label,
+                                                     double& destination) -> bool {
+                    const std::string expression = trim(match[capture].str());
+                    std::string expressionError;
+                    const Value value = evaluateValue(expression, context, expressionError);
+                    const double number = value.numberOr(std::numeric_limits<double>::quiet_NaN());
+                    if (!expressionError.empty() || !value.isNumber() || !std::isfinite(number)) {
+                        runtimeError(statement, "Wave layer " + label + " must evaluate to a finite number.",
+                            "Use a numeric literal, variable, or arithmetic expression, for example: "
+                            "add sine wave to \"chime\" frequency {tone_hz} * 2 amplitude {volume} / 2.");
+                        return false;
+                    }
+                    destination = number;
+                    return true;
+                };
+
+                if (kind != "noise" && !match[1].matched) {
+                    runtimeError(statement, "Sine, square, triangle, and saw layers require a frequency.",
+                        "Use: add sine wave to \"chime\" frequency 440 amplitude 0.5.");
                     break;
+                }
+                if (match[1].matched && !evaluateLayerNumber(1, "frequency", layer.frequency)) break;
+                if (!evaluateLayerNumber(2, "amplitude", layer.amplitude)) break;
+                if (match[3].matched && !evaluateLayerNumber(3, "phase", layer.phaseRadians)) break;
+                if (match[4].matched) {
+                    double seedNumber = 0.0;
+                    if (!evaluateLayerNumber(4, "seed", seedNumber)) break;
+                    const double maximumSeed = static_cast<double>(std::numeric_limits<std::uint32_t>::max());
+                    if (seedNumber < 0.0 || seedNumber > maximumSeed || std::trunc(seedNumber) != seedNumber) {
+                        runtimeError(statement, "Wave layer seed must be a whole number from 0 to 4294967295.",
+                            "Use an integer seed, for example: add noise wave to \"wind\" amplitude 0.15 seed {noise_seed} + 1.");
+                        break;
+                    }
+                    layer.seed = static_cast<std::uint32_t>(seedNumber);
                 }
                 if (!audio_.addLayer(statement.target, layer, error)) runtimeError(statement, error,
                     "Make the wave first. Example: add sine wave to \"chime\" frequency 440 amplitude 0.5");

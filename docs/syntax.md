@@ -837,8 +837,14 @@ Drop `.wav`, `.ogg`, `.flac`, `.aiff`, or `.aif` files into `assets/audio/`; the
 ```skript
 on load:
     create wave "chime" duration 0.35 sample rate 44100
-    add sine wave to "chime" frequency 440 amplitude 0.55 phase 0
-    add sine wave to "chime" frequency 660 amplitude 0.22 phase 0.2
+    set {_base_frequency} to 440
+    set {_layer_amplitude} to 0.55
+    set {_noise_seed} to 37
+    add sine wave to "chime" frequency {_base_frequency} amplitude {_layer_amplitude} phase 0
+    add square wave to "chime" frequency 220 amplitude 0.08
+    add triangle wave to "chime" frequency 330 amplitude 0.08
+    add saw wave to "chime" frequency 110 amplitude 0.08
+    add noise wave to "chime" amplitude 0.04 seed {_noise_seed} + 1
     set wave "chime" envelope attack 0.01 decay 0.08 sustain 0.55 release 0.18
     normalize wave "chime"
     save wave "chime" to "assets/audio/chime.wav"
@@ -846,7 +852,7 @@ on load:
     play sound "chime"
 ```
 
-A wave is a named reusable sample buffer. Use `sample rate` as the canonical phrase; `sample_rate` remains accepted as a compatibility alias. Add sine, square, triangle, saw, or seeded noise layers. Parameters include frequency in Hz, amplitude, phase in radians, and optional noise seed. `sine(hz, seconds[, phase])`, `noise2d(x, y[, seed])`, and `fbm2d(x, y[, seed[, octaves]])` are numeric expressions for procedural synthesis/terrain parameters. `visualize wave` exports an SVG graph; it is not a live audio oscilloscope. Audio generation/export works in the core/CLI, while sound playback requires the optional graphical SFML Audio backend. There is not yet a DAW-grade mixer or VST host.
+A wave is a named reusable sample buffer. Use `sample rate` as the canonical phrase; `sample_rate` remains accepted as a compatibility alias. Add sine, square, triangle, saw, or seeded noise layers. Frequency in Hz, amplitude, phase in radians, and optional noise seed accept numeric expressions, including variables and arithmetic. Parameters are evaluated when the layer is added; a noise seed must be a whole number from 0 to 4294967295. Oscillator frequency must be greater than 0 and no more than 96000 Hz; amplitude must be between -4 and 4; phase must be finite. `sine(hz, seconds[, phase])`, `noise2d(x, y[, seed])`, and `fbm2d(x, y[, seed[, octaves]])` are numeric expressions for procedural synthesis/terrain parameters. `visualize wave` exports an SVG graph; it is not a live audio oscilloscope. Audio generation/export works in the core/CLI, while sound playback requires the optional graphical SFML Audio backend. There is not yet a DAW-grade mixer or VST host.
 
 ## Color formatting and fonts
 
