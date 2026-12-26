@@ -819,7 +819,7 @@ on file drop:
         set {import_status} to "Sound file received."
 ```
 
-The file-drop event does not copy the file into the project or register an asset ID; it supplies the resolved local path so the script can decide what to do with it. For example, `examples/ui_audio_import.cx` stores the path and uses it for playback. The native desktop file-drop bridge is optional and currently implemented only for Linux X11/XWayland builds with the X11 development files available (`CX_ENABLE_X11_FILE_DROP`). It is not currently implemented on Windows or macOS. Use `/attach "/path/to/file.wav" 320 245` in the CLI to simulate a drop and test the handler.
+The file-drop event does not copy the file into the project or register an asset ID; it supplies the resolved local path so the script can decide what to do with it. For example, `examples/ui_audio_import.cx` stores the path and uses it for playback. The native desktop file-drop bridge is optional and currently implemented only for Linux X11/XWayland builds with the X11 development files available (`CX_ENABLE_X11_FILE_DROP`). It is not currently implemented on Windows or macOS. Use `/attach "/path/to/file.wav" 320 245` in the CLI to simulate a drop and test the handler. The event payload is a path string, not the file's raw text or bytes; it does not parse the dropped file. Built-in file-type/extension/MIME/size filtering and a general-purpose text-file reading operation are not implemented yet, so a script should not treat a path as a validated import just because the event fired.
 
 ## Audio file IDs and procedural waves
 

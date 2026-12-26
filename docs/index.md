@@ -15,7 +15,6 @@ CX is a C++20 graphical 2D game engine with an approachable, Skript-inspired scr
 - [Skript syntax audit](SKRIPT_SYNTAX_AUDIT.md) — source-backed feature inventory and concrete syntax gaps.
 - [Engine interoperability audit](ENGINE_INTEROPERABILITY_AUDIT.md) — what is integrated today, what has only lifecycle coverage, and the broader 0.12.0 composition plan.
 - [2D engine capability audit](ENGINE_CAPABILITY_AUDIT.md) — source-backed inventory of supported, limited and missing game-engine capabilities, plus priority order.
-- [Declarative UI design proposal](declarative-ui-design.md) — current screen-space UI features and a QML-inspired direction for a future CX-native layout system.
 - [Event context](event-context.md) — local values supplied by trigger, focus, projectile, tween, animation, mouse-input, and file-attachment handlers.
 - [Getting started](getting-started.md) — choose a runtime or build from source, launch the graphical engine, and open a starter project.
 - [First game: Number Hunt](first-game.md) — a complete, asset-free game project with a step-by-step walkthrough.
@@ -46,7 +45,7 @@ Feature-specific contracts are documented under [features/](features/), includin
 
 ## Repository and release status
 
-The latest published runtime remains [v0.10.14-preview.8](https://github.com/Decitle/CX/releases/tag/v0.10.14-preview.8). The v0.11.0 Skript-like overhaul is being developed on an open draft branch and is not yet merged or released. The latest completed six-platform green run is [#160](https://github.com/Decitle/CX/actions/runs/51855516091), which validates mouse press/release/move support, held-button conditions, focus-loss delta reset and the full current test/package suite.
+The latest published runtime remains [v0.10.14-preview.8](https://github.com/Decitle/CX/releases/tag/v0.10.14-preview.8). The v0.11.0 Skript-like overhaul is being developed on an open draft branch and is not yet merged or released. The latest completed six-target green run before this documentation cleanup is [#162](https://github.com/Decitle/CX/actions/runs/51857331527), with all six native Linux, macOS and Windows targets passing.
 
 The searchable `reference.html` continues to describe v0.10.14 until the v0.11.0 language surface is accepted. The development syntax guide and audit are separate on purpose. The capability matrix also distinguishes mature workflows from limited subsystems and missing engine features; the current-head CI run must pass before the new package-acceptance path is considered validated. For the exact repository/PR state and remaining release gates, see [Project status](project-status.md).
 

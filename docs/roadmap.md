@@ -71,7 +71,7 @@ Keep the first solver intentionally bounded: AABB bodies and static room geometr
 - Transactional save/checkpoint/restore and migration tests.
 - Text input, toggles, sliders, choice/list widgets, scrolling and focus navigation.
 - Candidate declarative UI-layout slice: parent/child anchors, dynamic bindings to CX variables, corner radius, per-element conditional visibility, show/hide fades and pointer-captured drag/reparenting. Keep these in the existing CX language rather than adding a second scripting runtime unless a concrete need emerges.
-- Candidate declarative UI-layout slice: parent/child anchors, dynamic bindings to CX variables, corner radius, per-element conditional visibility, show/hide fades and pointer-captured drag/reparenting. Keep these in the existing CX language rather than adding a second scripting runtime unless a concrete need emerges. See [the declarative UI design proposal](declarative-ui-design.md) for current capabilities and a possible scope.
+- Candidate declarative UI-layout slice: parent/child anchors, dynamic bindings to CX variables, corner radius, per-element conditional visibility, show/hide fades and pointer-captured drag/reparenting. Keep these in the existing CX language rather than adding a second scripting runtime unless a concrete need emerges. This remains future work after v0.11.0 language acceptance; the exact grammar and architecture are intentionally unsettled.
 - Keyboard/controller focus order, accessibility labels/roles, high-contrast and larger-text controls.
 
 ### P2 — authoring and assets
