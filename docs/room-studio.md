@@ -1,8 +1,10 @@
-# Room Studio
+# Optional legacy Room Studio
 
-Room Studio is a local browser-based helper for creating and editing room data. It is not a hosted online service and should not be exposed to a public network.
+Room Studio is an experimental, optional legacy tool retained for people who already use it. It is not part of the required CX project workflow, is not hosted on GitHub Pages, and is not the recommended long-term direction for room authoring.
 
-## Start the editor
+The engine's canonical room format is cx-room JSON. You can edit rooms/<name>.room.json directly using the [Room data and authoring guide](room-data.md). No Studio process is needed to run a game, load a room, or use named entrances.
+
+## Existing local tool
 
 From the engine repository root, run:
 
@@ -10,14 +12,14 @@ From the engine repository root, run:
 python3 tools/room_editor_server.py --project-root /path/to/my-game
 ```
 
-Then open `http://127.0.0.1:8765/tools/room-editor.html` in a browser. The editor reads the selected project's room files and texture assets and uses a validated local API to save room changes.
+Then open http://127.0.0.1:8765/tools/room-editor.html. The HTML frontend uses the local Python API to read textures and rooms and save room JSON.
 
-If the default browser does not open automatically, entering the URL directly is sufficient. Stop the server with Ctrl+C when finished.
+The current utility supports tile painting, texture scales, overlays, per-cell collision overrides, entrances, resizing, undo, load/save, and JSON export. It does not author entities, paths, triggers, animation, or complete scenes. Its UI and data model are not treated as stable engine interfaces.
 
-## Safety and project ownership
+## Safety and limitations
 
-- The server is intended for use by the local developer only.
-- It binds to loopback (`127.0.0.1`), not a public network interface.
-- It writes into the selected game project's `rooms/` and reads its texture/collision data.
-- Back up project data before editing rooms that contain important work.
-- The Room Studio HTML can be published as static documentation only if copied separately; the Python server and its write API must not be deployed as a public web service.
+- The server binds to 127.0.0.1 (loopback) and must not be exposed to a public network.
+- It writes into the selected game's rooms/ directory and reads that project's texture/collision data.
+- Back up important room files before editing with this tool.
+- Hosting the HTML alone on Pages would not provide the Python API or local-project access. A static browser editor would need an explicit user-selected import/export flow, which is a separate product and browser-compatibility decision.
+- The current tool is preserved for compatibility, not actively expanded as the default authoring workflow.

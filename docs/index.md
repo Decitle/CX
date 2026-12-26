@@ -2,7 +2,9 @@
 
 CX is a C++20 graphical 2D game engine with an approachable, Skript-inspired scripting language.
 
-> **Start here:** [Open the interactive CX Script & Runtime Reference](reference.html) — search events, variables, expressions, statements, engine APIs, and known limitations.
+> **Released syntax (v0.10.14):** [Open the interactive CX Script & Runtime Reference](reference.html) — this searchable catalogue is pinned to the current published release.
+>
+> **v0.11.0 development:** Follow the [language design charter](language-design.md), [Skript syntax audit](SKRIPT_SYNTAX_AUDIT.md), and [development syntax guide](syntax.md) for the in-progress overhaul. These additions are not part of the published runtime yet. The current branch also contains expression-driven path/input movement speeds, a canonical developer `log` effect with legacy aliases, and CTest parsing of documentation snippets; see [Project status](project-status.md) for CI evidence and remaining acceptance gates.
 >
 > **New to CX?** Follow [Getting started](getting-started.md), then the [CX Script learning guide](learn-cx-script.md).
 
@@ -11,12 +13,21 @@ CX is a C++20 graphical 2D game engine with an approachable, Skript-inspired scr
 - [Interactive HTML reference](reference.html) — searchable overview of the language and runtime.
 - [Language design charter](language-design.md) — the English-first Skript-like grammar requirement for v0.11.0.
 - [Skript syntax audit](SKRIPT_SYNTAX_AUDIT.md) — source-backed feature inventory and concrete syntax gaps.
+- [Engine interoperability audit](ENGINE_INTEROPERABILITY_AUDIT.md) — what is integrated today, what has only lifecycle coverage, and the broader 0.12.0 composition plan.
+- [2D engine capability audit](ENGINE_CAPABILITY_AUDIT.md) — source-backed inventory of supported, limited and missing game-engine capabilities, plus priority order.
+- [Event context](event-context.md) — local values supplied by trigger, focus, projectile, tween, animation, mouse-input, and file-attachment handlers.
 - [Getting started](getting-started.md) — choose a runtime or build from source, launch the graphical engine, and open a starter project.
+- [First game: Number Hunt](first-game.md) — a complete, asset-free game project with a step-by-step walkthrough.
 - [Full CX Script syntax guide](syntax.md) — detailed syntax and language behavior.
 - [Engine settings](engine-settings.md) — supported settings, defaults, accepted values, and when they take effect.
 - [World and entity systems](world-and-entities.md) — sprites, entities, collision, triggers, projectiles, tweens, and animation.
+- [Physics bodies](features/physics-bodies.md) — optional fixed-tick body movement, gravity, grounded state and current collision limits.
 - [Projects and rooms](projects-and-rooms.md) — project structure, assets, room files, and initialization.
-- [Room Studio](room-studio.md) — use the local browser-based room editor.
+- [Room data and authoring](room-data.md) — canonical cx-room JSON, tile grids, collision metadata, overlays, projection and entrances.
+
+## Optional legacy tools
+
+- [Legacy Room Studio](room-studio.md) — an experimental local utility retained for existing users; it is not required and is not hosted on Pages.
 - [Building from source](building.md) — dependencies, CMake options, and platform-specific build notes.
 - [Engine architecture](architecture.md) — core runtime, graphical host, CLI, and extension boundaries.
 
@@ -26,7 +37,7 @@ CX is a C++20 graphical 2D game engine with an approachable, Skript-inspired scr
 - [Skript compatibility notes](language-compatibility.md)
 - [Learn the C++ source](understanding-the-cpp-source.md)
 - [Platform support](platform-support.md)
-- [Testing and validation](testing.md)
+- [Testing and validation](testing.md) — CI syntax-checks every `.cx` example; CTest and graphical smoke tests cover separate behavior paths.
 - [Runtime package guide](runtime-package.md)
 - [Release format](release-format.md)
 - [Roadmap](roadmap.md)
@@ -38,6 +49,8 @@ Feature-specific contracts are documented under [features/](features/), includin
 
 ## Repository and release status
 
-The latest completed native build/test baseline is [run #20](https://github.com/Decitle/CX/actions/runs/42756628417). Both v0.10.14-preview.5 and preview.6 passed compilation and tests but failed during Windows ARM64's CMake install-time dependency scan, so neither release has executable downloads. The root cause was mixed-case Windows DLL exclusion patterns: CMake lowercases dependency names before matching PRE_EXCLUDE_REGEXES. The corrected lowercase filter is now in main. Ordinary CI now exercises installation and runtime packaging on all six targets, and the release publisher verifies all six archives, checksums, and version-matched reference before attaching assets. Wait for the expanded CI matrix to pass before creating preview.7.
+The latest published runtime remains v0.10.14-preview.8. The v0.11.0 branch is an unmerged draft; current source and CI evidence are tracked in [Project status](project-status.md).
 
-GitHub automatically provides Source code (zip) and Source code (tar.gz) snapshots for each tag. The release workflow uploads only native runtime packages and the version-matched HTML reference.
+The searchable `reference.html` continues to describe v0.10.14 until the v0.11.0 language surface is accepted. The development syntax guide and audit are separate on purpose. The capability matrix distinguishes mature workflows from limited subsystems and missing engine features. For the exact repository/PR state and remaining release gates, see [Project status](project-status.md).
+
+GitHub automatically provides Source code (zip) and Source code (tar.gz) snapshots for each tag. The release workflow uploads native runtime packages and a version-matched HTML reference.

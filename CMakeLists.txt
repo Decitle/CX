@@ -181,6 +181,11 @@ if(CX_BUILD_TESTS)
     target_link_libraries(cx-motion-tests PRIVATE cx_core)
     add_test(NAME cx-motion-tests COMMAND cx-motion-tests)
 
+    # Optional fixed-tick physics bodies are tested separately from scripted tweens.
+    add_executable(cx-physics-tests tests/physics_runtime_tests.cpp)
+    target_link_libraries(cx-physics-tests PRIVATE cx_core)
+    add_test(NAME cx-physics-tests COMMAND cx-physics-tests)
+
     # Textured beams use renderer-neutral state and geometry so core tests do not need SFML.
     add_executable(cx-beam-effect-tests tests/beam_effect_tests.cpp)
     target_link_libraries(cx-beam-effect-tests PRIVATE cx_core)
@@ -207,6 +212,48 @@ if(CX_BUILD_TESTS)
     add_executable(cx-random-stream-tests tests/random_stream_tests.cpp)
     target_link_libraries(cx-random-stream-tests PRIVATE cx_core)
     add_test(NAME cx-random-stream-tests COMMAND cx-random-stream-tests)
+
+    add_executable(cx-language-expression-tests tests/language_expression_tests.cpp)
+    target_link_libraries(cx-language-expression-tests PRIVATE cx_core)
+    add_test(NAME cx-language-expression-tests COMMAND cx-language-expression-tests)
+
+    add_executable(cx-object-reference-tests tests/object_reference_tests.cpp)
+    target_link_libraries(cx-object-reference-tests PRIVATE cx_core)
+    add_test(NAME cx-object-reference-tests COMMAND cx-object-reference-tests)
+
+    add_executable(cx-event-syntax-tests tests/event_syntax_tests.cpp)
+    target_link_libraries(cx-event-syntax-tests PRIVATE cx_core)
+    add_test(NAME cx-event-syntax-tests COMMAND $<TARGET_FILE:cx-event-syntax-tests>)
+
+    add_executable(cx-mouse-input-runtime-tests tests/mouse_input_runtime_tests.cpp)
+    target_link_libraries(cx-mouse-input-runtime-tests PRIVATE cx_core)
+    add_test(NAME cx-mouse-input-runtime-tests COMMAND cx-mouse-input-runtime-tests)
+
+    # Validate the file-attachment event's runtime payload values through the public host API.
+    add_executable(cx-event-context-runtime-tests tests/event_context_runtime_tests.cpp)
+    target_link_libraries(cx-event-context-runtime-tests PRIVATE cx_core)
+    add_test(NAME cx-event-context-runtime-tests COMMAND cx-event-context-runtime-tests)
+
+    add_executable(cx-variable-effect-syntax-tests tests/variable_effect_syntax_tests.cpp)
+    target_link_libraries(cx-variable-effect-syntax-tests PRIVATE cx_core)
+    add_test(NAME cx-variable-effect-syntax-tests COMMAND cx-variable-effect-syntax-tests)
+
+    add_executable(cx-room-transition-syntax-tests tests/room_transition_syntax_tests.cpp)
+    target_link_libraries(cx-room-transition-syntax-tests PRIVATE cx_core)
+    add_test(NAME cx-room-transition-syntax-tests COMMAND cx-room-transition-syntax-tests)
+
+    add_executable(cx-loop-syntax-tests tests/loop_syntax_tests.cpp)
+    target_link_libraries(cx-loop-syntax-tests PRIVATE cx_core)
+    add_test(NAME cx-loop-syntax-tests COMMAND cx-loop-syntax-tests)
+
+    # Positive/negative Skript-style UI, graphics, audio, and event grammar corpus.
+    add_executable(cx-subsystem-syntax-tests tests/subsystem_syntax_tests.cpp)
+    target_link_libraries(cx-subsystem-syntax-tests PRIVATE cx_core)
+    add_test(NAME cx-subsystem-syntax-tests COMMAND cx-subsystem-syntax-tests)
+
+    add_executable(cx-screen-effect-tests tests/screen_effect_tests.cpp)
+    target_link_libraries(cx-screen-effect-tests PRIVATE cx_core)
+    add_test(NAME cx-screen-effect-tests COMMAND cx-screen-effect-tests)
 
     # Keep delayed-continuation and room-context lifecycle regressions independent
     # from the large general runtime test translation unit.
@@ -239,12 +286,26 @@ if(CX_BUILD_TESTS)
         add_test(NAME cx-package-release-tests
                  COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_package_release.py)
         set_tests_properties(cx-package-release-tests PROPERTIES TIMEOUT 60)
+        add_test(NAME cx-runtime-package-smoke-tests
+                 COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_smoke_runtime_package.py)
+        set_tests_properties(cx-runtime-package-smoke-tests PROPERTIES TIMEOUT 30)
         add_test(NAME cx-package-reference-tests
                  COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_package_reference.py)
         set_tests_properties(cx-package-reference-tests PROPERTIES TIMEOUT 30)
         add_test(NAME cx-release-assets-verifier-tests
                  COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_verify_release_assets.py)
         set_tests_properties(cx-release-assets-verifier-tests PROPERTIES TIMEOUT 30)
+        # Keep public script examples in the documentation parseable as the grammar evolves.
+        # The checker uses cx-cli --check, so it validates syntax without executing snippets
+        # or requiring their illustrative assets and runtime state.
+        add_test(NAME cx-documentation-snippet-tests
+                 COMMAND ${Python3_EXECUTABLE}
+                         ${CMAKE_CURRENT_SOURCE_DIR}/tools/check_documentation_snippets.py
+                         --cli $<TARGET_FILE:cx-cli>
+                         --docs ${CMAKE_CURRENT_SOURCE_DIR}/docs
+                         --extra ${CMAKE_CURRENT_SOURCE_DIR}/README.md
+                         --repo-root ${CMAKE_CURRENT_SOURCE_DIR})
+        set_tests_properties(cx-documentation-snippet-tests PROPERTIES TIMEOUT 120)
         if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND TARGET cx-engine)
             add_test(NAME cx-wayland-no-xwayland-guard-tests
                      COMMAND ${Python3_EXECUTABLE}
@@ -289,6 +350,9 @@ install(RUNTIME_DEPENDENCY_SET cx_runtime_dependencies
         "^ext-ms-.*"
         # CMake lowercases Windows DLL names before PRE_EXCLUDE_REGEXES matching.
         "^(azureattestmanager|azureattestnormal|hvsifiletrust|pdmutilities|wpaxholder|shell32|shlwapi|dbgeng|d2d1|uiautomationcore|esent|coreuicomponents|certenroll|setupapi|windows\\.storage)\\.dll$"
+        "^(authz|bcd|contactactivation|coremessaging|credui|cryptdll|cryptngc|cryptxml|d3d11|d3d11on12|d3d12|d3dscache|dcomp|declaredconfiguration|diagnosticdatasettings|dmcmnutils|dmenrollengine|dmenterprisediagnostics|dmpushproxy|dmxmlhelputils|drvstore|dsclient|dsreg|dsrole|dxgi|edpauditapi|edpcsp|edputil)\\.dll$"
+        "^(efscore|efsutil|efswrt|enterpriseresourcemanager|feclient|firewallapi|fveapi|fvecerts|fveskybackup|fwbase|fwpolicyiomgr|fwpuclnt|gmsaclient|hid|iertutil|iri|kerb3961|ktmw32|lsaadt|lsasrv|mdmregistration|microsoft\\.internal\\.warppal|msvcp110_win|netlogon|ngcrecovery|ngcutils|noise|ntdsapi|omadmapi)\\.dll$"
+        "^(pcrpf|policymanager|policymanagerprecheck|popkeycli|samcli|samsrv|schannel|setupcl|srpapi|tpmcoreprovisioning|twinapi\\.appcore|unenrollhook|urlmon|userdatatypehelperutil|vaultcli|vbsapi|virtdisk|w32topl|webauthn|webservices|wevtapi|winbrand|wininet|winipcfile|winmsipc|wldp|wtdccm|wuceffects)\\.dll$"
         "^/lib/.*"
         "^/usr/lib/.*"
         "^[A-Za-z]:[/\\\\]Windows[/\\\\](System32|SysWOW64|SysArm32|WinSxS)[/\\\\].*"

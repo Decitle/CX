@@ -588,7 +588,7 @@ bool RoomManager::readRoomFile(std::string_view rawName, RoomDefinition& room, s
             const Json* textureJson = overlayJson.get("texture");
             const Json* layerJson = overlayJson.get("layer");
             if (!readInteger(overlayJson.get("x"), x) || !readInteger(overlayJson.get("y"), y) ||
-                x >= width || y >= height || !textureJson || !textureJson->string()) {
+                x < 0 || y < 0 || x >= width || y >= height || !textureJson || !textureJson->string()) {
                 error = "Every room overlay needs integer `x` and `y` inside the room plus a string `texture`.";
                 return false;
             }
@@ -616,7 +616,7 @@ bool RoomManager::readRoomFile(std::string_view rawName, RoomDefinition& room, s
         if (!entrances) { error = "`entrances` must be an object whose values have x and y coordinates."; return false; }
         for (const auto& [entranceName, entry] : *entrances) {
             int x = 0, y = 0;
-            if (!readInteger(entry.get("x"), x) || !readInteger(entry.get("y"), y) || x >= width || y >= height) {
+            if (!readInteger(entry.get("x"), x) || !readInteger(entry.get("y"), y) || x < 0 || y < 0 || x >= width || y >= height) {
                 error = "Entrance `" + entranceName + "` must point to a tile inside the room (x: 0–" + std::to_string(width - 1) + ", y: 0–" + std::to_string(height - 1) + ").";
                 return false;
             }

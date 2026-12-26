@@ -28,8 +28,14 @@ Launching the runtime against an empty project folder can create missing standar
 
 ## Room data
 
-Rooms are JSON data files that describe dimensions, tiles, collision metadata, and optional visual layers. The engine supports transitions, named entrances, and room-local content. Use the included room examples to see the schema in context. Room Studio can create and edit room files through a local server.
+Rooms are portable JSON data files in the project's rooms/ directory. The cx-room JSON format is the engine's canonical room representation; a visual editor is not required. Start from an included example and edit the grid or metadata directly. The complete field contract and a minimal working example are in [Room data and authoring](room-data.md).
 
+The runtime supports orthogonal and 2:1 oblique projection, tile textures, per-cell collision overrides, texture scales, transparent overlay layers, and named entrances. The optional assets/collision.json file defines asset-level collision defaults.
+
+The load room command loads a room definition and creates point variables such as {entrance::hall::spawn} from its named entrances. Entering a different room unloads the previous active room definition and removes that room's generated entrance variables. To use one of those named entrances later, load the destination again before evaluating its entrance variable; alternatively, pass explicit tile coordinates with enter room "hall" at (1, 1).
+
+Room files are validated transactionally when loaded or reloaded. The cx-cli --check command validates CX scripts only, not room JSON. Runtime tile edits such as place tile and clear tile change the room in memory and do not rewrite the JSON file.
+ 
 ## Persistent variables
 
 Persistent global variables are stored in project files such as `variables.csv` and a compact cache. Local variables and transient variables have different lifetimes. See [variable-storage recovery](variable-storage-recovery.md) for how CX treats corrupt or interrupted writes.

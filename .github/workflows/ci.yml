@@ -93,14 +93,14 @@ jobs:
       - name: Run CTest
         run: ctest --test-dir build --build-config Release --output-on-failure
 
-      - name: Check quickstart scripts (Windows)
+      - name: Check all example scripts (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
-        run: ./build/Release/cx-cli.exe --check examples/quickstart
+        run: python tools/check_examples.py --cli ./build/Release/cx-cli.exe --examples examples
 
-      - name: Check quickstart scripts (Linux and macOS)
+      - name: Check all example scripts (Linux and macOS)
         if: runner.os != 'Windows'
-        run: ./build/cx-cli --check examples/quickstart
+        run: python tools/check_examples.py --cli ./build/cx-cli --examples examples
 
       - name: Graphical startup smoke test (Windows)
         if: runner.os == 'Windows'
@@ -144,12 +144,36 @@ jobs:
         run: >-
           python tools/package_runtime.py
           --stage stage
-          --project examples/quickstart
+          --project examples/first_game
           --build-dir build
           --source-root .
           --target ${{ matrix.target }}
           --version "$CX_VERSION"
           --output-dir dist
+
+      - name: Smoke extracted Number Hunt runtime package (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $archive = Get-ChildItem -Path dist -Filter '*.zip' -File | Select-Object -First 1
+          if ($null -eq $archive) { throw 'Runtime ZIP archive was not produced.' }
+          python tools/smoke_runtime_package.py --archive "$($archive.FullName)" --target ${{ matrix.target }} --seconds 4
+
+      - name: Smoke extracted Number Hunt runtime package (Linux)
+        if: runner.os == 'Linux'
+        env:
+          LIBGL_ALWAYS_SOFTWARE: "1"
+        run: |
+          ARCHIVE="$(find dist -maxdepth 1 -type f -name '*.tar.gz' -print -quit)"
+          test -n "$ARCHIVE"
+          xvfb-run -a python tools/smoke_runtime_package.py --archive "$ARCHIVE" --target ${{ matrix.target }} --seconds 4
+
+      - name: Check extracted Number Hunt runtime package (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          ARCHIVE="$(find dist -maxdepth 1 -type f -name '*.zip' -print -quit)"
+          test -n "$ARCHIVE"
+          python tools/smoke_runtime_package.py --archive "$ARCHIVE" --target ${{ matrix.target }} --skip-graphical
 
       - name: Upload native runtime artifact
         uses: actions/upload-artifact@v4

@@ -86,6 +86,86 @@ on press key "SPACE":
     std::filesystem::remove_all(root);
 }
 
+
+void testKeyPressAndReleaseEdgesAreSeparate() {
+    const auto root = std::filesystem::temp_directory_path() / "cx-engine-test-key-release-events";
+    std::filesystem::remove_all(root);
+    std::filesystem::create_directories(root / "scripts");
+    {
+        std::ofstream file(root / "scripts" / "main.cx");
+        file << R"CX(
+set {press_count} to 0
+set {release_count} to 0
+on press key "SPACE":
+    add 1 to {press_count}
+on release key "SPACE":
+    add 1 to {release_count}
+)CX";
+    }
+
+    cx::Runtime runtime(root);
+    expect(runtime.loadScripts(), "key press/release event project should load");
+    runtime.setKeyDown("SPACE", true);
+    expect(runtime.keyDown("SPACE"), "held-key state should be set independently from press events");
+    runtime.pressKey("SPACE");
+    expect(runtime.getGlobal("press_count").numberOr() == 1.0,
+           "a key-down edge should fire the matching press handler once");
+    expect(runtime.getGlobal("release_count").numberOr() == 0.0,
+           "a key-down edge must not fire a release handler");
+
+    runtime.setKeyDown("SPACE", false);
+    runtime.releaseKey("SPACE");
+    expect(!runtime.keyDown("SPACE"), "the host should clear held state when the key is released");
+    expect(runtime.getGlobal("release_count").numberOr() == 1.0,
+           "a key-up edge should fire the matching release handler once");
+    expect(runtime.getGlobal("press_count").numberOr() == 1.0,
+           "a key-up edge must not fire a press handler");
+
+    runtime.executeConsole("/release SPACE");
+    expect(runtime.getGlobal("release_count").numberOr() == 2.0,
+           "the developer console should be able to simulate a key-release event");
+    runtime.setKeyDown("SPACE", true);
+    runtime.clearHeldKeys();
+    expect(!runtime.keyDown("SPACE"), "losing window focus should clear held keys");
+    expect(runtime.getGlobal("release_count").numberOr() == 2.0,
+           "clearing held keys after focus loss must not invent a key-release event");
+    std::filesystem::remove_all(root);
+}
+
+void testSendAndBroadcastShareTheDeveloperLogSink() {
+    const auto root = std::filesystem::temp_directory_path() / "cx-engine-test-send-broadcast-alias";
+    std::filesystem::remove_all(root);
+    std::filesystem::create_directories(root / "scripts");
+    {
+        std::ofstream file(root / "scripts" / "main.cx");
+        file << R"CX(
+on load:
+    broadcast "same output"
+    send "same output"
+)CX";
+    }
+
+    cx::Runtime runtime(root);
+    expect(runtime.loadScripts(), "send/broadcast alias fixture should load");
+    expect(runtime.program().handlers.size() == 1, "one load handler should be parsed");
+    if (runtime.program().handlers.size() == 1) {
+        const auto& body = runtime.program().handlers.front().body;
+        expect(body.size() == 2, "the handler should retain both output statements");
+        if (body.size() == 2) {
+            expect(body[0].type == cx::StatementType::Broadcast &&
+                   body[1].type == cx::StatementType::Broadcast,
+                   "send and broadcast should normalize to the same statement type");
+            expect(body[0].expression == body[1].expression,
+                   "send and broadcast should evaluate the same message expression");
+        }
+    }
+    const auto matchingLogs = std::count(runtime.logs().begin(), runtime.logs().end(), "same output");
+    expect(matchingLogs == 2,
+           "send and broadcast should append the same message to the developer log sink");
+    expect(!runtime.hasErrors(), "valid send/broadcast aliases should not produce runtime diagnostics");
+    std::filesystem::remove_all(root);
+}
+
 void testSyntaxSuggestions() {
     cx::ScriptParser parser;
     const auto program = parser.parseText("on pres key \"SPACE\":\n    broadcast \"hello\"\n", "<memory>");
@@ -97,9 +177,9 @@ void testSyntaxSuggestions() {
     expect(malformed.diagnostics.front().suggestion.find("set {score} to 10") != std::string::npos,
            "set syntax error should show the correct command shape");
 
-    const auto badComparison = parser.parseText("on load:\n    if {score} greater than 10:\n        broadcast \"oops\"\n", "<memory>");
-    expect(cx::hasErrors(badComparison.diagnostics), "a comparison missing `is` should be rejected");
-    expect(badComparison.diagnostics.front().column == 12, "comparison caret should point at `greater`, not the start of the condition");
+    const auto naturalComparison = parser.parseText("on load:\n    if {score} greater than 10:\n        broadcast \"natural\"\n    if {score} is greater than 10:\n        broadcast \"explicit\"\n", "<memory>");
+    expect(!cx::hasErrors(naturalComparison.diagnostics),
+           "Skript-style greater-than conditions should accept both concise and explicit English forms");
 
     const auto leakedLocal = parser.parseText("set {score} to {_temporary}\n", "<memory>");
     expect(cx::hasErrors(leakedLocal.diagnostics), "an event-local read at top level should be rejected");
@@ -640,7 +720,7 @@ void testRuntimeDoesNotImmediatelyOverwriteMalformedCsv() {
     }
     {
         std::ofstream script(root / "scripts" / "main.cx");
-        script << "on load:\n    broadcast \\\"loaded\\\"\n";
+        script << "on load:\n    broadcast \"loaded\"\n";
     }
 
     cx::Runtime runtime(root);
@@ -1059,8 +1139,15 @@ void testWaveGenerationAndNoise() {
         script << R"CX(
 on load:
     create wave "chime" duration 0.05 sample_rate 8000
-    add sine wave to "chime" frequency 440 amplitude 0.5 phase 0
-    add sine wave to "chime" frequency 880 amplitude 0.2 phase 0.4
+    set {_base_frequency} to 440
+    set {_layer_amplitude} to 0.5
+    set {_layer_phase} to 0.4
+    set {_noise_seed} to 20
+    add sine wave to "chime" frequency {_base_frequency} amplitude {_layer_amplitude} phase {_layer_phase}
+    add square wave to "chime" frequency {_base_frequency} / 2 amplitude 0.08
+    add triangle wave to "chime" frequency 330 amplitude 0.08
+    add saw wave to "chime" frequency 220 amplitude 0.08
+    add noise wave to "chime" amplitude 0.04 seed {_noise_seed} + 1
     set wave "chime" envelope attack 0.002 decay 0.01 sustain 0.7 release 0.01
     normalize wave "chime"
     save wave "chime" to "assets/audio/chime.wav"
@@ -1076,8 +1163,15 @@ on load:
     const auto* wave = runtime.audio().find("chime");
     expect(wave != nullptr, "script should create a reusable named generated wave");
     expect(wave->samples.size() == 400U, "generated samples should match duration times sample rate");
+    expect(wave->layers.size() == 5, "all supported waveform-layer kinds should be stored in the recipe");
+    expect(std::abs(wave->layers[0].frequency - 440.0) < 0.0001 &&
+           std::abs(wave->layers[0].amplitude - 0.5) < 0.0001 &&
+           std::abs(wave->layers[0].phaseRadians - 0.4) < 0.0001,
+           "frequency, amplitude and phase expressions should evaluate using event-local variables");
+    expect(wave->layers[4].seed == 21U,
+           "noise seed expressions should evaluate to an unsigned whole-number seed");
     expect(std::any_of(wave->samples.begin(), wave->samples.end(), [](float v) { return std::abs(v) > 0.01F; }),
-           "stacked sine layers should generate audible nonzero samples");
+           "stacked sine, square, triangle, saw and noise layers should generate nonzero samples");
     expect(std::filesystem::exists(root / "assets/audio/chime.wav"), "script should export its sound to a standard WAV file");
     expect(std::filesystem::exists(root / "assets/audio/chime.svg"), "script should export a waveform visualization SVG");
     const auto queued = runtime.audio().takePlayRequests();
@@ -1087,6 +1181,13 @@ on load:
     expect(noise >= -1.0 && noise <= 1.0, "noise2d should return normalized noise");
     expect(runtime.getGlobal("terrain_noise").numberOr(2.0) >= -1.0 && runtime.getGlobal("terrain_noise").numberOr(2.0) <= 1.0,
            "fbm2d should return normalized fractal noise");
+
+    const std::size_t layerCount = wave->layers.size();
+    runtime.executeInline("add sine wave to \"chime\" frequency 0 amplitude 0.5");
+    expect(runtime.hasErrors(), "a zero oscillator frequency should be rejected");
+    expect(wave->layers.size() == layerCount,
+           "an invalid waveform layer must not mutate the existing wave recipe");
+    runtime.clearDiagnostics();
     std::filesystem::remove_all(root);
 }
 
@@ -1249,6 +1350,200 @@ on load:
     std::filesystem::remove_all(root);
 }
 
+
+
+void testFirstGameNumberHuntRoundLifecycle() {
+    const auto root = std::filesystem::temp_directory_path() / "cx-engine-test-first-game-number-hunt";
+    std::filesystem::remove_all(root);
+    std::filesystem::create_directories(root / "scripts");
+    {
+        std::ofstream script(root / "scripts" / "main.cx");
+        script << R"CX(
+set {score} to 0
+set {attempts} to 0
+set {secret} to a random integer between 1 and 5
+set {round_won} to false
+set {status_message} to "Pick a number from 1 to 5."
+
+canvas "NumberHunt":
+    create panel "game_panel" at (20, 20) size (480, 270) color (12, 20, 32, 230)
+    create text "Number Hunt" at (40, 35) font size 28
+    create text "Score: {score}   Attempts: {attempts}" at (40, 78) font size 18
+    create text "{status_message}" at (40, 110) font size 18
+    create button "guess_1" at (40, 155) size (65, 50) label "1"
+    create button "guess_2" at (125, 155) size (65, 50) label "2"
+    create button "guess_3" at (210, 155) size (65, 50) label "3"
+    create button "guess_4" at (295, 155) size (65, 50) label "4"
+    create button "guess_5" at (380, 155) size (65, 50) label "5"
+    create button "new_round" at (40, 220) size (405, 44) label "New Round"
+
+on load:
+    open canvas "NumberHunt"
+
+on click button "guess_1":
+    if {round_won} is false:
+        set {guess} to 1
+        add 1 to {attempts}
+        if {guess} is equal to {secret}:
+            add 1 to {score}
+            set {round_won} to true
+            set {status_message} to "Correct! You found the secret number."
+        else:
+            if {guess} greater than {secret}:
+                set {status_message} to "Too high. Try a smaller number."
+            else:
+                set {status_message} to "Too low. Try a larger number."
+
+on click button "guess_2":
+    if {round_won} is false:
+        set {guess} to 2
+        add 1 to {attempts}
+        if {guess} is equal to {secret}:
+            add 1 to {score}
+            set {round_won} to true
+            set {status_message} to "Correct! You found the secret number."
+        else:
+            if {guess} greater than {secret}:
+                set {status_message} to "Too high. Try a smaller number."
+            else:
+                set {status_message} to "Too low. Try a larger number."
+
+on click button "guess_3":
+    if {round_won} is false:
+        set {guess} to 3
+        add 1 to {attempts}
+        if {guess} is equal to {secret}:
+            add 1 to {score}
+            set {round_won} to true
+            set {status_message} to "Correct! You found the secret number."
+        else:
+            if {guess} greater than {secret}:
+                set {status_message} to "Too high. Try a smaller number."
+            else:
+                set {status_message} to "Too low. Try a larger number."
+
+on click button "guess_4":
+    if {round_won} is false:
+        set {guess} to 4
+        add 1 to {attempts}
+        if {guess} is equal to {secret}:
+            add 1 to {score}
+            set {round_won} to true
+            set {status_message} to "Correct! You found the secret number."
+        else:
+            if {guess} greater than {secret}:
+                set {status_message} to "Too high. Try a smaller number."
+            else:
+                set {status_message} to "Too low. Try a larger number."
+
+on click button "guess_5":
+    if {round_won} is false:
+        set {guess} to 5
+        add 1 to {attempts}
+        if {guess} is equal to {secret}:
+            add 1 to {score}
+            set {round_won} to true
+            set {status_message} to "Correct! You found the secret number."
+        else:
+            if {guess} greater than {secret}:
+                set {status_message} to "Too high. Try a smaller number."
+            else:
+                set {status_message} to "Too low. Try a larger number."
+
+on click button "new_round":
+    set {secret} to a random integer between 1 and 5
+    set {attempts} to 0
+    set {round_won} to false
+    set {status_message} to "A new number has been picked."
+)CX";
+    }
+
+    cx::Runtime runtime(root);
+    expect(runtime.loadScripts(), "Number Hunt tutorial project should load");
+    const int secret = static_cast<int>(runtime.getGlobal("secret").numberOr(0.0));
+    expect(secret >= 1 && secret <= 5, "the game should choose a secret number in the displayed range");
+    expect(runtime.getGlobal("score").numberOr(-1.0) == 0.0,
+           "a new project should begin with a zero score");
+    expect(runtime.getGlobal("attempts").numberOr(-1.0) == 0.0,
+           "a new round should begin with zero attempts");
+
+    const int wrongGuess = secret == 1 ? 2 : 1;
+    runtime.clickButton("guess_" + std::to_string(wrongGuess));
+    expect(runtime.getGlobal("attempts").numberOr(-1.0) == 1.0,
+           "a wrong guess should increment the attempt counter");
+    expect(runtime.getGlobal("status_message").toString() ==
+               (wrongGuess > secret ? "Too high. Try a smaller number." : "Too low. Try a larger number."),
+           "a wrong guess should give the correct directional hint");
+
+    runtime.clickButton("guess_" + std::to_string(secret));
+    expect(runtime.getGlobal("score").numberOr(-1.0) == 1.0,
+           "a correct guess should award exactly one point");
+    expect(runtime.getGlobal("attempts").numberOr(-1.0) == 2.0,
+           "the winning guess should count as an attempt");
+    expect(runtime.getGlobal("round_won").truthy(),
+           "a correct guess should mark the round as complete");
+    expect(runtime.getGlobal("status_message").toString() ==
+               "Correct! You found the secret number.",
+           "the HUD status should explain that the round was won");
+
+    const int postWinGuess = secret == 5 ? 4 : secret + 1;
+    runtime.clickButton("guess_" + std::to_string(postWinGuess));
+    expect(runtime.getGlobal("attempts").numberOr(-1.0) == 2.0,
+           "guess buttons should be ignored after the round has been won");
+    expect(runtime.getGlobal("score").numberOr(-1.0) == 1.0,
+           "clicks after a win must not award extra points");
+
+    runtime.clickButton("new_round");
+    const int nextSecret = static_cast<int>(runtime.getGlobal("secret").numberOr(0.0));
+    expect(nextSecret >= 1 && nextSecret <= 5, "a new round should choose another in-range secret value");
+    expect(runtime.getGlobal("attempts").numberOr(-1.0) == 0.0,
+           "starting a new round should reset only the attempt counter");
+    expect(runtime.getGlobal("round_won").truthy() == false,
+           "starting a new round should clear the completed-round state");
+    expect(runtime.getGlobal("score").numberOr(-1.0) == 1.0,
+           "starting a new round should preserve the player's score");
+    expect(!runtime.hasErrors(), "a complete Number Hunt round should not produce runtime diagnostics");
+    std::filesystem::remove_all(root);
+}
+
+void testCanvasTextInterpolatesLiveGlobalValues() {
+    const auto root = std::filesystem::temp_directory_path() / "cx-engine-test-live-canvas-text";
+    std::filesystem::remove_all(root);
+    std::filesystem::create_directories(root / "scripts");
+    {
+        std::ofstream script(root / "scripts" / "main.cx");
+        script << R"CX(
+set {score} to 0
+canvas "HUD":
+    create text "Score: {score}" at (20, 20) font size 24
+on load:
+    open canvas "HUD"
+on press key "SPACE":
+    add 1 to {score}
+)CX";
+    }
+
+    cx::Runtime runtime(root);
+    expect(runtime.loadScripts(), "live canvas-text fixture should load");
+    expect(runtime.program().canvases.size() == 1 &&
+           runtime.program().canvases.front().elements.size() == 1,
+           "the HUD should contain one text element");
+    if (runtime.program().canvases.size() == 1 &&
+        runtime.program().canvases.front().elements.size() == 1) {
+        const std::string& templateText = runtime.program().canvases.front().elements.front().text;
+        expect(runtime.formatDisplayText(templateText) == "Score: 0",
+               "canvas interpolation should show the initial global value");
+        runtime.pressKey("SPACE");
+        expect(runtime.formatDisplayText(templateText) == "Score: 1",
+               "canvas interpolation should reflect an event-driven variable update without rebuilding the canvas");
+        runtime.executeInline("set {score} to 25");
+        expect(runtime.formatDisplayText(templateText) == "Score: 25",
+               "canvas interpolation should read the latest value after an inline state change");
+    }
+    expect(!runtime.hasErrors(), "live canvas interpolation should not produce runtime diagnostics");
+    std::filesystem::remove_all(root);
+}
+
 void testResponsiveCanvasGridAndRelativeLayout() {
     const auto parsed = cx::ScriptParser{}.parseText(R"CX(
 canvas "HUD":
@@ -1381,14 +1676,21 @@ on load:
     create entity "boss" with texture {$boss}
     set entity "boss" size to (16, 16)
     set entity "boss" position to (64, 32)
+    create entity "walker" with texture {$player}
+    set entity "walker" size to (16, 16)
+    set entity "walker" position to (120, 128)
+    set {movement_speed} to 80
     set entity "boss" max_health to 2
     set entity "boss" health to 2
     create path "patrol" through tiles (3, 3), (4, 3), (4, 4)
-    set path of "boss" to path "patrol" with speed "0.5"
+    set {_path_speed} to 1
+    set path of "boss" to path "patrol" with speed ({_path_speed} / 2)
     place tile {$stone} at (0, 0)
     if {^started} is not true:
         set {^started} to true
         fire projectile from "player" toward "boss" with texture {$orb} speed 5 damage 1
+on tick:
+    move entity "walker" using WASD at speed {movement_speed} * 2
 on projectile hit entity "boss":
     set {hit_received} to true
 )CX";
@@ -1398,16 +1700,38 @@ on projectile hit entity "boss":
     expect(runtime.settings().worldViewHeightTiles == 18.0F && runtime.settings().cameraFollow == "player",
            "world view height and camera target should be configurable by script");
     expect(runtime.paths().contains("patrol"), "named tile routes should be registered");
-    expect(runtime.sprites().contains("player") && runtime.sprites().contains("boss"),
-           "entity creation should register both actors");
+    expect(std::abs(runtime.sprites().at("boss").pathSpeedTilesPerSecond - 0.5F) < 0.0001F,
+           "path speed should evaluate a local-variable arithmetic expression at command time");
+    expect(runtime.sprites().contains("player") && runtime.sprites().contains("boss") &&
+           runtime.sprites().contains("walker"),
+           "entity creation should register all actors");
     expect(runtime.sprites().at("player").hitboxWidth == 10.0F && runtime.sprites().at("player").hitboxOffsetY == 3.0F,
            "entity collision boxes should preserve configured dimensions and offsets");
     expect(runtime.rooms().activeRoom() && runtime.rooms().activeRoom()->tileAt(0, 0) == "stone",
            "script-driven tile placement should update the active room");
+    const float walkerStartX = runtime.sprites().at("walker").x;
+    // Key-edge events and the held-key snapshot are intentionally separate APIs.
+    // The graphical host updates both from the same native key event.
+    runtime.setKeyDown("D", true);
+    runtime.pressKey("D");
+    runtime.tick();
+    runtime.releaseKey("D");
+    runtime.setKeyDown("D", false);
+    expect(runtime.sprites().at("walker").x > walkerStartX,
+           "input movement should evaluate a variable-based arithmetic speed expression at runtime");
     for (int i = 0; i < 40; ++i) runtime.tick();
     expect(runtime.getGlobal("hit_received").truthy(), "projectile collision should dispatch the matching hit event");
     expect(runtime.sprites().at("boss").health == 1, "projectiles should apply damage to the target entity");
     expect(!runtime.hasErrors(), "entity, path, tile, and projectile workflows should not emit runtime errors");
+
+    // Invalid expression results must be rejected before replacing the entity's
+    // currently active route or speed.
+    const float acceptedPathSpeed = runtime.sprites().at("boss").pathSpeedTilesPerSecond;
+    runtime.executeInline("set path of \"boss\" to path \"patrol\" with speed 0");
+    expect(runtime.hasErrors(), "zero path speed should be rejected at runtime");
+    expect(std::abs(runtime.sprites().at("boss").pathSpeedTilesPerSecond - acceptedPathSpeed) < 0.0001F,
+           "a rejected path speed must not mutate the existing route speed");
+    runtime.clearDiagnostics();
     std::filesystem::remove_all(root);
 }
 
@@ -1952,7 +2276,7 @@ void testDiagnosticHistoryIsBoundedForParserAndRuntime() {
     {
         std::ofstream script(root / "scripts" / "main.cx");
         script << "on tick:\n"
-                  "    set engine::definitely_not_a_setting to true\n";
+                  "    set engine::ambient_light to true\n";
     }
     cx::Runtime runtime(root);
     expect(runtime.loadScripts(), "runtime diagnostic test script should load before its tick handler runs");
@@ -1974,6 +2298,8 @@ int main() {
     try {
         testValueConversions();
         testParserAndLocalVariables();
+        testKeyPressAndReleaseEdgesAreSeparate();
+        testSendAndBroadcastShareTheDeveloperLogSink();
         testSyntaxSuggestions();
         testFriendlyTerminalDiagnostics();
         testConfigAndScriptOverride();
@@ -2002,6 +2328,8 @@ int main() {
         testLoopsWaitAndFlexibleIndentation();
         testPeriodicEvents();
         testListsFunctionsAndMathExpressions();
+        testFirstGameNumberHuntRoundLifecycle();
+        testCanvasTextInterpolatesLiveGlobalValues();
         testResponsiveCanvasGridAndRelativeLayout();
         testSpriteObjectsAndHeldKeyInput();
         testEntityPathsProjectilesAndTilePlacement();

@@ -1,6 +1,6 @@
-# CX Engine world/entity reference (reviewed against v0.10.14)
+# CX Engine world/entity reference (v0.11.0 development branch)
 
-> Feature headings retain their original introduction versions. This guide also includes later additions; use the linked feature notes for current lifecycle rules and limitations.
+> This living guide tracks the unreleased Skript-first language branch. Feature headings retain their original introduction versions. The tagged v0.10.14 release reference remains frozen; use the linked feature notes for current lifecycle rules and limitations.
 
 This document describes the working first implementation and the planned evolution. It deliberately separates the API that exists now from features that still need engineering.
 
@@ -27,13 +27,15 @@ on load:
     set entity "guard" animation sheet to (32, 32) columns 4 rows 8
     set entity "guard" hitbox to (18, 12) offset (7, 16)
     set entity "guard" avoids solid tiles to true
-    set entity "guard" health to 8
-    set entity "guard" max_health to 8
+    set max health of entity "guard" to 8
+    set health of entity "guard" to 8
+    set kind of entity "guard" to "elite"
+    set team of entity "guard" to "hostile"
 ```
 
 `create entity` uses the existing texture registry, so `assets/textures/guard_8way.png` becomes `{$guard_8way}`. The object remains lightweight: no 3D transform, rigid-body solver, or heavyweight component graph is allocated.
 
-Hitbox syntax is `(width, height) offset (x, y)`. The offset is relative to the sprite's top-left. The hitbox is an axis-aligned rectangle (AABB). If no explicit hitbox is provided, the sprite rectangle is used for overlap checks. Entity health is reflected in `{entity::guard::health}` and `{entity::guard::max_health}`. Visibility only affects drawing. A hidden entity remains collidable and can still receive projectile damage; use collision enablement as the collision policy rather than hiding a sprite.
+Hitbox syntax is `(width, height) offset (x, y)`. The offset is relative to the sprite's top-left. The hitbox is an axis-aligned rectangle (AABB). If no explicit hitbox is provided, the sprite rectangle is used for overlap checks. Health can be read with `health of entity "guard"` and `max health of entity "guard"`; writes keep `{entity::guard::health}` and `{entity::guard::max_health}` synchronized. Kind and team can be read with `kind of entity "guard"` and `team of entity "guard"`. The legacy `set entity "guard" health/max_health to ...` commands remain accepted. Visibility only affects drawing. A hidden entity remains collidable and can still receive projectile damage; use collision enablement as the collision policy rather than hiding a sprite.
 
 ### Named animation clips
 
@@ -60,15 +62,35 @@ on tick:
 
 Speed is world pixels per second. Diagonal movement is normalized. When `avoids solid tiles` is enabled, movement checks the configured hitbox against room cells registered as solid.
 
+### Optional physics bodies
+
+Physics is opt-in, so existing entities keep their current direct movement, path and tween behavior until enabled. A physics body owns its world-pixel position and advances on the fixed simulation tick.
+
+Example commands:
+
+- `set engine::gravity to 980`
+- `set entity "player" physics to true`
+- `set entity "player" velocity to (0, 0)`
+- `set entity "player" gravity scale to 1`
+- `set entity "player" vertical velocity to -420`
+
+Gravity and velocity use world pixels (and seconds): gravity is pixels per second squared, velocity is pixels per second, and positive vertical values point down. Gravity scale is finite from 0 to 10; zero is useful for top-down movement. For a gravity-affected body, the existing held-key movement command steers horizontally and leaves vertical velocity available for gravity/jumping. With gravity scale zero, it steers both axes.
+
+After each physics update, the runtime publishes `entity::player::velocity_x`, `entity::player::velocity_y`, and `entity::player::grounded` for script conditions and UI.
+
+The first solver resolves swept AABB movement against solid room cells, the active room boundary, and explicitly marked non-physics entities with `blocks movement true`. It does not yet resolve collisions between two moving physics bodies, or provide friction/drag, one-way platforms, slopes, polygon colliders, or joints. Physics-enabled entities cannot simultaneously own a scripted tile path or position tween; enabling physics cancels those movement owners.
+
 ### Scripted NPC path
 
 ```skript
-create path "patrol" through tiles (10, 8), (16, 8), (16, 13), (10, 13)
-set path of "guard" to path "patrol" with speed "1.25"
-set entity "guard" avoids solid tiles to true
+on load:
+    create path "patrol" through tiles (10, 8), (16, 8), (16, 13), (10, 13)
+    set {_patrol_speed} to 1.25
+    set path of "guard" to path "patrol" with speed {_patrol_speed}
+    set entity "guard" avoids solid tiles to true
 ```
 
-The speed is tiles per second. When obstacle avoidance is enabled, the runtime uses four-neighbor breadth-first search through static non-solid cells to route each waypoint segment. This is useful for small rooms and simple patrols. It is not yet A*, a navmesh, or a dynamic steering system. Moving entities are not considered as obstacles, paths are not automatically recalculated for every world mutation, and waypoints currently live in `.cx` scripts rather than being painted in Room Studio.
+The speed is tiles per second. When obstacle avoidance is enabled, the runtime uses four-neighbor breadth-first search through static non-solid cells to route each waypoint segment. This is useful for small rooms and simple patrols. It is not yet A*, a navmesh, or a dynamic steering system. Moving entities are not considered as obstacles, paths are not automatically recalculated for every world mutation, and waypoints currently live in `.cx` scripts; the native room format does not contain path waypoint authoring.
 
 ### Deterministic scripted movement
 
@@ -120,7 +142,7 @@ place tile {$cover_stone} at (12, 10)
 clear tile at (12, 10)
 ```
 
-These commands modify the active room in memory. They do not currently rewrite the room JSON on disk; save/load editing remains an editor workflow. Static solidity is resolved from optional `assets/collision.json` defaults plus per-cell `tileCollision` overrides. When the manifest is absent or invalid, legacy texture-name defaults (`stone`, `wall`, `trunk`, `crate`) are retained for compatibility. See `features/room-collision-metadata.md` for the full resolution contract and Room Studio workflow.
+These commands modify the active room in memory. They do not rewrite room JSON on disk. To persist changes, edit the canonical cx-room JSON file or use a separate authoring/conversion tool. Static solidity is resolved from optional `assets/collision.json` defaults plus per-cell `tileCollision` overrides. When the manifest is absent or invalid, legacy texture-name defaults (`stone`, `wall`, `trunk`, `crate`) are retained for compatibility. See [Room data and authoring](room-data.md) and `features/room-collision-metadata.md` for the data format and collision rules.
 
 ## Camera and display scaling
 
@@ -133,12 +155,17 @@ set engine::camera_follow to "player"
 
 ## Entity classification and collision filtering (v0.10.2)
 
-Entities now carry independent `kind`, `team`, `tags`, collision `layer`, and collision `mask` metadata. Use these to describe a boss, player, pickup or hazard without relying on texture filenames or hardcoded name conventions. The built-in channels are `actors`, `projectiles`, `props`, `triggers`, `effects`, `pickups`, `hazards`, and `sensors`.
+Entities now carry independent `kind`, `team`, `tags`, collision `layer`, and collision `mask` metadata. Kind and team use the shared object-property getter/setter form and only apply to entities; the older named setter forms remain accepted. Tags remain collection operations: replace the complete set, add or remove one tag, or clear all tags. Collision channels retain their specialized commands. Use these properties to describe a boss, player, pickup or hazard without relying on texture filenames or hardcoded name conventions. The built-in channels are `actors`, `projectiles`, `props`, `triggers`, `effects`, `pickups`, `hazards`, and `sensors`.
 
 ```cx
-set entity "warden" kind to "boss"
-set entity "warden" team to "hostile"
+set kind of entity "warden" to "boss"
+set team of entity "warden" to "hostile"
 set entity "warden" tags to "boss, armored, phase_two"
+add tag "elite" to entity "warden"
+remove tag "temporary" from entity "warden"
+clear tags of entity "warden"
+set {warden_kind} to kind of entity "warden"
+set {warden_team} to team of entity "warden"
 set entity "warden" collision layer to "actors, hazards"
 set entity "warden" collision mask to "actors, projectiles, props"
 set entity "warden" collision projectile mask to "actors, props"
@@ -170,7 +197,7 @@ Contacts are tracked by runtime instance identity, so deletion/recreation under 
 
 ## Current limitations (do not assume these exist)
 
-- No rigid-body physics, gravity, acceleration, impulses, knockback or continuous collision detection.
+- No general-purpose rigid-body engine or continuous dynamic collision solver. The optional first-slice body implementation provides fixed-tick gravity, velocity, jump velocity, grounded state and swept AABB collision against static room geometry/blockers. Dynamic body-vs-body response, acceleration-based control, friction/drag, impulses/knockback, slopes, one-way platforms and joints remain missing.
 - Named actor/trigger enter/exit events are implemented, but there is no general collision response, projectile-trigger dispatch, radius/region query, or tag/team-based projectile acquisition. Current shape tests are AABB queries; projectile launch still binds to one named target instance.
 - No moving-obstacle or entity-avoidance navigation; paths are tile waypoint lists with simple BFS around static solid cells.
 - Named animation clips with fixed-tick timing and one-shot completion callbacks are implemented in v0.10.7. Blending, animation graphs, importer metadata, per-frame events/hitboxes, and an animation editor remain future work. When no custom clip is selected, the original eight-direction movement sheet cycle remains the fallback.
@@ -183,7 +210,7 @@ Contacts are tracked by runtime instance identity, so deletion/recreation under 
 1. Define a reusable interaction-focus policy for multiple in-range objects and script-visible focus changes.
 2. Add a seeded random-choice API for reproducible scene staging.
 3. Define collision behavior for tweens and moving props before adding physics response.
-4. Extend Room Studio with waypoint/path and trigger authoring; collision painting is now available, but the broader editor still needs parity and round-trip tests.
+4. Define a standard room-authoring pipeline. Keep cx-room JSON as the runtime format and investigate a Tiled JSON converter before investing in another bespoke editor.
 
 5. Extend the sampled projectile contract to fast entity movement only after designing and testing a continuous or analytical collision alternative.
 6. Separate simulation updates from render state, profile before choosing spatial data structures, and benchmark on the target device.

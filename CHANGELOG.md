@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased — v0.11.0 development branch
+
+These changes are being integrated on `v0.11.0-language-overhaul`. They are not part of the published v0.10.14 release; the integration pull request remains in draft pending syntax, documentation, package, cross-platform and maintainer acceptance.
+
+- Reworked common CX Script forms toward a more natural, English-first Skript style, including random values, collection operations, scalar math, comparisons, conditional chains, typed functions and typed sprite/entity references.
+- Added consistent key and mouse input events, held-button/key conditions, normalized mouse-button aliases, and event-context payloads with focus-loss cleanup.
+- Made named-path and held-key movement speeds accept validated numeric expressions, including variables and arithmetic, while retaining older quoted numeric path-speed literals.
+- Added `log` as the canonical developer-output effect while preserving `broadcast` and `send` as compatibility aliases.
+- Hardened file-drop path validation. The event remains path-only; it does not read file contents, validate file formats, or import files into project assets.
+- Added the asset-free Number Hunt starter game, expanded runtime/parser regression coverage, and CI parsing of fenced CX/Skript examples in public Markdown documentation.
+
+The searchable release reference and published runtime remain on v0.10.14 until v0.11.0 is accepted and released.
+
 ## 2026-11-09 — release packaging repair and documentation refresh
 
 - Corrected the Windows ARM64 runtime dependency-install failure with name-specific exclusions for five operating-system components; added Windows runtime archive regression fixtures for the same exclusions.
@@ -396,10 +409,3 @@ The dependency-free core/CLI compiles and all core runtime tests pass. The demo 
 The dependency-free core and CLI were clean-built in Release mode. The runtime test suite passes, the root project scripts and every `.cx` example pass syntax checks, the list/function example executes with the expected output, the room-editor Python source passes bytecode compilation, and the searchable offline docs' embedded JavaScript passes `node --check`.
 
 The optional SFML graphical target was not compiled or visually exercised in this environment because SFML 3 is not installed. Consequently, the graphical terminal shortcut and resizable-window behavior still require local build/runtime validation. Full entity/physics/world simulation, mixer routing/automation, native module loading, and VST hosting remain future work.
-## v0.10.11 maintenance — clean-extraction lifecycle audit closeout (2026-11-07)
-
-- Rebuilt the exact refreshed source ZIP from a clean extraction and passed all 16 CTest targets, including the new room-lifecycle regression.
-- Checked all 16 bundled example scripts together (43 event handlers, 2 canvases), plus the separate Cave-to-Arena sample (8/8 structural tests and CLI validation).
-- Reconfirmed the optional SFML 3.1.0 Graphics/Window/System target builds from the local minimal development package with Audio disabled, resolves linked SFML libraries, and starts under Xvfb.
-- No production runtime source or quick executable changed. GitHub remained read-only in Development 02; the local audit/test contribution is disclosed in `docs/CHATGPT_CONTRIBUTIONS.md`.
-- The next numbered session is dedicated to a substantial Cave-to-Ancient-Arena prototype-game quality pass, based on the user's feedback that the current screenshots are not satisfactory.

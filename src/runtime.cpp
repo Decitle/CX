@@ -18,6 +18,7 @@
 #include <sstream>
 #include <utility>
 #include <queue>
+#include <random>
 #include <tuple>
 
 namespace cx {
@@ -66,6 +67,12 @@ std::chrono::duration<double> periodicDuration(const EventHandler& handler, unsi
     else if (unit == "h" || unit.starts_with("hour") || unit.starts_with("hr")) seconds *= 3600.0;
     else if (unit == "t" || unit.starts_with("tick")) seconds *= 1.0 / static_cast<double>(std::max(1U, tickRate));
     return std::chrono::duration<double>(seconds);
+}
+
+bool periodicIntervalWithinLimit(const EventHandler& handler, unsigned int tickRate) {
+    constexpr double maximumSeconds = 604800.0; // Seven days.
+    const double seconds = periodicDuration(handler, tickRate).count();
+    return std::isfinite(seconds) && seconds > 0.0 && seconds <= maximumSeconds;
 }
 
 bool validVariableName(std::string_view name) {
@@ -150,13 +157,29 @@ bool Runtime::loadScripts(bool resetGlobals) {
     if (!staged.hasErrors()) staged.executeBootstrap();
     if (!staged.hasErrors()) staged.fireLoad();
 
-    const auto loadedAt = std::chrono::steady_clock::now();
-    if (staged.periodicNextRun_.size() != staged.program_.handlers.size())
-        staged.periodicNextRun_.assign(staged.program_.handlers.size(), std::chrono::steady_clock::time_point{});
-    for (std::size_t i = 0; i < staged.program_.handlers.size(); ++i) {
-        if (staged.program_.handlers[i].type == EventType::Periodic) {
-            staged.periodicNextRun_[i] = loadedAt + std::chrono::duration_cast<std::chrono::steady_clock::duration>(
-                periodicDuration(staged.program_.handlers[i], staged.settings_.tickRate));
+    // The parser bounds raw tick counts against the largest supported rate.
+    // Now that config, bootstrap, and on-load handlers have run, validate each
+    // interval against the actual effective logic tick rate before scheduling it.
+    if (!staged.hasErrors()) {
+        for (const auto& handler : staged.program_.handlers) {
+            if (handler.type == EventType::Periodic &&
+                !periodicIntervalWithinLimit(handler, staged.settings_.tickRate)) {
+                appendDiagnostic(staged.diagnostics_, {false, handler.file, handler.line,
+                    "This periodic interval exceeds the 7-day maximum at the active engine::tick_rate.",
+                    "Shorten the interval or choose an engine::tick_rate that keeps its converted duration within 7 days."});
+            }
+        }
+    }
+
+    if (!staged.hasErrors()) {
+        const auto loadedAt = std::chrono::steady_clock::now();
+        if (staged.periodicNextRun_.size() != staged.program_.handlers.size())
+            staged.periodicNextRun_.assign(staged.program_.handlers.size(), std::chrono::steady_clock::time_point{});
+        for (std::size_t i = 0; i < staged.program_.handlers.size(); ++i) {
+            if (staged.program_.handlers[i].type == EventType::Periodic) {
+                staged.periodicNextRun_[i] = loadedAt + std::chrono::duration_cast<std::chrono::steady_clock::duration>(
+                    periodicDuration(staged.program_.handlers[i], staged.settings_.tickRate));
+            }
         }
     }
 
@@ -220,6 +243,11 @@ bool Runtime::loadScripts(bool resetGlobals) {
     keysDown_ = std::move(staged.keysDown_);
     lightsRevision_ = staged.lightsRevision_;
     beamsRevision_ = staged.beamsRevision_;
+    screenEffects_ = staged.screenEffects_;
+    screenFadeStartOpacity_ = staged.screenFadeStartOpacity_;
+    screenFadeTargetOpacity_ = staged.screenFadeTargetOpacity_;
+    screenFadeElapsedSeconds_ = staged.screenFadeElapsedSeconds_;
+    screenFadeDurationSeconds_ = staged.screenFadeDurationSeconds_;
     settings_ = std::move(staged.settings_);
     tickCount_ = staged.tickCount_;
     scheduledExecutions_ = std::move(staged.scheduledExecutions_);
@@ -258,6 +286,21 @@ void Runtime::resetRuntimeState(bool resetGlobals) {
     activeInteractionFocus_.clear();
     interactionFocusRoomContextRevision_ = roomContextRevision_;
     randomStreams_.clear();
+    // Ordinary Skript-style random expressions use this runtime-local default
+    // stream. Authors can explicitly seed "default" for reproducible runs, or
+    // use named streams to isolate deterministic systems from one another.
+    std::uint64_t defaultRandomSeed = static_cast<std::uint64_t>(
+        std::chrono::steady_clock::now().time_since_epoch().count());
+    defaultRandomSeed ^= static_cast<std::uint64_t>(reinterpret_cast<std::uintptr_t>(this));
+    try {
+        std::random_device entropy;
+        defaultRandomSeed ^= (static_cast<std::uint64_t>(entropy()) << 32U) ^
+                             static_cast<std::uint64_t>(entropy());
+    } catch (...) {
+        // The clock/address mix is a portable fallback for environments without
+        // a usable operating-system entropy source. Gameplay RNG is not crypto.
+    }
+    randomStreams_.emplace("default", RandomStreamState{defaultRandomSeed});
     entityLabelIds_.clear();
     nextEntityLabelId_ = 1;
     projectileCounter_ = 0;
@@ -266,6 +309,15 @@ void Runtime::resetRuntimeState(bool resetGlobals) {
     projectileLimitDiagnosticIssued_ = false;
     projectileLimitRequiredCapacity_ = 1;
     keysDown_.clear();
+    clearHeldMouseButtons();
+    mouseX_ = 0.0F;
+    mouseY_ = 0.0F;
+    mousePositionInitialized_ = false;
+    screenEffects_ = ScreenEffectsState{};
+    screenFadeStartOpacity_ = 0.0F;
+    screenFadeTargetOpacity_ = 0.0F;
+    screenFadeElapsedSeconds_ = 0.0F;
+    screenFadeDurationSeconds_ = 0.0F;
     audio_.reset();
     std::string audioWarning;
     if (!audio_.discoverAssets(projectRoot_, audioWarning) && !audioWarning.empty()) {
@@ -289,6 +341,7 @@ void Runtime::resetRuntimeState(bool resetGlobals) {
         globals_["engine::vsync"] = settings_.vsync;
         globals_["engine::target_fps"] = static_cast<double>(settings_.targetFps);
         globals_["engine::tick_rate"] = static_cast<double>(settings_.tickRate);
+        globals_["engine::gravity"] = static_cast<double>(settings_.gravity);
         globals_["engine::console_enabled"] = settings_.consoleEnabled;
         globals_["engine::show_debug_overlay"] = settings_.showDebugOverlay;
         globals_["engine::texture_filter"] = settings_.textureFilter;
@@ -361,7 +414,7 @@ void Runtime::loadConfig() {
         std::string error;
         if (!applySetting(name, value, error)) {
             appendDiagnostic(diagnostics_, {false, filePath, lineNumber, error,
-                "Supported options: window_title, window_width, window_height, vsync, target_fps, tick_rate, console_enabled, show_debug_overlay, texture_filter, pixel_perfect, lighting_enabled, screen_flash, ambient_light, lighting_quality, ui_scale, ui_reference_width, ui_reference_height, world_view_height_tiles, camera_follow, resolution_mode, font_path.",
+                "Supported options: window_title, window_width, window_height, vsync, target_fps, tick_rate, gravity, console_enabled, show_debug_overlay, texture_filter, pixel_perfect, lighting_enabled, screen_flash, ambient_light, lighting_quality, ui_scale, ui_reference_width, ui_reference_height, world_view_height_tiles, camera_follow, resolution_mode, font_path.",
                 1, static_cast<int>(key.size()), cleaned});
         }
     }
@@ -416,6 +469,25 @@ void Runtime::tick() {
     resumeScheduledExecutions();
     fire(EventType::Tick);
     const float effectDt = 1.0F / static_cast<float>(std::max(1U, settings_.tickRate));
+    if (screenFadeDurationSeconds_ > 0.0F) {
+        screenFadeElapsedSeconds_ = std::min(screenFadeDurationSeconds_, screenFadeElapsedSeconds_ + effectDt);
+        const float progress = screenFadeElapsedSeconds_ / screenFadeDurationSeconds_;
+        screenEffects_.fadeOpacity = std::clamp(
+            screenFadeStartOpacity_ + (screenFadeTargetOpacity_ - screenFadeStartOpacity_) * progress,
+            0.0F, 1.0F);
+        if (progress >= 1.0F) screenFadeDurationSeconds_ = 0.0F;
+    }
+    if (screenEffects_.shakeRemainingSeconds > 0.0F) {
+        screenEffects_.shakeElapsedSeconds = std::min(
+            screenEffects_.shakeDurationSeconds, screenEffects_.shakeElapsedSeconds + effectDt);
+        screenEffects_.shakeRemainingSeconds = std::max(
+            0.0F, screenEffects_.shakeDurationSeconds - screenEffects_.shakeElapsedSeconds);
+        if (screenEffects_.shakeRemainingSeconds <= 0.0F) {
+            screenEffects_.shakeAmplitudeTiles = 0.0F;
+            screenEffects_.shakeDurationSeconds = 0.0F;
+            screenEffects_.shakeElapsedSeconds = 0.0F;
+        }
+    }
     bool expiredBeam = false;
     for (auto it = beams_.begin(); it != beams_.end();) {
         BeamEffect& beam = it->second;
@@ -460,6 +532,8 @@ void Runtime::tick() {
 
 void Runtime::pressKey(std::string key) { fire(EventType::KeyPress, canonicalEventKey(key)); }
 
+void Runtime::releaseKey(std::string key) { fire(EventType::KeyRelease, canonicalEventKey(key)); }
+
 void Runtime::setKeyDown(std::string key, bool down) {
     const std::string canonical = canonicalEventKey(key);
     if (down) keysDown_.insert(canonical);
@@ -476,21 +550,112 @@ bool Runtime::keyDown(std::string_view key) const {
     return keysDown_.contains(canonicalEventKey(key));
 }
 
+void Runtime::moveMouse(float mouseX, float mouseY) {
+    const float deltaX = mousePositionInitialized_ ? mouseX - mouseX_ : 0.0F;
+    const float deltaY = mousePositionInitialized_ ? mouseY - mouseY_ : 0.0F;
+    mouseX_ = mouseX;
+    mouseY_ = mouseY;
+    mousePositionInitialized_ = true;
+    fireMouseEvent(EventType::MouseMove, activeMouseButton_, mouseX, mouseY, deltaX, deltaY);
+}
+
+void Runtime::pressMouseButton(std::string button, float mouseX, float mouseY) {
+    const std::string canonical = canonicalMouseButton(button);
+    if (canonical != "LEFT" && canonical != "RIGHT" && canonical != "MIDDLE" && canonical != "EXTRA1" && canonical != "EXTRA2") return;
+    const float deltaX = mousePositionInitialized_ ? mouseX - mouseX_ : 0.0F;
+    const float deltaY = mousePositionInitialized_ ? mouseY - mouseY_ : 0.0F;
+    mouseX_ = mouseX;
+    mouseY_ = mouseY;
+    mousePositionInitialized_ = true;
+    const bool alreadyDown = mouseButtonsDown_.contains(canonical);
+    mouseButtonsDown_.insert(canonical);
+    activeMouseButton_ = canonical;
+    if (!alreadyDown) fireMouseEvent(EventType::MousePress, canonical, mouseX, mouseY, deltaX, deltaY);
+}
+
+void Runtime::releaseMouseButton(std::string button, float mouseX, float mouseY) {
+    const std::string canonical = canonicalMouseButton(button);
+    if (canonical != "LEFT" && canonical != "RIGHT" && canonical != "MIDDLE" && canonical != "EXTRA1" && canonical != "EXTRA2") return;
+    const float deltaX = mousePositionInitialized_ ? mouseX - mouseX_ : 0.0F;
+    const float deltaY = mousePositionInitialized_ ? mouseY - mouseY_ : 0.0F;
+    mouseX_ = mouseX;
+    mouseY_ = mouseY;
+    mousePositionInitialized_ = true;
+    if (mouseButtonsDown_.erase(canonical) == 0) return;
+    if (activeMouseButton_ == canonical) {
+        activeMouseButton_.clear();
+        for (const std::string_view candidate : {"LEFT", "RIGHT", "MIDDLE", "EXTRA1", "EXTRA2"}) {
+            if (mouseButtonsDown_.contains(std::string(candidate))) {
+                activeMouseButton_ = candidate;
+                break;
+            }
+        }
+    }
+    fireMouseEvent(EventType::MouseRelease, canonical, mouseX, mouseY, deltaX, deltaY);
+}
+
+void Runtime::clearHeldMouseButtons() noexcept {
+    mouseButtonsDown_.clear();
+    activeMouseButton_.clear();
+    mousePositionInitialized_ = false;
+}
+
+bool Runtime::mouseButtonDown(std::string_view button) const {
+    return mouseButtonsDown_.contains(canonicalMouseButton(button));
+}
+
 void Runtime::clickButton(std::string buttonId) { fire(EventType::ButtonClick, lower(trim(buttonId))); }
 
 void Runtime::attachFile(std::filesystem::path filePath, float mouseX, float mouseY) {
-    if (filePath.is_relative()) filePath = projectRoot_ / filePath;
-    std::error_code ec;
-    if (!std::filesystem::is_regular_file(filePath, ec) || ec) {
-        appendDiagnostic(diagnostics_, {false, "<file attach>", 0, "The attached path is not a readable regular file: `" + filePath.string() + "`.",
-            "Drag a file (not a folder) onto an open canvas button, or use `/attach \"/path/to/file\" x y` to test the event.", 1, 1});
+    const auto reject = [&](const std::string& reason) {
+        appendDiagnostic(diagnostics_, {false, "<file attach>", 0, reason + ": `" + filePath.string() + "`.",
+            "Provide an existing regular file that the engine process can open for reading. "
+            "The event supplies its absolute path; it does not read the file contents. "
+            "Use `/attach \"/path/to/file\" x y` to test the event.", 1, 1});
+    };
+
+    if (filePath.empty()) {
+        reject("The attached path is empty");
         return;
     }
-    fireFileAttach(std::filesystem::absolute(filePath, ec), mouseX, mouseY);
+    if (filePath.is_relative()) filePath = projectRoot_ / filePath;
+
+    // Resolve once, check the error code, and normalize lexical components before
+    // validating or exposing the path to scripts. The previous implementation passed
+    // the error-code overload's result straight to dispatch even if absolute() failed.
+    std::error_code ec;
+    auto absolutePath = std::filesystem::absolute(filePath, ec);
+    if (ec) {
+        reject("Could not resolve the attached path (" + ec.message() + ")");
+        return;
+    }
+    absolutePath = absolutePath.lexically_normal();
+
+    ec.clear();
+    const bool regularFile = std::filesystem::is_regular_file(absolutePath, ec);
+    if (ec) {
+        reject("Could not inspect the attached path (" + ec.message() + ")");
+        return;
+    }
+    if (!regularFile) {
+        reject("The attached path is not a regular file");
+        return;
+    }
+
+    // is_regular_file() does not prove read access. Try opening without loading any
+    // bytes so the event's documented path-only behavior stays cheap and explicit.
+    std::ifstream readableFile(absolutePath, std::ios::binary);
+    if (!readableFile.is_open()) {
+        reject("The attached file cannot be opened for reading");
+        return;
+    }
+    readableFile.close();
+
+    fireFileAttach(absolutePath, mouseX, mouseY);
 }
 
 // Dispatch an event that belongs to the loaded program as a whole (for example,
-// a key press, button click, load event, or logic tick). These handlers are not
+// a key press, key release, button click, load event, or logic tick). These handlers are not
 // attached to one room. If an earlier matching handler changes the active room,
 // later matching handlers still receive this same original program-level event.
 // Events that carry a room-specific snapshot (trigger/projectile/focus/tween/animation
@@ -498,10 +663,28 @@ void Runtime::attachFile(std::filesystem::path filePath, float mouseX, float mou
 void Runtime::fire(EventType type, std::string_view selector) {
     for (const auto& handler : program_.handlers) {
         if (handler.type != type) continue;
-        if (type == EventType::KeyPress && canonicalEventKey(selector) != handler.selector) continue;
+        if ((type == EventType::KeyPress || type == EventType::KeyRelease) &&
+            canonicalEventKey(selector) != handler.selector) continue;
         if (type == EventType::ButtonClick && lower(selector) != lower(handler.selector)) continue;
         if (type == EventType::ProjectileHit && lower(selector) != lower(handler.selector)) continue;
         ExecutionContext context; // A fresh local-variable scope for every individual event firing.
+        executeStatements(handler.body, context);
+        savePersistentVariables();
+    }
+}
+
+void Runtime::fireMouseEvent(EventType type, std::string_view button, float mouseX, float mouseY,
+                             float deltaX, float deltaY) {
+    const std::string canonical = type == EventType::MouseMove ? std::string(button) : canonicalMouseButton(button);
+    for (const auto& handler : program_.handlers) {
+        if (handler.type != type) continue;
+        if (type != EventType::MouseMove && handler.selector != canonical) continue;
+        ExecutionContext context;
+        context.locals["_mouse_x"] = Value(static_cast<double>(mouseX));
+        context.locals["_mouse_y"] = Value(static_cast<double>(mouseY));
+        context.locals["_mouse_button"] = Value(canonical);
+        context.locals["_mouse_delta_x"] = Value(static_cast<double>(deltaX));
+        context.locals["_mouse_delta_y"] = Value(static_cast<double>(deltaY));
         executeStatements(handler.body, context);
         savePersistentVariables();
     }
@@ -607,6 +790,7 @@ void Runtime::fireProjectileHit(std::string_view targetName, std::string_view pr
 void Runtime::updateEntities() {
     updateEntityTweens();
     const float dt=1.0F/static_cast<float>(std::max(1U,settings_.tickRate));
+    updatePhysicsBodies(dt);
     const auto* room=rooms_.activeRoom();
     const float tile=room?static_cast<float>(std::max(1,room->tileSize)):32.0F;
     auto steer=[&](SpriteObject& entity,float dx,float dy,float maxDistance) {
@@ -632,7 +816,8 @@ void Runtime::updateEntities() {
     // by the texture registry; it is not A* and does not account for moving obstacles.
     for(auto& [id,entity]:sprites_) {
         (void)id;
-        if(!entity.entity || entity.projectile || entity.pathName.empty() || entityTweens_.contains(id)) continue;
+        if(!entity.entity || entity.projectile || entity.physicsEnabled ||
+           entity.pathName.empty() || entityTweens_.contains(id)) continue;
         const auto pathIt=paths_.find(entity.pathName);
         if(pathIt==paths_.end() || pathIt->second.waypoints.empty()) { entity.pathName.clear(); continue; }
         const auto& route=pathIt->second.waypoints;
@@ -814,7 +999,11 @@ void Runtime::fireFileAttach(const std::filesystem::path& filePath, float mouseX
     for (const auto& canvasName : openCanvases_) {
         const auto* canvas = findCanvas(canvasName);
         if (!canvas) continue;
-        for (const auto& element : canvas->elements) {
+        // Pointer coordinates are viewport pixels. Hit-test the same resolved
+        // rectangles used by drawing and by the mouse-over-button condition; raw
+        // canvas source coordinates are wrong after scaling, anchoring or layout.
+        const auto resolvedElements = resolveCanvasElements(*canvas, viewportWidth_, viewportHeight_);
+        for (const auto& element : resolvedElements) {
             if (element.type == CanvasElementType::Button && mouseX >= element.x && mouseY >= element.y &&
                 mouseX <= element.x + element.width && mouseY <= element.y + element.height) {
                 buttonUnderCursor = element.id;
@@ -824,7 +1013,8 @@ void Runtime::fireFileAttach(const std::filesystem::path& filePath, float mouseX
     for (const auto& handler : program_.handlers) {
         if (handler.type != EventType::FileAttach) continue;
         ExecutionContext context;
-        context.locals["_attached_file"] = Value(filePath.string());
+        context.locals["_dropped_file"] = Value(filePath.string());
+        context.locals["_attached_file"] = Value(filePath.string()); // Compatibility spelling.
         context.locals["_mouse_x"] = Value(static_cast<double>(mouseX));
         context.locals["_mouse_y"] = Value(static_cast<double>(mouseY));
         context.locals["_button_under_cursor"] = Value(buttonUnderCursor);
@@ -1253,10 +1443,15 @@ void Runtime::setVariable(std::string_view rawName, Value value, ExecutionContex
         transient_[name.substr(1)] = std::move(value);
         return;
     }
+    if (value.isObjectReference()) {
+        if (origin) runtimeError(*origin, "Sprite/entity references cannot be stored in persistent global variables.",
+            "Store object handles in a local variable like `{_sprite}` or a process-only temporary like `{^active_sprite}`. Handles are valid only while their object instance exists.");
+        return;
+    }
     if (name.starts_with("engine::")) {
         std::string error;
         if (!applySetting(name, value, error)) {
-            if (origin) runtimeError(*origin, error, "Supported settings: engine::window_title, engine::window_width, engine::window_height, engine::vsync, engine::target_fps, engine::tick_rate, engine::console_enabled, engine::show_debug_overlay, engine::texture_filter, engine::pixel_perfect, engine::lighting_enabled, engine::screen_flash, engine::ambient_light, engine::lighting_quality, engine::ui_scale, engine::ui_reference_width, engine::ui_reference_height, engine::world_view_height_tiles, engine::camera_follow, engine::resolution_mode, engine::font_path");
+            if (origin) runtimeError(*origin, error, "Supported settings: engine::window_title, engine::window_width, engine::window_height, engine::vsync, engine::target_fps, engine::tick_rate, engine::gravity, engine::console_enabled, engine::show_debug_overlay, engine::texture_filter, engine::pixel_perfect, engine::lighting_enabled, engine::screen_flash, engine::ambient_light, engine::lighting_quality, engine::ui_scale, engine::ui_reference_width, engine::ui_reference_height, engine::world_view_height_tiles, engine::camera_follow, engine::resolution_mode, engine::font_path");
             else appendDiagnostic(diagnostics_, {false, "<console>", 0, error, "Check the setting name and value type.", 1, 1});
             return;
         }
@@ -1267,6 +1462,10 @@ void Runtime::setVariable(std::string_view rawName, Value value, ExecutionContex
 
 bool Runtime::applySetting(std::string_view nameView, const Value& value, std::string& error) {
     const std::string name = lower(nameView);
+    if (!isSupportedEngineSettingName(name)) {
+        error = "Unknown engine setting: `" + name + "`.";
+        return false;
+    }
     auto unsignedSetting = [&](unsigned int& target, unsigned int minimum, unsigned int maximum, std::string_view label) {
         const double number = value.numberOr(std::numeric_limits<double>::quiet_NaN());
         if (!std::isfinite(number) || std::floor(number) != number || number < minimum || number > maximum) {
@@ -1290,7 +1489,23 @@ bool Runtime::applySetting(std::string_view nameView, const Value& value, std::s
     } else if (name == "engine::target_fps") {
         if (!unsignedSetting(settings_.targetFps, 0, 1000, "target FPS")) return false;
     } else if (name == "engine::tick_rate") {
-        if (!unsignedSetting(settings_.tickRate, 1, 1000, "tick rate")) return false;
+        unsigned int nextTickRate = settings_.tickRate;
+        if (!unsignedSetting(nextTickRate, 1, 1000, "tick rate")) return false;
+        for (const auto& handler : program_.handlers) {
+            if (handler.type == EventType::Periodic &&
+                !periodicIntervalWithinLimit(handler, nextTickRate)) {
+                error = "Changing `engine::tick_rate` would make a periodic event interval exceed the 7-day maximum.";
+                return false;
+            }
+        }
+        settings_.tickRate = nextTickRate;
+    } else if (name == "engine::gravity") {
+        const double gravity = value.numberOr(std::numeric_limits<double>::quiet_NaN());
+        if (!value.isNumber() || !std::isfinite(gravity) || gravity < 0.0 || gravity > 10000.0) {
+            error = "engine::gravity must be a finite number from 0 to 10,000 pixels per second squared.";
+            return false;
+        }
+        settings_.gravity = static_cast<float>(gravity);
     } else if (name == "engine::console_enabled") {
         if (!value.isBool()) { error = "`engine::console_enabled` must be true or false."; return false; }
         settings_.consoleEnabled = value.truthy();
@@ -1521,7 +1736,7 @@ bool Runtime::executeSimpleConsole(std::string_view rawCommand) {
         // Keep this user-facing command catalogue close to the dispatcher above it.
         // The regression test checks every entry so a new command cannot silently be
         // omitted from help (or accidentally advertised after its implementation is gone).
-        static constexpr std::array<std::string_view, 19> helpLines{{
+        static constexpr std::array<std::string_view, 20> helpLines{{
             "Console commands (enter one command per line):",
             "  /help (or help)             Show this command reference.",
             "  /reload                     Reload .cx scripts as a new runtime session.",
@@ -1536,6 +1751,7 @@ bool Runtime::executeSimpleConsole(std::string_view rawCommand) {
             "  /clear                      Clear the runtime log output.",
             "  /tick                       Run one logic tick (useful for manual testing).",
             "  /press KEY                  Simulate a key press, for example /press SPACE.",
+            "  /release KEY                Simulate a key release, for example /release SPACE.",
             "  /click BUTTON_ID            Simulate a click on a canvas button by its ID.",
             "  /attach \"PATH\" X Y         Simulate dropping a file at window position X,Y.",
             "Type a CX statement directly, e.g. set {score} to 10 or broadcast \"Hello!\".",
@@ -1621,6 +1837,7 @@ bool Runtime::executeSimpleConsole(std::string_view rawCommand) {
     }
     if (lowered == "/tick") { tick(); return true; }
     if (lowered.starts_with("/press ")) { pressKey(trim(std::string_view(command).substr(7))); return true; }
+    if (lowered.starts_with("/release ")) { releaseKey(trim(std::string_view(command).substr(9))); return true; }
     if (lowered.starts_with("/click ")) { clickButton(trim(std::string_view(command).substr(7))); return true; }
     if (lowered.starts_with("/attach ")) {
         std::string rest = trim(std::string_view(command).substr(8));

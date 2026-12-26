@@ -1,82 +1,107 @@
 # Roadmap
 
-**Product goal:** a lightweight, reusable 2D game engine whose scripting workflow is comfortable for Minecraft Skript users and beginners who want to make games. The public language should feel like Skript for common portable constructs, while adding game-engine capabilities without inheriting Minecraft-only concepts.
+**Product goal:** a lightweight, reusable 2D game engine with an approachable Skript-inspired language, a modular C++ core, and a workflow that lets a beginner make a complete game without first learning C++.
 
-The roadmap is dependency-ordered, not a delivery-date promise. A feature is not complete merely because its parser accepts one example.
+The roadmap is dependency-ordered, not a delivery-date promise. It distinguishes a parser command from a tested, usable game capability. The [engine capability audit](ENGINE_CAPABILITY_AUDIT.md) is the broad inventory of supported, limited and missing 2D-engine features; the [interoperability audit](ENGINE_INTEROPERABILITY_AUDIT.md) tracks which existing systems have been proven together.
 
-## Current published checkpoint — v0.10.14-preview.8
+## Published baseline
 
-- Six native runtime packages are published for Windows, Linux and macOS on x86_64 and ARM64.
-- The six-target build/test workflow passed in [run 42959350359](https://github.com/Decitle/CX/actions/runs/42959350359).
-- The tagged package assembly and publication workflow passed in [run 42961733306](https://github.com/Decitle/CX/actions/runs/42961733306).
-- The README/download route, direct platform-aware download page, release-reference filename automation and dark Pages documentation work are in place.
-- The last verified six-target CI and Pages baseline before this roadmap update passed in [run 42969227408](https://github.com/Decitle/CX/actions/runs/42969227408) and [run 42969227621](https://github.com/Decitle/CX/actions/runs/42969227621).
+- Published runtime: [v0.10.14-preview.8](https://github.com/Decitle/CX/releases/tag/v0.10.14-preview.8).
+- `main` and the public versioned reference remain on v0.10.14 until the development branch is accepted.
+- The active branch is `v0.11.0-language-overhaul`; draft PR [#2](https://github.com/Decitle/CX/pull/2) remains open and unmerged.
+- Current all-six-target CI status and the verified branch head are tracked in [project status](project-status.md); mouse press/release/move events, held-button conditions and focus-loss pointer reset have already passed cross-platform validation.
 
-## Active next milestone — Skript-like language overhaul (v0.11.0)
+## v0.11.0 — language consistency and first-game acceptance
 
-**This is the highest-priority engine milestone.** The original product goal drifted as features accumulated. The next version must make the entire public language consistently English-first and much closer to Skript's grammar.
+**Purpose:** complete the English-first/Skript-like language surface, keep older accepted syntax working where practical, and prove a user can run the first complete game from the distributed runtime.
 
-### Phase 1 — syntax audit and design contract
+### Completed language/runtime work
 
-- Inventory every event, variable form, expression, condition, effect/statement, function, loop and project-facing API.
-- Choose a canonical English form and useful aliases for each supported family.
-- Mark current syntax, accepted aliases, planned syntax and unsupported concepts distinctly.
-- Settle the typed object-reference and event-context contracts before designing property access.
-- Keep the design charter and audit visible from the public documentation and Library.
+- Natural random scalar/list expressions, seeded streams, natural math, comparisons and predicates.
+- Typed sprite/entity references, common property getter/setter contracts and possessive setter alias.
+- Typed function parameters, optional trailing defaults, return types and runtime validation.
+- Event payload contracts, positive/negative event-header corpus, suspended-handler lifecycle and room-context safety; mouse press/release/move events expose cursor coordinates and drag deltas, and held-button conditions support tick polling.
+- Fixed-step tweens, paths, collision filters, triggers, focus, projectiles, named animation clips, lights/beams, screen effects and canvas UI.
+- Cross-system tests for animation completion across room transitions and fade/shake interruption across room transitions.
+- CI syntax checks for standalone examples and multi-file projects, plus parse-checking fenced `cx`/`skript` snippets in Markdown documentation and the README.
+- Path-follow and held-key movement commands accept evaluated numeric expressions; legacy quoted numeric path speeds remain accepted.
+- The canonical developer-output effect is `log`; `broadcast` and `send` remain compatibility aliases.
 
-**Status:** the design charter and source-backed audit are written. They are the acceptance contract for implementation, not a claim that the planned syntax already works.
+### Remaining v0.11.0 gates
 
-### Phase 2 — expressions and common language
+1. Number Hunt's extracted package, manifest, packaged-CLI and target-appropriate launch checks passed on all six native targets in runs #170, #171, #186 and #187. Repeat this validation on the final frozen v0.11.0 head; macOS physical-device graphical testing remains a manual platform check.
+2. Finish the exhaustive syntax-family and compatibility audit. The event and subsystem corpora cover major canonical/legacy forms, and CTest now parse-checks public documentation snippets; remaining UI/graphics/audio/settings families and their runtime/error boundaries still need a complete source-to-doc review.
+3. Align examples, beginner material, feature pages and the searchable versioned reference after canonical grammar is frozen. The release reference stays pinned to v0.10.14 until acceptance.
+4. Run final six-target CI on the final accepted head, including documentation-snippet checks and clean package extraction/launch, then present the draft for owner review.
 
-- Add natural random number expressions: `a random integer between 1 and 10`, `a random number between 0 and 1`, and a natural random-item/choice form.
-- Retain deterministic named random streams as an optional reproducibility clause; specify and test the implicit default stream.
-- Add English-readable math/helper expressions while retaining compact function aliases.
-- Add natural comparison wording alongside symbolic operators.
-- Preserve list syntax, interpolation, function semantics and the current reliable loop/wait foundation.
+**Release rule:** do not merge PR #2, tag v0.11.0 or publish a release until these gates and owner review are complete.
 
-### Phase 3 — object properties and events
+## v0.12.0 — gameplay fundamentals
 
-- Define typed sprite/entity/room references so variables can hold actual object handles rather than only text, numbers, booleans or none.
-- Standardize `set <property> of <object> to <value>`, property getters and possessive aliases.
-- Introduce short, consistent event headers with standard event-context values. Preserve old header spellings as compatibility aliases where possible.
-- Keep coordinates as conventional tuples; use English around them rather than removing parentheses.
+This is the next major engine-capability milestone after v0.11.0 acceptance. It is ordered by how many ordinary 2D game workflows each gap blocks.
 
-### Phase 4 — all subsystem surfaces
+### P1 — deterministic 2D physics and movement
 
-- Normalize room, movement, animation, path, UI, graphics, audio and settings syntax.
-- Use word-spaced canonical grammar instead of implementation labels where appropriate (`font size`, `sample rate`, `ease in out`, etc.).
-- Document proposed screen overlay/fade and audio track/bus systems as future work; do not imply that these systems exist today.
-- Weighted selection is an optional follow-up after plain random integer/number/item expressions are complete.
+Add an **optional** physical-body model. Existing sprites, direct movement, paths and tweens keep their behavior unless a body is explicitly enabled. The first bounded body/tile-collision slice is now implemented on the development branch; all-six-target CI is pending.
 
-### Phase 5 — examples, reference and release verification
+Implemented first contract:
+- world-pixel velocity, configurable downward gravity in pixels/second², and per-entity gravity scale;
+- fixed-tick integration tied to `engine::tick_rate`;
+- swept AABB resolution against solid room cells, the active room boundary and explicitly marked static movement blockers;
+- grounded/contact state plus script-readable velocity and grounded values;
+- explicit movement ownership: an enabled body cannot also follow a tile path or position tween;
+- a top-down/weightless mode using gravity scale `0` and held-key movement on both axes;
+- regression tests for falling, landing, jump velocity, high-speed wall contact, top-down movement and ownership/range validation.
 
-- Rewrite examples so the canonical English grammar is what new users encounter first.
-- Update the searchable reference, syntax guide, learning guide, feature pages, quickstart, standalone versioned HTML docs and package instructions together.
-- Build a parser syntax corpus covering every advertised form and alias, with invalid-form and ambiguous-parse tests.
-- Test old v0.10.14 examples through compatibility aliases wherever practical.
-- Pass all six native CI targets and the normal release package verifier.
+Still required for a broader platformer/physics workflow: dynamic body-vs-body response, acceleration-based input, friction/drag, one-way platforms, slopes, mass/restitution and richer contact normals. The first solver intentionally stays AABB/static-world based.
 
-**Exit:** only after all phases pass may the project tag `v0.11.0`. Do not create a release merely because the random expression has been repaired.
+Keep the first solver intentionally bounded: AABB bodies and static room geometry first. General polygon/circle collision, joints, body stacks and fluids are not prerequisites for the first platformer slice. Add entity-vs-entity response and one-way platforms only after the basic body/tile contract is stable.
 
-## Following milestone — beginner-first first-game success
+**Acceptance slice:** a small asset-free platforming project with gravity, jump, landing, walls, camera follow, restart/checkpoint and automated lifecycle tests. The first movement/landing kernel exists; the platformer project should be added after CI validates the body contract and after a clear checkpoint/restart behavior is chosen. A moving platform is deferred until moving-obstacle ownership is settled.
 
-Once the language surface is stable, finish the complete beginner journey: download, extract, launch, find the starter script, make a meaningful change, validate with `cx-cli`, run the game and fix a deliberately introduced syntax error using the source diagnostic. Use one small complete annotated game as the acceptance project.
+### P1 — practical input and camera contracts
 
-## Later engineering stages
+- Action mapping that can bind multiple keys and gamepad controls to named actions.
+- Gamepad hot-plug, analog axes, dead zones and button edges; configurable keyboard rebinding.
+- Mouse-wheel events and explicit logical-screen-to-world coordinate conversion; mouse press/release/move events and held-button polling are already implemented. Keep window pixels, logical canvas coordinates and camera-transformed world pixels as distinct coordinate spaces.
+- Camera smoothing, target offsets, scripted pan/zoom and room bounds; keep current hard-follow behavior for compatibility.
+- Integration tests for focus loss, device disconnect, room transitions, aspect-ratio changes and UI/world coordinate separation.
 
-### Physics and gameplay reliability
+### P2 — complete game state and common UI
 
-- Audit collision and motion contracts, including tunneling, overlap ordering, object deletion/replacement, room boundaries and the difference between tween collision and general physics.
-- Define deterministic fixed-tick movement/physics behavior and tests before broadening the solver.
-- Improve Room Studio editing and round-trip reliability; test logical UI coordinates and DPI/aspect-ratio behavior on physical displays.
+- Versioned save slots for room, entity, inventory/quest and progression state, while retaining the current variable CSV/cache format as a lower-level store.
+- Transactional save/checkpoint/restore and migration tests.
+- Text input, toggles, sliders, choice/list widgets, scrolling and focus navigation.
+- Candidate declarative UI-layout slice: parent/child anchors, dynamic bindings to CX variables, corner radius, per-element conditional visibility, show/hide fades and pointer-captured drag/reparenting. Keep these in the existing CX language rather than adding a second scripting runtime unless a concrete need emerges. This remains future work after v0.11.0 language acceptance; the exact grammar and architecture are intentionally unsettled.
+- Keyboard/controller focus order, accessibility labels/roles, high-contrast and larger-text controls.
 
-### Audio, performance and platform quality
+### P2 — authoring and assets
+Native frameless desktop window chrome/titlebar dragging is a separate host-windowing feature, not part of in-game canvas layout. If pursued, it must have a cross-platform host contract and explicit drag-region, resize, maximize, minimize and close tests on Windows, Linux and macOS before it is described as supported.
 
-- Investigate practical audio playback and multi-track/bus controls as a separate engine design, with real-time callback safety.
-- Add frame/tick, allocation/memory, rendering and handler-cost profiling.
-- Benchmark on modest physical hardware; CI runner results are not Chromebook performance measurements.
-- Continue physical-device testing across supported platforms. Linux currently uses X11/XWayland and requires XWayland on Wayland desktops.
 
-### v1.0 readiness
+- Evaluate a Tiled JSON-to-cx-room converter as the standard external authoring path. Define tileset mapping, projection, layer/depth conversion, entrances, collision metadata and unsupported-feature diagnostics before implementation. Direct Tiled import is not currently supported.
+- Animation clip/sheet editing, origin/pivot editing and atlas validation.
+- Asset import/dependency report, stable IDs and optional hot reload.
+- Prefab/template workflow only after object ownership and save semantics are stable.
 
-A stable 1.0 should wait until the language is consistent, the first-game workflow is straightforward, common 2D game workflows are dependable, physics/input/UI behavior has appropriate physical-device coverage, audio/performance claims have evidence, and all release archives pass clean extraction and launch tests.
+## v0.13.0 — presentation and scale
+
+- Audio playback handles, mixer buses, volume/pan automation, ducking, streamed music and a testable null-audio backend.
+- Particle emitters with deterministic fixed-step simulation, bounded counts and room/global lifetime rules.
+- More complete animation: cross-fade, state machine, layered tracks and frame events.
+- Profiler, memory/allocation counters, frame/tick breakdown and representative stress scenes.
+- Spatial broadphase and object pooling only when benchmarks show the current data structures limit real projects.
+
+## Later / separate product decisions
+
+- Native Wayland backend or a different host backend; native touch/mobile; WebAssembly/browser; consoles.
+- Multiplayer transport, replication, authority, rollback/lockstep, matchmaking and networking security.
+- 3D rendering/physics is intentionally outside the current lightweight 2D product scope.
+
+## Dependency rules
+
+- Do not build dynamic physics on top of the current tween API; define body ownership and fixed-step time explicitly.
+- Do not add generalized collision events before bounded filtering, ordering, identity and cancellation are specified.
+- Do not serialize every runtime object until room/global ownership and asset identity are stable.
+- Do not promise audio behavior from builds where `CX_ENABLE_SFML_AUDIO=OFF`.
+- Do not infer performance from CI runner timings; profile representative projects on modest physical hardware.

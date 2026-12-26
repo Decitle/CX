@@ -25,6 +25,14 @@ namespace cx {
 // EngineSettings contains the defaults the host window/renderer reads. Script
 // assignments to `engine::...` are validated by Runtime::applySetting before they
 // update these fields.
+struct ScreenEffectsState {
+    float fadeOpacity{0.0F};          // 0 = clear, 1 = fully black.
+    float shakeAmplitudeTiles{0.0F};  // Camera shake amplitude measured in tile units.
+    float shakeElapsedSeconds{0.0F};
+    float shakeDurationSeconds{0.0F};
+    float shakeRemainingSeconds{0.0F};
+};
+
 struct EngineSettings {
     std::string windowTitle{"CX Engine | .cx Runtime"};
     unsigned int windowWidth{1280};
@@ -32,6 +40,7 @@ struct EngineSettings {
     bool vsync{true};
     unsigned int targetFps{0};
     unsigned int tickRate{60};
+    float gravity{980.0F}; // Downward world acceleration in pixels per second squared.
     bool consoleEnabled{true};
     bool showDebugOverlay{false};
     std::string textureFilter{"nearest"}; // Pixel-art-safe point filtering by default.
@@ -86,6 +95,7 @@ struct SpriteObject {
     float y{0.0F};
     float width{32.0F};
     float height{32.0F};
+    float rotationDegrees{0.0F};
     bool visible{true};
     bool entity{false};
     bool projectile{false};
@@ -125,6 +135,12 @@ struct SpriteObject {
     float hitboxOffsetY{0.0F};
     float pathSpeedTilesPerSecond{1.25F};
     float moveSpeedPixelsPerSecond{150.0F};
+    // Optional fixed-tick physics; disabled by default for compatibility.
+    bool physicsEnabled{false};
+    float velocityX{0.0F};
+    float velocityY{0.0F};
+    float gravityScale{1.0F};
+    bool grounded{false};
     std::string pathName;
     std::size_t pathWaypoint{0};
     std::vector<TilePoint> navigationTiles;
@@ -224,6 +240,9 @@ public:
     // Sends one key-press event to matching `on press key` handlers. This is an
     // edge/event notification; use setKeyDown()/keyDown() for held-key movement.
     void pressKey(std::string key);
+    // Sends one key-release edge event to matching `on release key` handlers.
+    // The host separately updates held-key state through setKeyDown().
+    void releaseKey(std::string key);
     // Updates the set of keys currently held down by the host window.
     void setKeyDown(std::string key, bool down);
     // Clears every held key. A graphical host calls this when the OS sends a focus-lost
@@ -231,6 +250,15 @@ public:
     void clearHeldKeys() noexcept;
     // Returns whether a canonicalized key name is currently in that held-key set.
     [[nodiscard]] bool keyDown(std::string_view key) const;
+    // Pointer coordinates use window/client pixels with a top-left origin. Deltas are
+    // measured from the previous delivered pointer event, not the previous render frame.
+    void moveMouse(float mouseX, float mouseY);
+    void pressMouseButton(std::string button, float mouseX, float mouseY);
+    void releaseMouseButton(std::string button, float mouseX, float mouseY);
+    // Focus loss clears held buttons without inventing release events and resets the
+    // pointer-delta baseline so the first movement after refocus reports zero delta.
+    void clearHeldMouseButtons() noexcept;
+    [[nodiscard]] bool mouseButtonDown(std::string_view button) const;
     // Fires matching script button-click handlers for a canvas button identifier.
     void clickButton(std::string buttonId);
     // Fires the project file-attach event for an existing regular file and screen position.
@@ -245,6 +273,7 @@ public:
     // Read-only access to parsed program definitions and the settings consumed by the host.
     [[nodiscard]] const ScriptProgram& program() const noexcept { return program_; }
     [[nodiscard]] const EngineSettings& settings() const noexcept { return settings_; }
+    [[nodiscard]] const ScreenEffectsState& screenEffects() const noexcept { return screenEffects_; }
     [[nodiscard]] const std::map<std::string, LightSource>& lights() const noexcept { return lights_; }
     [[nodiscard]] const std::map<std::string, BeamEffect>& beams() const noexcept { return beams_; }
     [[nodiscard]] std::size_t beamsRevision() const noexcept { return beamsRevision_; }
@@ -282,6 +311,11 @@ public:
 private:
     using VariableMap = std::unordered_map<std::string, Value>;
     struct ListEntry { std::string index; Value value; };
+    struct LoopLocalBackup {
+        std::string name;
+        bool existed{false};
+        Value previousValue{};
+    };
     struct ExecutionFrame {
         const std::vector<Statement>* statements{nullptr};
         std::size_t nextIndex{0};
@@ -292,6 +326,11 @@ private:
         const Statement* owner{nullptr};
         bool listLoop{false};
         std::vector<ListEntry> listEntries;
+        // Named Skript-style for-each locals are frame-scoped and restored when
+        // this loop exits. Backups remain with the frame across waits.
+        std::string listValueVariable;
+        std::string listIndexVariable;
+        std::vector<LoopLocalBackup> localVariableBackups;
     };
     struct ExecutionContext {
         VariableMap locals;
@@ -404,9 +443,19 @@ private:
     std::size_t projectileLimitRequiredCapacity_{1};
     static constexpr std::size_t maximumActiveProjectiles_{4096};
     std::unordered_set<std::string> keysDown_;
+    std::unordered_set<std::string> mouseButtonsDown_;
+    std::string activeMouseButton_;
+    float mouseX_{0.0F};
+    float mouseY_{0.0F};
+    bool mousePositionInitialized_{false};
     std::size_t lightsRevision_{0};
     std::size_t beamsRevision_{0};
     EngineSettings settings_;
+    ScreenEffectsState screenEffects_;
+    float screenFadeStartOpacity_{0.0F};
+    float screenFadeTargetOpacity_{0.0F};
+    float screenFadeElapsedSeconds_{0.0F};
+    float screenFadeDurationSeconds_{0.0F};
     std::size_t tickCount_{0};
     // Bounds stored message records; individual strings may contain embedded newlines.
     std::size_t maximumLogEntries_{500};
@@ -429,6 +478,8 @@ private:
     std::size_t functionCallDepth_{0};
 
     void fire(EventType type, std::string_view selector = {});
+    void fireMouseEvent(EventType type, std::string_view button, float mouseX, float mouseY,
+                        float deltaX, float deltaY);
     void fireTriggerEvent(EventType type, const TriggerContact& contact);
     void fireInteractionFocusEvent(EventType type, const InteractionFocus& focus);
     void updateInteractionFocus();
@@ -436,6 +487,7 @@ private:
     void fireTweenComplete(std::string_view entityName, std::uint64_t instanceId,
                            std::uint64_t roomRevision, float finalX, float finalY);
     void updateEntityTweens();
+    void updatePhysicsBodies(float deltaSeconds);
     struct MovementBlockerSnapshot {
         std::uint64_t instanceId{0};
         std::uint32_t collisionLayer{0};

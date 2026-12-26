@@ -91,6 +91,17 @@ std::optional<sf::Font> loadFont(const std::filesystem::path& root, const std::s
     return std::nullopt;
 }
 
+std::string mouseButtonName(sf::Mouse::Button button) {
+    switch (button) {
+        case sf::Mouse::Button::Left: return "LEFT";
+        case sf::Mouse::Button::Right: return "RIGHT";
+        case sf::Mouse::Button::Middle: return "MIDDLE";
+        case sf::Mouse::Button::Extra1: return "EXTRA1";
+        case sf::Mouse::Button::Extra2: return "EXTRA2";
+    }
+    return {};
+}
+
 std::string keyName(sf::Keyboard::Key key) {
     using Key = sf::Keyboard::Key;
     if (key >= Key::A && key <= Key::Z) return std::string(1, static_cast<char>('A' + (static_cast<int>(key) - static_cast<int>(Key::A))));
@@ -679,6 +690,7 @@ int main(int argc, char** argv) {
                 // A key may still be marked down when Alt-Tab removes focus. Do not
                 // wait for KeyReleased: the OS may not send that event to this window.
                 runtime.clearHeldKeys();
+                runtime.clearHeldMouseButtons();
             } else if (event->is<sf::Event::Closed>()) {
                 window.close();
             } else if (const auto* resized = event->getIf<sf::Event::Resized>()) {
@@ -754,7 +766,16 @@ int main(int argc, char** argv) {
                     refreshConsoleDisplay(diagnosticLines);
                 }
             } else if (const auto* releasedKey = event->getIf<sf::Event::KeyReleased>()) {
-                runtime.setKeyDown(keyName(releasedKey->code), false);
+                const auto name = keyName(releasedKey->code);
+                runtime.setKeyDown(name, false);
+                // Match key-press dispatch: game handlers do not receive input while
+                // the developer terminal owns keyboard focus.
+                if (!consoleFocused) {
+                    runtime.clearDiagnostics();
+                    runtime.releaseKey(name);
+                    const auto diagnosticLines = printAndClearDiagnostics(runtime);
+                    refreshConsoleDisplay(diagnosticLines);
+                }
             } else if (const auto* entered = event->getIf<sf::Event::TextEntered>()) {
                 if (consoleFocused && entered->unicode >= 32 && entered->unicode < 127 && consoleInput.size() < 4000) {
                     consoleInput.insert(consoleCursor, 1, static_cast<char>(entered->unicode));
@@ -763,11 +784,24 @@ int main(int argc, char** argv) {
             } else if (const auto* moved = event->getIf<sf::Event::MouseMoved>()) {
                 currentMouseX = static_cast<float>(moved->position.x);
                 currentMouseY = static_cast<float>(moved->position.y);
+                if (!consoleDrawerOpen && !consoleFocused) {
+                    runtime.clearDiagnostics();
+                    runtime.moveMouse(currentMouseX, currentMouseY);
+                    const auto diagnosticLines = printAndClearDiagnostics(runtime);
+                    refreshConsoleDisplay(diagnosticLines);
+                }
             } else if (const auto* mouse = event->getIf<sf::Event::MouseButtonPressed>()) {
                 currentMouseX = static_cast<float>(mouse->position.x);
                 currentMouseY = static_cast<float>(mouse->position.y);
+                if (consoleDrawerOpen || consoleFocused) continue;
+                const auto buttonName = mouseButtonName(mouse->button);
+                if (!buttonName.empty()) {
+                    runtime.clearDiagnostics();
+                    runtime.pressMouseButton(buttonName, currentMouseX, currentMouseY);
+                    const auto diagnosticLines = printAndClearDiagnostics(runtime);
+                    refreshConsoleDisplay(diagnosticLines);
+                }
                 if (mouse->button != sf::Mouse::Button::Left) continue;
-                if (consoleDrawerOpen) continue; // The terminal drawer sits above the game UI.
                 const float mx = currentMouseX;
                 const float my = currentMouseY;
                 // Button callbacks may close their canvas. Iterate a snapshot so erasing from the
@@ -789,6 +823,20 @@ int main(int argc, char** argv) {
                         }
                     }
                     if (clicked) break;
+                }
+            } else if (const auto* mouse = event->getIf<sf::Event::MouseButtonReleased>()) {
+                currentMouseX = static_cast<float>(mouse->position.x);
+                currentMouseY = static_cast<float>(mouse->position.y);
+                if (!consoleDrawerOpen && !consoleFocused) {
+                    const auto buttonName = mouseButtonName(mouse->button);
+                    if (!buttonName.empty()) {
+                        runtime.clearDiagnostics();
+                        runtime.releaseMouseButton(buttonName, currentMouseX, currentMouseY);
+                        const auto diagnosticLines = printAndClearDiagnostics(runtime);
+                        refreshConsoleDisplay(diagnosticLines);
+                    }
+                } else {
+                    runtime.clearHeldMouseButtons();
                 }
             }
         }
@@ -929,7 +977,18 @@ int main(int argc, char** argv) {
             }
         }
         sf::View worldView(sf::FloatRect({0.0F, 0.0F}, {worldViewWidth, logicalHeight}));
-        worldView.setCenter({worldCenterX, worldCenterY});
+        float shakeOffsetX = 0.0F;
+        float shakeOffsetY = 0.0F;
+        const auto& screenEffects = runtime.screenEffects();
+        if (screenEffects.shakeRemainingSeconds > 0.0F && screenEffects.shakeDurationSeconds > 0.0F) {
+            constexpr float tau = 6.2831853071795864769F;
+            const float phase = screenEffects.shakeElapsedSeconds * tau * 23.0F;
+            const float fade = std::clamp(screenEffects.shakeRemainingSeconds / screenEffects.shakeDurationSeconds, 0.0F, 1.0F);
+            const float amplitude = screenEffects.shakeAmplitudeTiles * activeTileSize * fade;
+            shakeOffsetX = std::sin(phase) * std::sin(phase * 0.73F) * amplitude;
+            shakeOffsetY = std::cos(phase * 1.13F) * std::sin(phase * 0.61F) * amplitude;
+        }
+        worldView.setCenter({worldCenterX + shakeOffsetX, worldCenterY + shakeOffsetY});
         worldView.setViewport(sf::FloatRect({0.0F, 0.0F}, {1.0F, 1.0F}));
         window.setView(worldView);
         if (currentSettings.showDebugOverlay) {
@@ -1096,7 +1155,15 @@ int main(int argc, char** argv) {
                 x = foot.x - spriteObject.width * 0.5F;
                 y = foot.y - spriteObject.height;
             }
-            drawnSprite.setPosition({x, y});
+            const float sourceWidth = (spriteObject.frameWidth > 0 && spriteObject.frameHeight > 0 &&
+                spriteObject.frameWidth <= static_cast<int>(textureSize.x) && spriteObject.frameHeight <= static_cast<int>(textureSize.y))
+                ? static_cast<float>(spriteObject.frameWidth) : static_cast<float>(textureSize.x);
+            const float sourceHeight = (spriteObject.frameWidth > 0 && spriteObject.frameHeight > 0 &&
+                spriteObject.frameWidth <= static_cast<int>(textureSize.x) && spriteObject.frameHeight <= static_cast<int>(textureSize.y))
+                ? static_cast<float>(spriteObject.frameHeight) : static_cast<float>(textureSize.y);
+            drawnSprite.setOrigin({sourceWidth * 0.5F, sourceHeight * 0.5F});
+            drawnSprite.setPosition({x + spriteObject.width * 0.5F, y + spriteObject.height * 0.5F});
+            drawnSprite.setRotation(sf::degrees(spriteObject.rotationDegrees));
             if (spriteObject.frameWidth > 0 && spriteObject.frameHeight > 0 &&
                 spriteObject.frameWidth <= static_cast<int>(textureSize.x) && spriteObject.frameHeight <= static_cast<int>(textureSize.y)) {
                 const int cols = std::max(1, spriteObject.frameColumns);
@@ -1202,6 +1269,14 @@ int main(int argc, char** argv) {
                 }
                 if (logScrollOffset > 0) drawText(window, font, "scrollback", std::max(14.0F, windowW - 92.0F), drawerTop + visibleHeight - 20.0F, 10, sf::Color(130, 150, 175));
             }
+        }
+        const float fadeOpacity = std::clamp(runtime.screenEffects().fadeOpacity, 0.0F, 1.0F);
+        if (fadeOpacity > 0.001F) {
+            sf::RectangleShape fadeOverlay({windowW, windowH});
+            fadeOverlay.setPosition({0.0F, 0.0F});
+            fadeOverlay.setFillColor(sf::Color(0, 0, 0,
+                static_cast<std::uint8_t>(std::lround(fadeOpacity * 255.0F))));
+            window.draw(fadeOverlay);
         }
         window.display();
     }

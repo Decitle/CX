@@ -64,14 +64,16 @@ The center floor cell explicitly inherits `stone_floor`'s asset default; change 
 
 ## Runtime coverage
 
-The shared `RoomDefinition::isSolidTile` resolver is used by static solid-tile movement checks and tile waypoint pathfinding. Projectile swept-tile checks also route through the same runtime solid-tile check. Entity/entity AABB collision channels remain a separate system. Tweens still do not perform collision response and may pass through tiles; this update does not change their v0.10.5 contract.
+The shared `RoomDefinition::isSolidTile` resolver is used by static solid-tile movement checks and tile waypoint pathfinding. Projectile swept-tile checks also route through the same runtime solid-tile check. Tween `stop`/`slide` responses and optional physics bodies also use the resolved solid-tile grid through their own movement contracts. Entity/entity AABB collision channels remain a separate system.
 
-## Room Studio
+When this v0.10.6 tile-metadata feature shipped, tweens still used their original pass-through behavior. Since v0.10.10, tweens have a separate collision-response setting: `ignore` remains the default for compatibility, while `stop` and `slide` sweep against these resolved solid tiles, the room boundary, and eligible explicitly marked entity blockers. See [Tween collision responses](tween-collision-responses.md) for that later contract.
 
-The Room Studio Collision tool paints `inherit`, `solid`, or `none` on a cell. Blue cells represent explicit solids; amber cells represent explicit non-solids; unmarked/default cells inherit the asset. Right-clicking a cell restores `inherit`. The tool supports empty-cell blockers, undo snapshots, room resizing, load/save and round-trip validation. Placing or clearing a base tile resets that cell to inherit, so a one-off override is not accidentally carried onto a different tile.
+## Editing the collision grid
 
-The `/api/textures` palette response exposes each texture's effective default. A malformed manifest is returned as a warning and falls back to legacy defaults. The save endpoint validates the collision matrix before writing and uses the existing same-directory temporary-file/replace path; invalid input does not overwrite the previous room.
+Edit the row-major tileCollision matrix in the room's cx-room JSON document. It must have exactly the same dimensions as tiles. Use inherit for the texture default, solid to force a blocker, and none to force passability. A null cell is also treated as inherit.
+
+The native format and all optional room fields are described in [Room data and authoring](../room-data.md). The old Room Studio utility can paint this matrix, but it is optional legacy tooling rather than a required authoring workflow.
 
 ## Boundaries and next work
 
-This milestone does not add per-pixel shapes, rotated polygons, one-way platforms, dynamic moving obstacles, entity collision response, swept actor movement, object-attached collision, triggers encoded in room cells, or automatic runtime collision edits by script. Those require separate contracts. The next recommended work is named animation clips/states and a small interaction-focus policy, then deterministic seeded scene choices and a texture-backed beam effect for the cave vertical slice.
+The v0.10.6 milestone did not add per-pixel shapes, rotated polygons, one-way platforms, dynamic moving obstacles, object-attached collision, or triggers encoded in room cells. Later increments added tween-only stop/slide collision responses and a first fixed-tick AABB physics-body solver; they do not turn the room tile metadata into a general rigid-body system. Room-cell overrides remain authored in the canonical room JSON rather than through a dedicated script property setter. See [the engine roadmap](../roadmap.md) for the remaining collision and authoring priorities.

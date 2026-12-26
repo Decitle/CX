@@ -1,6 +1,6 @@
-# CX Engine settings reference (v0.10.14)
+# CX Engine settings reference (v0.11.0 development branch)
 
-This is the canonical reference for all **21** settings in `EngineSettings` for CX Engine v0.10.14. Settings are optional: the built-in defaults are already chosen to make a new project usable without a long configuration block.
+This reference lists all **22** settings in `EngineSettings`. The names and value contracts remain unchanged on the v0.11.0 development branch. Settings are optional: the built-in defaults are already chosen to make a new project usable without a long configuration block. Setting names are stable machine-readable identifiers shared between scripts and `config.json`; retain their underscores rather than inventing word-spaced alternatives.
 
 A setting can be supplied in the project's `config.json` file or changed by a `.cx` statement in the reserved `engine::` namespace:
 
@@ -51,6 +51,7 @@ The order is:
 | `engine::vsync` | `true` | Boolean | Requests vertical synchronization with the display. A compositor or driver may affect the result. | Set at startup; changes are applied on the next graphical loop. |
 | `engine::target_fps` | `0` | Whole number `0–1000` | Maximum rendered frames per second requested from SFML. `0` disables the explicit frame cap; VSync can still limit rendering. | Set at startup; changes are applied on the next graphical loop. Does not change the logic tick rate. |
 | `engine::tick_rate` | `60` | Whole number `1–1000` | Logic updates per second. A tick is one call to `Runtime::tick()`. | Used by the next host scheduling step and by subsequent runtime tick-based timing. Changing it changes the real-time pace of tick-count-based systems; it is not a render-FPS setting. |
+| `engine::gravity` | `980` | Finite number `0–10,000` | Downward world acceleration in pixels per second squared. Set to `0` for a weightless/top-down project. A body multiplies this by its own gravity scale. | Used by the next fixed-tick physics-body update. |
 
 The dimensions are requests, not guarantees that the desktop can fit the window on every display. Window managers, display scaling, and screen bounds may constrain the result. `window_width`/`window_height` are not the same as the UI reference dimensions below.
 
@@ -110,7 +111,7 @@ on press key "F":
 - `reload room "name"` validates the replacement room file before swapping it. If JSON or texture references are invalid, the currently loaded room, active-room selection, entrance and revision remain unchanged.
 - The graphical terminal keeps up to 300 diagnostic display lines. The combined visible drawer history is capped at 500 entries/lines after merging runtime logs and formatted diagnostics. The core runtime independently retains at most 500 log entries. These are bounded presentation histories, not permanent log files.
 - Errors open/focus the graphical drawer automatically. `PageUp` and `PageDown` scroll the drawer history. A terminal command starts by clearing the previous command's diagnostic list so stale errors are not presented as a new command's result.
-- Room Studio validates room grids, texture IDs, overlays, scale values and entrance coordinates before saving. Its local server writes a unique temporary file beside the room file and replaces the destination only after the write completes.
+- Room JSON is validated transactionally when loaded or reloaded; a failed replacement leaves the previously loaded room intact. See [Room data and authoring](room-data.md). The optional legacy Room Studio uses its own local save API, but is not required by the engine.
 
 ## Inspecting and changing settings
 
