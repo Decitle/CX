@@ -1689,9 +1689,13 @@ on projectile hit entity "boss":
     expect(runtime.rooms().activeRoom() && runtime.rooms().activeRoom()->tileAt(0, 0) == "stone",
            "script-driven tile placement should update the active room");
     const float walkerStartX = runtime.sprites().at("walker").x;
+    // Key-edge events and the held-key snapshot are intentionally separate APIs.
+    // The graphical host updates both from the same native key event.
+    runtime.setKeyDown("D", true);
     runtime.pressKey("D");
     runtime.tick();
     runtime.releaseKey("D");
+    runtime.setKeyDown("D", false);
     expect(runtime.sprites().at("walker").x > walkerStartX,
            "input movement should evaluate a variable-based arithmetic speed expression at runtime");
     for (int i = 0; i < 40; ++i) runtime.tick();

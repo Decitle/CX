@@ -213,19 +213,20 @@ Periodic events are checked by the scheduler at logic-tick resolution and do not
 List variables reuse the normal variable syntax. Entries can have integer indexes or named keys; list wildcard references end in `::*`.
 
 ```skript
-set {_items::*} to "potion", "key", "map"
-set {_items::favorite} to "compass"
-add "torch" to {_items::*}
-give "coin" to {_items::*}
+on load:
+    set {_items::*} to "potion", "key", "map"
+    set {_items::favorite} to "compass"
+    add "torch" to {_items::*}
+    give "coin" to {_items::*}
 
-loop {_items::*}:
-    broadcast "%loop-index%: %loop-value%"
+    loop {_items::*}:
+        log "%loop-index%: %loop-value%"
 
-remove "key" from {_items::*}
-remove every "potion" from {_items::*}
-delete {_items::favorite}
-clear {_items::*}
-reset {_items::*}
+    remove "key" from {_items::*}
+    remove every "potion" from {_items::*}
+    delete {_items::favorite}
+    clear {_items::*}
+    reset {_items::*}
 ```
 
 `loop-value` returns the value and `loop-index` returns the original entry key (such as `1` or `favorite`). List loops iterate over a snapshot, so adding/removing entries inside a loop does not alter the current iteration. `set {copy::*} to {source::*}` copies all entries and keeps their keys. `set {_items::*} to "a", "b"` creates sequential numeric entries. `clear {items::*}`, `delete {items::*}`, or `reset {items::*}` removes every entry; `delete {items::key}` removes one entry. `add value to {items::*}` and `give value to {items::*}` append at the next numeric index. `remove value from {items::*}` removes the first matching value; `remove all value from {items::*}` and `remove every value from {items::*}` remove all matches. List entries use the same variable persistence format as other global variables.
@@ -659,13 +660,14 @@ The movement speed is a numeric expression in world pixels per second; it is ree
 ### NPC paths and obstacle avoidance
 
 ```skript
-create path "patrol" through tiles (10, 8), (16, 8), (16, 13), (10, 13)
-set {_patrol_speed} to 1.25
-set path of "npc" to path "patrol" with speed {_patrol_speed}
-set path of "npc" to path "patrol" with speed 2 + 0.5
-# Legacy literal spelling remains accepted:
-set path of "npc" to path "patrol" with speed "1.25"
-set entity "npc" avoids solid tiles to true
+on load:
+    create path "patrol" through tiles (10, 8), (16, 8), (16, 13), (10, 13)
+    set {_patrol_speed} to 1.25
+    set path of "npc" to path "patrol" with speed {_patrol_speed}
+    set path of "npc" to path "patrol" with speed 2 + 0.5
+    # Legacy literal spelling remains accepted:
+    set path of "npc" to path "patrol" with speed "1.25"
+    set entity "npc" avoids solid tiles to true
 ```
 
 Waypoints are room tile coordinates, and path speed is a numeric expression in tiles per second. It is evaluated when the path is assigned and must produce a finite value greater than 0 and no greater than 100. Variables and arithmetic expressions are supported; the old quoted numeric literal form remains a compatibility alias. Avoidance uses four-neighbor breadth-first search around cells resolved as solid by the shared collision metadata rules (or the legacy filename defaults for old projects without a valid manifest). It does not yet route around moving entities or expose an in-editor waypoint painter.

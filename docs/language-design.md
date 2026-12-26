@@ -22,7 +22,7 @@ A common action or value must read like an instruction. Basic operations should 
 For example, the desired random expression is:
 
 ```skript
-set {_roll} to a random integer between 1 and 10
+set {roll} to a random integer between 1 and 10
 ```
 
 The current `random_int("loot", 1, 10)` helper may remain as a compact/advanced alias, but it must not be the only way to express an everyday operation.
@@ -33,7 +33,7 @@ A primary English form and a compact or alternate form should resolve to the sam
 
 Examples of the intended direction (these are **design targets**, not claims about the current parser):
 
-```skript
+```text
 set {_roll} to a random integer between 1 and 10
 set {_roll} to a random integer from 1 to 10
 set {_roll} to random_int("loot", 1, 10) # compact compatibility alias
@@ -54,9 +54,10 @@ Typed sprite/entity handles and the named random-stream grammar are implemented 
 Coordinate pairs, sizes, colors, vectors, grouped arithmetic and explicitly constructed values are good uses of parentheses:
 
 ```skript
-move sprite "player" to (120, 80)
-create light "torch" at (8, 5)
-set {_distance} to ({_dx} * {_dx}) + ({_dy} * {_dy})
+on load:
+    move sprite "player" by (120, 80)
+    create light "torch" at (8, 5)
+    set {_distance} to ({_dx} * {_dx}) + ({_dy} * {_dy})
 ```
 
 Do not force parentheses around simple English operations just because the C++ implementation is a function. An ordinary creator should be able to write a random integer, a value's coordinate, an object's rotation, or a length without calling a Python-like helper.

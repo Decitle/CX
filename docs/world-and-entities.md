@@ -83,10 +83,11 @@ The first solver resolves swept AABB movement against solid room cells, the acti
 ### Scripted NPC path
 
 ```skript
-create path "patrol" through tiles (10, 8), (16, 8), (16, 13), (10, 13)
-set {_patrol_speed} to 1.25
-set path of "guard" to path "patrol" with speed {_patrol_speed}
-set entity "guard" avoids solid tiles to true
+on load:
+    create path "patrol" through tiles (10, 8), (16, 8), (16, 13), (10, 13)
+    set {_patrol_speed} to 1.25
+    set path of "guard" to path "patrol" with speed {_patrol_speed}
+    set entity "guard" avoids solid tiles to true
 ```
 
 The speed is tiles per second. When obstacle avoidance is enabled, the runtime uses four-neighbor breadth-first search through static non-solid cells to route each waypoint segment. This is useful for small rooms and simple patrols. It is not yet A*, a navmesh, or a dynamic steering system. Moving entities are not considered as obstacles, paths are not automatically recalculated for every world mutation, and waypoints currently live in `.cx` scripts rather than being painted in Room Studio.

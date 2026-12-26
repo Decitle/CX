@@ -114,17 +114,21 @@ The example intentionally keeps each handler explicit so a beginner can trace a 
 
 ## 7. Practice a syntax error and recover
 
-The CLI can catch a mistake before you open the game. In `examples/first_game/scripts/main.cx`, temporarily change the title's font-size line from:
+The CLI can catch a mistake before you open the game. In `examples/first_game/scripts/main.cx`, the title line lives inside the `NumberHunt` canvas. Temporarily change it from:
 
 ```skript
-create text "Number Hunt" at (40, 35) font size 28
+canvas "NumberHunt":
+    create text "Number Hunt" at (40, 35) font size 28
 ```
 
 to:
 
-```skript
-create text "Number Hunt" at (40, 35) font size "large"
+```text
+canvas "NumberHunt":
+    create text "Number Hunt" at (40, 35) font size "large"
 ```
+
+The second block is intentionally invalid CX: font size requires a numeric value. It is shown as plain text so the documentation syntax test does not mistake this expected error for a valid example.
 
 Run the same check again:
 
