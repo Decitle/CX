@@ -2276,7 +2276,7 @@ void testDiagnosticHistoryIsBoundedForParserAndRuntime() {
     {
         std::ofstream script(root / "scripts" / "main.cx");
         script << "on tick:\n"
-                  "    set engine::definitely_not_a_setting to true\n";
+                  "    set engine::ambient_light to true\n";
     }
     cx::Runtime runtime(root);
     expect(runtime.loadScripts(), "runtime diagnostic test script should load before its tick handler runs");
