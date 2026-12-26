@@ -1658,7 +1658,8 @@ on load:
     set entity "boss" max_health to 2
     set entity "boss" health to 2
     create path "patrol" through tiles (3, 3), (4, 3), (4, 4)
-    set path of "boss" to path "patrol" with speed "0.5"
+    set {_path_speed} to 1
+    set path of "boss" to path "patrol" with speed ({_path_speed} / 2)
     place tile {$stone} at (0, 0)
     if {^started} is not true:
         set {^started} to true
@@ -1672,6 +1673,8 @@ on projectile hit entity "boss":
     expect(runtime.settings().worldViewHeightTiles == 18.0F && runtime.settings().cameraFollow == "player",
            "world view height and camera target should be configurable by script");
     expect(runtime.paths().contains("patrol"), "named tile routes should be registered");
+    expect(std::abs(runtime.sprites().at("boss").pathSpeedTilesPerSecond - 0.5F) < 0.0001F,
+           "path speed should evaluate a local-variable arithmetic expression at command time");
     expect(runtime.sprites().contains("player") && runtime.sprites().contains("boss"),
            "entity creation should register both actors");
     expect(runtime.sprites().at("player").hitboxWidth == 10.0F && runtime.sprites().at("player").hitboxOffsetY == 3.0F,

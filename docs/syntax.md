@@ -659,11 +659,15 @@ The movement speed is in world pixels per second and diagonal movement is normal
 
 ```skript
 create path "patrol" through tiles (10, 8), (16, 8), (16, 13), (10, 13)
+set {_patrol_speed} to 1.25
+set path of "npc" to path "patrol" with speed {_patrol_speed}
+set path of "npc" to path "patrol" with speed 2 + 0.5
+# Legacy literal spelling remains accepted:
 set path of "npc" to path "patrol" with speed "1.25"
 set entity "npc" avoids solid tiles to true
 ```
 
-Waypoints are room tile coordinates, and path speed is in tiles per second. Avoidance uses four-neighbor breadth-first search around cells resolved as solid by the shared collision metadata rules (or the legacy filename defaults for old projects without a valid manifest). It does not yet route around moving entities or expose an in-editor waypoint painter.
+Waypoints are room tile coordinates, and path speed is a numeric expression in tiles per second. It is evaluated when the path is assigned and must produce a finite value greater than 0 and no greater than 100. Variables and arithmetic expressions are supported; the old quoted numeric literal form remains a compatibility alias. Avoidance uses four-neighbor breadth-first search around cells resolved as solid by the shared collision metadata rules (or the legacy filename defaults for old projects without a valid manifest). It does not yet route around moving entities or expose an in-editor waypoint painter.
 
 ### Projectiles and hit callbacks
 

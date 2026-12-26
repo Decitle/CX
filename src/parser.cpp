@@ -757,12 +757,14 @@ std::optional<Statement> parseStatement(const SourceLine& line, const std::files
         }
         return stmt;
     }
-    static const std::regex setPathPattern(R"PATH(^set\s+path\s+of\s+(?:entity\s+)?"([^"\n]+)"\s+to\s+path\s+"([^"\n]+)"\s+with\s+speed\s+"?([0-9]+(?:\.[0-9]+)?)"?\s*$)PATH", std::regex::icase);
+    static const std::regex setPathPattern(R"PATH(^set\s+path\s+of\s+(?:entity\s+)?"([^"\n]+)"\s+to\s+path\s+"([^"\n]+)"\s+with\s+speed\s+(?:"([0-9]+(?:\.[0-9]+)?)"|(.+?))\s*$)PATH", std::regex::icase);
     if (std::regex_match(text, entityMatch, setPathPattern)) {
         stmt.type = StatementType::SetEntityPath;
         stmt.target = lower(trim(entityMatch[1].str()));
         stmt.expression = lower(trim(entityMatch[2].str()));
-        stmt.property = trim(entityMatch[3].str());
+        // Quoted numeric literals remain accepted for compatibility. New scripts
+        // can use an ordinary numeric expression, variable, or arithmetic expression.
+        stmt.property = trim(entityMatch[3].matched ? entityMatch[3].str() : entityMatch[4].str());
         return stmt;
     }
     static const std::regex addEntityTagPattern(R"TAG(^add\s+(?:the\s+)?tag\s+"([^"\n]+)"\s+to\s+(?:the\s+)?entity\s+"([^"\n]+)"\s*$)TAG", std::regex::icase);

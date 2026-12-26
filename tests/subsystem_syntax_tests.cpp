@@ -65,6 +65,34 @@ canvas "Natural":
                "spaced anchors should normalize to the existing anchor key");
     } else expect(false, "natural canvas should contain two elements");
 }
+void testPathSpeedExpressionsAndLegacyNumberAlias() {
+    const auto program = parse(R"CX(
+on load:
+    set {_path_speed} to 2
+    set path of "npc" to path "patrol" with speed {_path_speed} / 2
+    set path of "npc" to path "patrol" with speed 1.25
+    set path of "npc" to path "patrol" with speed "0.75"
+)CX");
+    expect(program.diagnostics.empty(), "path speed should accept variables, arithmetic expressions, direct numbers, and legacy quoted numbers");
+    expect(program.handlers.size() == 1 && program.handlers[0].body.size() == 4,
+           "all path speed forms should remain statements in their original order");
+    if (program.handlers.size() == 1 && program.handlers[0].body.size() == 4) {
+        const auto& expression = program.handlers[0].body[1];
+        const auto& number = program.handlers[0].body[2];
+        const auto& legacy = program.handlers[0].body[3];
+        expect(expression.type == cx::StatementType::SetEntityPath &&
+               expression.property == "{_path_speed} / 2",
+               "path speed should preserve an arithmetic expression for runtime evaluation");
+        expect(number.type == cx::StatementType::SetEntityPath && number.property == "1.25",
+               "unquoted path speed should be stored as a numeric expression");
+        expect(legacy.type == cx::StatementType::SetEntityPath && legacy.property == "0.75",
+               "legacy quoted numeric path speed should normalize to the same numeric expression");
+    }
+    expectRejected(R"CX(
+on load:
+    set path of "npc" to path "patrol" with speed
+)CX", "path speed with a missing expression");
+}
 void testUnderscoredCompatibilityAliases() {
     const auto program = parse(R"CX(
 on load:
@@ -162,6 +190,7 @@ void testNegativeAmbiguousAndMissingContextForms() {
 int main() {
     testNaturalFormsNormalizeToExistingSemantics();
     testUnderscoredCompatibilityAliases();
+    testPathSpeedExpressionsAndLegacyNumberAlias();
     testNegativeAmbiguousAndMissingContextForms();
     if (failures != 0) {
         std::cerr << "CX_SUBSYSTEM_SYNTAX_TESTS_FAILED failures=" << failures << '\n';

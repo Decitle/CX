@@ -680,12 +680,16 @@ void Runtime::runExecution(ExecutionContext& context) {
                     runtimeError(statement, "There is no path named `" + pathName + "`.", "Define it first: create path \"" + pathName + "\" through tiles (4, 4), (8, 4)");
                     break;
                 }
-                float speed = 0.0F;
-                try { speed = std::stof(statement.property); } catch (...) { speed = 0.0F; }
-                if (!std::isfinite(speed) || speed <= 0.0F || speed > 100.0F) {
-                    runtimeError(statement, "Path speed must be between 0 and 100 tiles per second.", "Use: set path of \"npc\" to path \"patrol\" with speed \"1.25\"");
+                std::string speedError;
+                const Value speedValue = evaluateValue(statement.property, context, speedError);
+                const double evaluatedSpeed = speedValue.numberOr(std::numeric_limits<double>::quiet_NaN());
+                if (!speedError.empty() || !speedValue.isNumber() || !std::isfinite(evaluatedSpeed) ||
+                    evaluatedSpeed <= 0.0 || evaluatedSpeed > 100.0) {
+                    runtimeError(statement, "Path speed must evaluate to a finite number greater than 0 and no greater than 100 tiles per second.",
+                        "Use an unquoted number or numeric expression, for example: with speed 1.25 or with speed {_path_speed}. The legacy quoted-number form is also accepted.");
                     break;
                 }
+                const float speed = static_cast<float>(evaluatedSpeed);
                 entityTweens_.erase(id);
                 entity->second.pathName = pathName;
                 entity->second.pathWaypoint = 0;

@@ -84,7 +84,8 @@ The first solver resolves swept AABB movement against solid room cells, the acti
 
 ```skript
 create path "patrol" through tiles (10, 8), (16, 8), (16, 13), (10, 13)
-set path of "guard" to path "patrol" with speed "1.25"
+set {_patrol_speed} to 1.25
+set path of "guard" to path "patrol" with speed {_patrol_speed}
 set entity "guard" avoids solid tiles to true
 ```
 
