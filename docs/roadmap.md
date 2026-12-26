@@ -29,7 +29,7 @@ The roadmap is dependency-ordered, not a delivery-date promise. It distinguishes
 
 ### Remaining v0.11.0 gates
 
-1. Number Hunt's extracted package, manifest, packaged-CLI and target-appropriate launch checks passed on all six native targets in runs #170 and #171. Repeat this validation on the final frozen v0.11.0 head; macOS physical-device graphical testing remains a manual platform check.
+1. Number Hunt's extracted package, manifest, packaged-CLI and target-appropriate launch checks passed on all six native targets in runs #170, #171, #186 and #187. Repeat this validation on the final frozen v0.11.0 head; macOS physical-device graphical testing remains a manual platform check.
 2. Finish the exhaustive syntax-family and compatibility audit. The event and subsystem corpora cover major canonical/legacy forms, and CTest now parse-checks public documentation snippets; remaining UI/graphics/audio/settings families and their runtime/error boundaries still need a complete source-to-doc review.
 3. Align examples, beginner material, feature pages and the searchable versioned reference after canonical grammar is frozen. The release reference stays pinned to v0.10.14 until acceptance.
 4. Run final six-target CI on the final accepted head, including documentation-snippet checks and clean package extraction/launch, then present the draft for owner review.

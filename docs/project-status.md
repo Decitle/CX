@@ -4,9 +4,9 @@
 **Development milestone:** v0.11.0 Skript-first language overhaul  
 **Integration PR:** [#2 — v0.11.0-language-overhaul](https://github.com/Decitle/CX/pull/2) (open, draft, targets `main`)
 
-**Latest completed six-target CI:** [run #171](https://github.com/Decitle/CX/actions/runs/51899610395) passed Linux x86-64/ARM64, Windows x86-64/ARM64, and macOS x86-64/ARM64 for the file-drop path-validation update. It includes native builds, CTest, all-example syntax checks, package creation, extracted Number Hunt package checks, and the configured Linux/Windows graphical smoke tests. macOS uses the workflow's archive/CLI validation rather than a graphical startup test.
+**Latest completed six-target CI:** [run #187](https://github.com/Decitle/CX/actions/runs/51903361110) passed Linux x86-64/ARM64, Windows x86-64/ARM64, and macOS x86-64/ARM64. It validates the language/runtime updates, documentation-snippet CTest, all-example syntax checks, package creation, extracted Number Hunt package checks, and the public changelog/contributor-guide cleanup. Linux and Windows ran their configured graphical startup/package checks; macOS uses its configured archive/CLI package validation rather than a graphical startup test.
 
-**Current follow-up:** commit `e3dab20` adds documentation-snippet CI parsing, expression-driven path/input movement speeds, and the canonical `log` output effect. [Run #184](https://github.com/Decitle/CX/actions/runs/51901394562) is the validation for this current head and must pass before relying on those additions.
+**Current follow-up:** this status/compatibility documentation refresh is being validated by [run #188](https://github.com/Decitle/CX/actions/runs/51903799133).
 
 ## Repository state
 
@@ -45,7 +45,7 @@ The branch has moved well beyond the original v0.10.14 baseline. Its implemented
 - Cross-platform runtime packaging and six-target validation are covered by the test workflow. The package-default correction, key press/release events, mouse press/release/move events, held-button conditions and packaged Number Hunt smoke tests passed the complete six-target run #157.
 - CI now syntax-checks each standalone `.cx` example and every multi-file example project through `tools/check_examples.py`; graphical smoke tests and runtime behavior tests remain separate.
 
-Historical validation: run #144 exposed the invalid default package config; commit `79d37f2` corrected it, and run #153 validated the package change and key-release events. The latest completed six-target matrix is run #171; run #184 is validating the current branch head, including the documentation-snippet check and the latest language syntax additions. The optional physics-body first slice is a separate v0.12.0 foundation and is not being conflated with v0.11.0 language acceptance.
+Historical validation: run #144 exposed the invalid default package config; commit `79d37f2` corrected it, and run #153 validated the package change and key-release events. Runs #186 and #187 completed the current all-six-target language, documentation-snippet, package, and repository-cleanup validation. Run #188 is validating this final status/compatibility documentation refresh. The optional physics-body first slice is a separate v0.12.0 foundation and is not being conflated with v0.11.0 language acceptance.
 
 ## v0.12.0 gameplay foundations
 
@@ -68,7 +68,7 @@ Other remaining acceptance work includes:
 - The first-steps example and quickstart now demonstrate a live canvas score HUD, and the beginner/getting-started guides explain that on-screen text is distinct from developer-log output.
 - Added an asset-free first complete game, Number Hunt, with a multi-file example project, step-by-step tutorial, and runtime coverage of a full round lifecycle.
 - Expand the initial positive/negative syntax corpus across all advertised language families and compatibility aliases. The current subsystem corpus checks canonical/legacy forms, normalized parser meaning, invalid values, ambiguous anchors, missing selectors, and whitespace-only quoted event selectors. Runtime CTest coverage now checks every documented event payload field and the full implemented English comparison operator vocabulary; broader condition lifecycle cases remain part of the audit.
-- Number Hunt's package, manifest, packaged-CLI and target-appropriate launch checks have passed across the six CI targets in runs #170 and #171. Repeat those checks on the final frozen v0.11.0 head; a tagged public release remains a separate workflow.
+- Number Hunt's package, manifest, packaged-CLI and target-appropriate launch checks have passed across the six CI targets in runs #170, #171, #186 and #187. Repeat those checks on the final frozen v0.11.0 head after owner acceptance; a tagged public release remains a separate workflow.
 - Pass CI and release/package verification on the final accepted branch head.
 
 ## Documentation and public reference

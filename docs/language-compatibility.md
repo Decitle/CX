@@ -20,6 +20,10 @@ CX is not trying to replicate Minecraft-specific concepts such as Bukkit players
 
 Instead, CX uses its own portable concepts—projects, rooms, sprites, entities, canvas UI, input, animation, audio and rendering effects—with Skript-like syntax. Common operations should have English-first forms and sensible compact aliases. Coordinates and vectors may use conventional tuples such as `(x, y)`. Developer output uses `log "message"` as the canonical effect; `broadcast` and `send` remain accepted compatibility aliases and do not deliver player-facing messages.
 
+Path-follow speed accepts a numeric expression in `set path of "npc" to path "patrol" with speed {_path_speed}`. It is evaluated once when the route is assigned and must produce a finite value greater than 0 and no greater than 100 tiles per second. The older quoted numeric literal form, such as `with speed "1.25"`, remains accepted.
+
+Keyboard movement speed accepts a numeric expression in `move entity "player" using WASD at speed {movement_speed}`. It is evaluated each time the movement statement executes, so changing the variable changes movement speed during play. The value must be finite and between 0 and 100,000 world pixels per second. These expression forms do not change the separate input contract: the host updates held-key state, while press/release events represent input edges.
+
 ## Governing documents
 
 - [Language design charter](language-design.md) — binding syntax and product principles for v0.11.0.

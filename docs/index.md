@@ -45,7 +45,7 @@ Feature-specific contracts are documented under [features/](features/), includin
 
 ## Repository and release status
 
-The latest published runtime remains [v0.10.14-preview.8](https://github.com/Decitle/CX/releases/tag/v0.10.14-preview.8). The v0.11.0 Skript-first overhaul is being developed on an open draft branch and is not yet merged or released. The latest completed six-target green run is [#170](https://github.com/Decitle/CX/actions/runs/51894688236) for commit `95869e4`. Run [#171](https://github.com/Decitle/CX/actions/runs/51899610395) is validating the later file-drop path-hardening change; check [Project status](project-status.md) for the current head and release gates.
+The latest published runtime remains [v0.10.14-preview.8](https://github.com/Decitle/CX/releases/tag/v0.10.14-preview.8). The v0.11.0 Skript-first overhaul is being developed on an open draft branch and is not yet merged or released. The latest completed six-target green run is [#187](https://github.com/Decitle/CX/actions/runs/51903361110). Run [#188](https://github.com/Decitle/CX/actions/runs/51903799133) is validating the final status/compatibility documentation refresh; check [Project status](project-status.md) for the current branch head and acceptance gates.
 
 The searchable `reference.html` continues to describe v0.10.14 until the v0.11.0 language surface is accepted. The development syntax guide and audit are separate on purpose. The capability matrix distinguishes mature workflows from limited subsystems and missing engine features. For the exact repository/PR state and remaining release gates, see [Project status](project-status.md).
 
