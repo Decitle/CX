@@ -182,6 +182,48 @@ on load:
            "BFS should refuse a one-cell corridor when its only connecting tile is explicitly solid");
 }
 
+void testNegativeRoomOverlayCoordinatesAreRejected() {
+    for (const std::string point : {"-1, 0", "0, -1"}) {
+        TemporaryProject project("negative-overlay-" + point);
+        project.texture("grass");
+        const std::string room = R"JSON({
+  "schema": "cx-room", "version": 1, "name": "negative_overlay", "width": 1, "height": 1,
+  "tiles": [["grass"]],
+  "overlays": [{"x": )JSON" + point.substr(0, point.find(',')) +
+            R"JSON(, "y": )JSON" + point.substr(point.find(',') + 2) +
+            R"JSON(, "texture": "grass", "layer": "foreground"}]
+})JSON";
+        project.write("rooms/negative_overlay.room.json", room);
+        cx::RoomManager manager(project.root());
+        std::string error;
+        expect(!manager.loadRoom("negative_overlay", error),
+               "negative overlay cell coordinates must be rejected");
+        expect(error.find("inside the room") != std::string::npos,
+               "negative overlay errors should identify the room bounds");
+    }
+}
+
+void testNegativeRoomEntranceCoordinatesAreRejected() {
+    for (const std::string point : {"-1, 0", "0, -1"}) {
+        TemporaryProject project("negative-entrance-" + point);
+        project.texture("grass");
+        const std::string room = R"JSON({
+  "schema": "cx-room", "version": 1, "name": "negative_entrance", "width": 1, "height": 1,
+  "tiles": [["grass"]],
+  "entrances": {"spawn": {"x": )JSON" + point.substr(0, point.find(',')) +
+            R"JSON(, "y": )JSON" + point.substr(point.find(',') + 2) +
+            R"JSON(}}
+})JSON";
+        project.write("rooms/negative_entrance.room.json", room);
+        cx::RoomManager manager(project.root());
+        std::string error;
+        expect(!manager.loadRoom("negative_entrance", error),
+               "negative entrance coordinates must be rejected");
+        expect(error.find("Entrance") != std::string::npos,
+               "negative entrance errors should identify the entrance field");
+    }
+}
+
 void testMalformedRoomCollisionGridDoesNotLoad() {
     TemporaryProject project("bad-room");
     project.texture("stone");
@@ -208,6 +250,8 @@ int main() {
         testInvalidManifestIsRejectedAsAWhole();
     testDuplicateNormalizedTextureIdsRejectWholeManifest();
         testRuntimePathfindingUsesRoomCollisionOverrides();
+        testNegativeRoomOverlayCoordinatesAreRejected();
+        testNegativeRoomEntranceCoordinatesAreRejected();
         testMalformedRoomCollisionGridDoesNotLoad();
         std::cout << "CX_ROOM_COLLISION_TESTS_OK\n";
         return 0;

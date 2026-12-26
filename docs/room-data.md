@@ -43,8 +43,8 @@ The room name in JSON is descriptive metadata; scripts load the file by its file
 | tiles | Yes | Row-major grid with exactly height rows and width cells per row. Each cell is a texture ID or null for an empty cell. |
 | tileScales | No | Row-major numeric matrix matching tiles; each value is 0.25–4.0. Omit it to use 1.0 everywhere. |
 | tileCollision | No | Row-major matrix matching tiles; values are "inherit", "solid", "none", or null (treated as inherit). |
-| overlays | No | Array of transparent overlay records with integer x/y, a valid texture ID, and optional layer. |
-| entrances | No | Object mapping entrance names to in-bounds integer x/y tile coordinates. |
+| overlays | No | Array of transparent overlay records with non-negative in-bounds integer x/y, a valid texture ID, and optional layer. |
+| entrances | No | Object mapping entrance names to non-negative in-bounds integer x/y tile coordinates. |
 
 Texture IDs refer to image basenames under assets/textures/. For example, the ID grass refers to assets/textures/grass.png. Use consistent lowercase IDs and filenames when projects may move between case-sensitive and case-insensitive filesystems.
 
