@@ -12,7 +12,7 @@ on press key "I":
 on file drop:
     if mouse cursor is over button "sound_import_btn":
         set {buttonsound1::%{project1}%} to {_dropped_file}
-        set {import_status} to "Sound imported for profile {project1}."
+        set {import_status} to "File path stored; audio format is checked only when playback is requested."
     else:
         set {import_status} to "Drop the file directly on the Import Sound button."
 

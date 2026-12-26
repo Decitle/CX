@@ -1,32 +1,28 @@
 # Project status
 
 **Published release:** [v0.10.14-preview.8](https://github.com/Decitle/CX/releases/tag/v0.10.14-preview.8)  
-**Development milestone:** v0.11.0 Skript-like language overhaul  
-**Integration PR:** [#2 — v0.11.0-language-overhaul](https://github.com/Decitle/CX/pull/2) (open, draft, targets `main`)  
-**Latest completed six-target CI before the current documentation cleanup:** [run #162](https://github.com/Decitle/CX/actions/runs/51857331527) — all six native targets passed (Linux x86-64/ARM64, macOS ARM64/x86-64, Windows x86-64/ARM64). This run validated the prior branch head `6414b1b8`; the follow-up documentation cleanup will receive its own CI run.
+**Development milestone:** v0.11.0 Skript-first language overhaul  
+**Integration PR:** [#2 — v0.11.0-language-overhaul](https://github.com/Decitle/CX/pull/2) (open, draft, targets `main`)
 
-**Package validation (run #144):** [GitHub Actions run 51685298298](https://github.com/Decitle/CX/actions/runs/51685298298) built the native targets and passed CTest on the observed Linux and Windows jobs, but those jobs failed the extracted Number Hunt launch check because the package generator wrote `{}` as `config.json`. CX's configuration reader accepts a multiline object with one quoted setting per line, not an empty one-line object. The newline-only fix in `92d9bf9` corrected the file ending but not its contents.
+**Latest completed six-target CI:** [run #170](https://github.com/Decitle/CX/actions/runs/51894688236) passed Linux x86-64/ARM64, Windows x86-64/ARM64, and macOS x86-64/ARM64 for commit `95869e4`. It includes CTest, all-example syntax checks, native packaging, extracted Number Hunt package checks, and the configured graphical smoke tests.
 
-**Follow-up changes:** key-release events were added in [commit `def94f5`](https://github.com/Decitle/CX/commit/def94f503fb5034c631b6d5e84f2e2291c877fc7); the package-default correction landed in [commit `79d37f2`](https://github.com/Decitle/CX/commit/79d37f2b02ad30fd41808a9864c7fbb989887bd8); [commit `9987292`](https://github.com/Decitle/CX/commit/99872921037ec9629e9a650c0ed5f7f35f1d6447) registers the key-edge runtime regression; and commits [`cc8fe36`](https://github.com/Decitle/CX/commit/cc8fe3663f09c486f3170e1287d485c2c0df6b75), [`961261c`](https://github.com/Decitle/CX/commit/961261c41ead4b2335716b6e4dfc9aa37547137f), [`893e27f`](https://github.com/Decitle/CX/commit/893e27f6ae6b0cf5ed80e8a12e540d671e418bf1), and [`14e7a51`](https://github.com/Decitle/CX/commit/14e7a51f12cb056bccb838df2738523d3aa24d2c) add mouse input, regression tests, held-button conditions and the test API correction. Runs #154 and #157 validate the mouse layer; #157 is the current full six-target green run.
-
-**CI gate:** the valid default package configuration, key press/release events, mouse press/release/move events, held-button conditions and package smoke checks are verified by the full six-target run #157.
-
-**First-run setup:** the regular graphical build uses CMake's defaults; no CX-specific configuration flags are required. An empty project folder is scaffolded automatically, `config.json` is optional, and the getting-started guide now explains that a creator can begin with a folder and a `.cx` script.
-
-## Mouse input increment (validated)
-
-The current increment adds `on press mouse button`, `on release mouse button`, and `on mouse move`, with equivalent `when`/past-tense aliases. Event locals capture window-pixel `{_mouse_x}`/`{_mouse_y}`, canonical `{_mouse_button}`, and signed `{_mouse_delta_x}`/`{_mouse_delta_y}`. `mouse button "LEFT" is down` / `is held` can be polled from any condition block, including `on tick:`. Held-button state is separate from edge notifications and is cleared on focus loss. The SFML host maps native pointer events into the runtime while preserving existing canvas-button clicks. Parser and runtime regressions passed in all six targets in run #157. Run #160 additionally validates the focus-loss pointer-delta reset and the screen-effect documentation correction. The preferred `on file drop:` spelling and `{_dropped_file}` local are implemented; `on file dropped:`, `on file attach:`, `on file attached:`, and `{_attached_file}` remain compatibility aliases. The host integration is optional and native desktop file dropping is currently available only on Linux X11/XWayland; the CLI `/attach` route exercises the same runtime payload on other hosts. The event delivers a resolved filesystem path as a CX string; it does not read or parse file contents. There is no built-in extension/MIME/encoding/size filter or general text-file read API yet. The current audio-import example stores any dropped regular-file path and only attempts audio loading at playback, so it demonstrates path handoff rather than validated import. The runtime's current `is_regular_file` check does not independently prove read access, and filesystem absolute-path conversion errors still need explicit handling.
-
-Automatic dragging is intentionally not included yet. The next design slice should provide stable canvas-element identity, pointer capture, parent-relative transforms, hit-testing and explicit screen-to-world conversion before exposing a high-level draggable property. This avoids conflating UI pixels with camera-transformed room coordinates.
+**Current follow-up:** commit `82e7698` hardens file-drop path validation. [Run #171](https://github.com/Decitle/CX/actions/runs/51899610395) is the six-target validation for that change; its result must be reviewed before this update is considered fully verified.
 
 ## Repository state
 
-The repository has two branches:
+- `main` remains the v0.10.14 release line. The v0.11.0 branch is unmerged and contains the active language overhaul.
+- The development branch is synchronized with `main` and remains isolated behind draft PR #2.
+- The PR must stay a draft until syntax acceptance, public documentation, examples, clean package checks, and owner review are complete. Do not tag or publish v0.11.0 based on an isolated change or a green CI run.
 
-- `main` remains the published v0.10.14 line and has not been modified by the v0.11.0 work.
-- `v0.11.0-language-overhaul` contains the active development work and is the head of draft PR #2. The development branch remains ahead of `main` with no commits behind. The ahead count changes as the active work progresses; the branch remains unmerged, and `main` is still the published v0.10.14 line.
+## Mouse and desktop file-drop input
 
-The branches are **not merged**. That is intentional. PR #2 must remain a draft until the language acceptance work, documentation, examples, compatibility coverage, release verification and owner review are complete. Do not tag or publish v0.11.0 based on one isolated syntax improvement or a green CI run.
+The mouse API supports press, release and movement events, normalized button names, held-state conditions, window-pixel coordinates and deltas. Focus loss clears held state without fabricating release events. Desktop file drop is a separate optional native integration, currently available only through the Linux X11/XWayland adapter; `/attach` simulates the same runtime event on other hosts.
+
+The file-drop event delivers an absolute filesystem path, not file contents. The runtime now checks path resolution errors, normalizes lexical components, rejects non-regular files, and attempts to open the file for reading before dispatch. It does not read or retain file contents, validate an extension/MIME family, or guarantee the path will remain available when a script later uses it. Missing-path and directory rejection have regression coverage. Windows/macOS native drag-and-drop, target-level file filters, and a general text-file reader remain unimplemented.
+
+## Current validation gate
+
+A green native matrix covers builds, CTest, syntax checking, packaging and the smoke tests configured in CI. It does not prove physical-device rendering quality or native macOS/Windows file-drop integration. The v0.11.0 searchable release reference remains pinned to v0.10.14 until the final language surface is accepted.
 
 ## What is implemented on the development branch
 
@@ -47,7 +43,7 @@ The branch has moved well beyond the original v0.10.14 baseline. Its implemented
 - Cross-platform runtime packaging and six-target validation are covered by the test workflow. The package-default correction, key press/release events, mouse press/release/move events, held-button conditions and packaged Number Hunt smoke tests passed the complete six-target run #157.
 - CI now syntax-checks each standalone `.cx` example and every multi-file example project through `tools/check_examples.py`; graphical smoke tests and runtime behavior tests remain separate.
 
-Historical validation: run #144 exposed the invalid default package config; commit `79d37f2` corrected it, and run #153 validated the package change and key-release events. The latest full six-target matrix is run #157. The optional physics-body first slice is a separate v0.12.0 foundation and is not being conflated with v0.11.0 language acceptance.
+Historical validation: run #144 exposed the invalid default package config; commit `79d37f2` corrected it, and run #153 validated the package change and key-release events. The latest completed six-target matrix is run #170 on commit `95869e4`; run #171 is validating the later file-drop path-hardening change. The optional physics-body first slice is a separate v0.12.0 foundation and is not being conflated with v0.11.0 language acceptance.
 
 ## v0.12.0 gameplay foundations
 
