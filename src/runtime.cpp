@@ -607,14 +607,51 @@ bool Runtime::mouseButtonDown(std::string_view button) const {
 void Runtime::clickButton(std::string buttonId) { fire(EventType::ButtonClick, lower(trim(buttonId))); }
 
 void Runtime::attachFile(std::filesystem::path filePath, float mouseX, float mouseY) {
-    if (filePath.is_relative()) filePath = projectRoot_ / filePath;
-    std::error_code ec;
-    if (!std::filesystem::is_regular_file(filePath, ec) || ec) {
-        appendDiagnostic(diagnostics_, {false, "<file attach>", 0, "The attached path is not a readable regular file: `" + filePath.string() + "`.",
-            "Drag a file (not a folder) onto an open canvas button, or use `/attach \"/path/to/file\" x y` to test the event.", 1, 1});
+    const auto reject = [&](const std::string& reason) {
+        appendDiagnostic(diagnostics_, {false, "<file attach>", 0, reason + ": `" + filePath.string() + "`.",
+            "Provide an existing regular file that the engine process can open for reading. "
+            "The event supplies its absolute path; it does not read the file contents. "
+            "Use `/attach \"/path/to/file\" x y` to test the event.", 1, 1});
+    };
+
+    if (filePath.empty()) {
+        reject("The attached path is empty");
         return;
     }
-    fireFileAttach(std::filesystem::absolute(filePath, ec), mouseX, mouseY);
+    if (filePath.is_relative()) filePath = projectRoot_ / filePath;
+
+    // Resolve once, check the error code, and normalize lexical components before
+    // validating or exposing the path to scripts. The previous implementation passed
+    // the error-code overload's result straight to dispatch even if absolute() failed.
+    std::error_code ec;
+    auto absolutePath = std::filesystem::absolute(filePath, ec);
+    if (ec) {
+        reject("Could not resolve the attached path (" + ec.message() + ")");
+        return;
+    }
+    absolutePath = absolutePath.lexically_normal();
+
+    ec.clear();
+    const bool regularFile = std::filesystem::is_regular_file(absolutePath, ec);
+    if (ec) {
+        reject("Could not inspect the attached path (" + ec.message() + ")");
+        return;
+    }
+    if (!regularFile) {
+        reject("The attached path is not a regular file");
+        return;
+    }
+
+    // is_regular_file() does not prove read access. Try opening without loading any
+    // bytes so the event's documented path-only behavior stays cheap and explicit.
+    std::ifstream readableFile(absolutePath, std::ios::binary);
+    if (!readableFile.is_open()) {
+        reject("The attached file cannot be opened for reading");
+        return;
+    }
+    readableFile.close();
+
+    fireFileAttach(absolutePath, mouseX, mouseY);
 }
 
 // Dispatch an event that belongs to the loaded program as a whole (for example,

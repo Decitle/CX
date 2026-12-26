@@ -139,6 +139,25 @@ on file drop:
     expect(runtime.getGlobal("drop_count").numberOr(0.0) == 3.0,
            "grid-layout file attachment should dispatch exactly one event");
 
+    // Invalid drops must not dispatch handlers. A directory is not a file, and a
+    // missing path must be rejected before the event exposes it to scripts.
+    const auto invalidRoot = root / "invalid-inputs";
+    std::filesystem::create_directories(invalidRoot / "scripts");
+    std::filesystem::create_directories(invalidRoot / "folder");
+    writeText(invalidRoot / "scripts" / "main.cx", R"CX(
+set {drop_count} to 0
+on file drop:
+    add 1 to {drop_count}
+)CX");
+    cx::Runtime invalidRuntime(invalidRoot);
+    expect(invalidRuntime.loadScripts(), "invalid file-drop fixture should load");
+    invalidRuntime.attachFile("missing.txt", 0.0F, 0.0F);
+    invalidRuntime.attachFile("folder", 0.0F, 0.0F);
+    expect(invalidRuntime.getGlobal("drop_count").numberOr(0.0) == 0.0,
+           "missing paths and directories must not dispatch file-drop handlers");
+    expect(invalidRuntime.hasErrors(),
+           "rejected file-drop paths should produce diagnostics");
+
     expect(!runtime.hasErrors(), "valid file-attachment context should not produce runtime diagnostics");
     std::filesystem::remove_all(root);
 
