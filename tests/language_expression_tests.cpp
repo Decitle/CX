@@ -241,7 +241,9 @@ if {items::*} does not contain "red":
     const bool loaded = runtime.loadScripts();
     if (!loaded) {
         for (const auto& diagnostic : runtime.diagnostics())
-            std::cerr << "CONDITION FIXTURE DIAGNOSTIC: " << diagnostic.message << '\n';
+            std::cerr << "CONDITION FIXTURE DIAGNOSTIC line=" << diagnostic.line
+                      << " source=" << diagnostic.sourceLineText
+                      << " message=" << diagnostic.message << '\n';
     }
     expect(loaded, "Skript-style comparison and membership conditions should load");
     expect(!runtime.hasErrors(), "valid English comparison and list conditions should not diagnose");

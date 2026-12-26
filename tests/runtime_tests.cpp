@@ -720,7 +720,7 @@ void testRuntimeDoesNotImmediatelyOverwriteMalformedCsv() {
     }
     {
         std::ofstream script(root / "scripts" / "main.cx");
-        script << "on load:\n    broadcast \\\"loaded\\\"\n";
+        script << "on load:\n    broadcast \"loaded\"\n";
     }
 
     cx::Runtime runtime(root);
