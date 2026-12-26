@@ -68,12 +68,12 @@ The shared `RoomDefinition::isSolidTile` resolver is used by static solid-tile m
 
 When this v0.10.6 tile-metadata feature shipped, tweens still used their original pass-through behavior. Since v0.10.10, tweens have a separate collision-response setting: `ignore` remains the default for compatibility, while `stop` and `slide` sweep against these resolved solid tiles, the room boundary, and eligible explicitly marked entity blockers. See [Tween collision responses](tween-collision-responses.md) for that later contract.
 
-## Room Studio
+## Editing the collision grid
 
-The Room Studio Collision tool paints `inherit`, `solid`, or `none` on a cell. Blue cells represent explicit solids; amber cells represent explicit non-solids; unmarked/default cells inherit the asset. Right-clicking a cell restores `inherit`. The tool supports empty-cell blockers, undo snapshots, room resizing, load/save and round-trip validation. Placing or clearing a base tile resets that cell to inherit, so a one-off override is not accidentally carried onto a different tile.
+Edit the row-major tileCollision matrix in the room's cx-room JSON document. It must have exactly the same dimensions as tiles. Use inherit for the texture default, solid to force a blocker, and none to force passability. A null cell is also treated as inherit.
 
-The `/api/textures` palette response exposes each texture's effective default. A malformed manifest is returned as a warning and falls back to legacy defaults. The save endpoint validates the collision matrix before writing and uses the existing same-directory temporary-file/replace path; invalid input does not overwrite the previous room.
+The native format and all optional room fields are described in [Room data and authoring](../room-data.md). The old Room Studio utility can paint this matrix, but it is optional legacy tooling rather than a required authoring workflow.
 
 ## Boundaries and next work
 
-The v0.10.6 milestone did not add per-pixel shapes, rotated polygons, one-way platforms, dynamic moving obstacles, object-attached collision, or triggers encoded in room cells. Later increments added tween-only stop/slide collision responses and a first fixed-tick AABB physics-body solver; they do not turn the room tile metadata into a general rigid-body system. Room-cell overrides remain authored in room JSON/Room Studio rather than through a dedicated script property setter. See [the engine roadmap](../roadmap.md) for the remaining collision and authoring priorities.
+The v0.10.6 milestone did not add per-pixel shapes, rotated polygons, one-way platforms, dynamic moving obstacles, object-attached collision, or triggers encoded in room cells. Later increments added tween-only stop/slide collision responses and a first fixed-tick AABB physics-body solver; they do not turn the room tile metadata into a general rigid-body system. Room-cell overrides remain authored in the canonical room JSON rather than through a dedicated script property setter. See [the engine roadmap](../roadmap.md) for the remaining collision and authoring priorities.
