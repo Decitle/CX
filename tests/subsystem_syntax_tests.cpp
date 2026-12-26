@@ -107,6 +107,12 @@ void testNegativeAmbiguousAndMissingContextForms() {
         {R"CX(on load:
     set beam "shaft" endpoint glow radius to 180
 )CX", "unknown beam property"},
+        {R"CX(on press mouse button "   ":
+    set {pressed} to true
+)CX", "mouse-press event with a whitespace-only button selector"},
+        {R"CX(on release mouse button "SIDE":
+    set {released} to true
+)CX", "mouse-release event with an unsupported button selector"},
         {R"CX(on projectile hit:
     set {damage} to {_hit_damage}
 )CX", "projectile-hit without target selector"},

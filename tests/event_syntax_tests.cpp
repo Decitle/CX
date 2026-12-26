@@ -122,6 +122,37 @@ on mouse move:
 on mouse moved:
     set {mouse_moved_seen} to true
 
+on press mouse button "LMB":
+    set {left_lmb_seen} to true
+on press mouse button "BUTTON1":
+    set {left_button1_seen} to true
+on press mouse button "MOUSE1":
+    set {left_mouse1_seen} to true
+on release mouse button "RMB":
+    set {right_rmb_seen} to true
+on release mouse button "BUTTON2":
+    set {right_button2_seen} to true
+on release mouse button "MOUSE2":
+    set {right_mouse2_seen} to true
+on press mouse button "MMB":
+    set {middle_mmb_seen} to true
+on press mouse button "BUTTON3":
+    set {middle_button3_seen} to true
+on press mouse button "MOUSE3":
+    set {middle_mouse3_seen} to true
+on release mouse button "X1":
+    set {extra1_x1_seen} to true
+on release mouse button "BUTTON4":
+    set {extra1_button4_seen} to true
+on release mouse button "MOUSE4":
+    set {extra1_mouse4_seen} to true
+on press mouse button "X2":
+    set {extra2_x2_seen} to true
+on press mouse button "BUTTON5":
+    set {extra2_button5_seen} to true
+on press mouse button "MOUSE5":
+    set {extra2_mouse5_seen} to true
+
 on click button "resume":
     set {resume_seen} to true
 on button click "settings":
@@ -136,12 +167,19 @@ when button "save" is clicked:
 
     const auto program = cx::ScriptParser{}.parseText(source);
     expect(program.diagnostics.empty(), "all canonical event headers and documented aliases should parse without diagnostics");
-    expect(program.handlers.size() == 55, "every event declaration should produce one handler");
+    expect(program.handlers.size() == 70, "every event declaration should produce one handler");
 
     const auto countType = [&](cx::EventType type) {
         return static_cast<std::size_t>(std::count_if(
             program.handlers.begin(), program.handlers.end(),
             [type](const cx::EventHandler& handler) { return handler.type == type; }));
+    };
+    const auto countSelector = [&](cx::EventType type, const std::string& selector) {
+        return static_cast<std::size_t>(std::count_if(
+            program.handlers.begin(), program.handlers.end(),
+            [&](const cx::EventHandler& handler) {
+                return handler.type == type && handler.selector == selector;
+            }));
     };
     const auto hasEvent = [&](cx::EventType type, const std::string& selector,
                               const std::string& secondarySelector = std::string()) {
@@ -186,10 +224,15 @@ when button "save" is clicked:
     expect(hasEvent(cx::EventType::KeyRelease, "ESCAPE"), "escape release aliases should canonicalize consistently");
     expect(countType(cx::EventType::KeyRelease) == 6, "all documented key-release forms should map to key release");
 
-    expect(countType(cx::EventType::MousePress) == 4, "mouse-press aliases should map to mouse press");
+    expect(countType(cx::EventType::MousePress) == 13, "canonical names and all documented left/right/middle/extra-button aliases should map to mouse press");
+    expect(countSelector(cx::EventType::MousePress, "LEFT") == 5, "PRIMARY, LMB, BUTTON1, and MOUSE1 should all normalize to LEFT");
+    expect(countSelector(cx::EventType::MousePress, "MIDDLE") == 4, "MMB, BUTTON3, and MOUSE3 should all normalize to MIDDLE");
+    expect(countSelector(cx::EventType::MousePress, "EXTRA2") == 3, "X2, BUTTON5, and MOUSE5 should all normalize to EXTRA2");
     expect(hasEvent(cx::EventType::MousePress, "LEFT"), "left mouse press should canonicalize to LEFT");
     expect(hasEvent(cx::EventType::MousePress, "EXTRA1"), "BUTTON4 should canonicalize to EXTRA1");
-    expect(countType(cx::EventType::MouseRelease) == 4, "mouse-release aliases should map to mouse release");
+    expect(countType(cx::EventType::MouseRelease) == 10, "canonical names and documented right/extra-button aliases should map to mouse release");
+    expect(countSelector(cx::EventType::MouseRelease, "RIGHT") == 4, "SECONDARY, RMB, BUTTON2, and MOUSE2 should all normalize to RIGHT");
+    expect(countSelector(cx::EventType::MouseRelease, "EXTRA1") == 3, "X1, BUTTON4, and MOUSE4 should all normalize to EXTRA1");
     expect(hasEvent(cx::EventType::MouseRelease, "RIGHT"), "SECONDARY should canonicalize to RIGHT for release");
     expect(hasEvent(cx::EventType::MouseRelease, "EXTRA2"), "BUTTON5 should canonicalize to EXTRA2");
     expect(countType(cx::EventType::MouseMove) == 2, "mouse-move aliases should map to the shared event");
