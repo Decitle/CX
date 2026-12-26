@@ -650,10 +650,11 @@ on load:
     set team of entity "player" to "adventurer"
 
 on tick:
-    move entity "player" using WASD at speed 170
+    set {movement_speed} to 170
+    move entity "player" using WASD at speed {movement_speed}
 ```
 
-The movement speed is in world pixels per second and diagonal movement is normalized. A spritesheet declaration gives frame width/height in pixels and the frame grid dimensions. This build advances the frame while moving and uses eight directional rows. Hitboxes are AABBs; hitbox dimensions are followed by an offset from the entity origin. Health can be read with `health of entity "player"` and `max health of entity "player"`, and can be assigned with the matching `set <property> of entity <object> to <number>` form. Both setters keep `{entity::name::health}` and `{entity::name::max_health}` synchronized for existing UI scripts. The legacy `set entity "player" health/max_health to ...` form remains supported.
+The movement speed is a numeric expression in world pixels per second; it is reevaluated each time the statement runs, so a variable can change it during play. It must evaluate to a finite value from 0 through 100,000. Diagonal movement is normalized. A spritesheet declaration gives frame width/height in pixels and the frame grid dimensions. This build advances the frame while moving and uses eight directional rows. Hitboxes are AABBs; hitbox dimensions are followed by an offset from the entity origin. Health can be read with `health of entity "player"` and `max health of entity "player"`, and can be assigned with the matching `set <property> of entity <object> to <number>` form. Both setters keep `{entity::name::health}` and `{entity::name::max_health}` synchronized for existing UI scripts. The legacy `set entity "player" health/max_health to ...` form remains supported.
 
 ### NPC paths and obstacle avoidance
 

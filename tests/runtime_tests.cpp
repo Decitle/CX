@@ -1655,6 +1655,10 @@ on load:
     create entity "boss" with texture {$boss}
     set entity "boss" size to (16, 16)
     set entity "boss" position to (64, 32)
+    create entity "walker" with texture {$player}
+    set entity "walker" size to (16, 16)
+    set entity "walker" position to (120, 128)
+    set {movement_speed} to 80
     set entity "boss" max_health to 2
     set entity "boss" health to 2
     create path "patrol" through tiles (3, 3), (4, 3), (4, 4)
@@ -1664,6 +1668,8 @@ on load:
     if {^started} is not true:
         set {^started} to true
         fire projectile from "player" toward "boss" with texture {$orb} speed 5 damage 1
+on tick:
+    move entity "walker" using WASD at speed {movement_speed} * 2
 on projectile hit entity "boss":
     set {hit_received} to true
 )CX";
@@ -1675,12 +1681,19 @@ on projectile hit entity "boss":
     expect(runtime.paths().contains("patrol"), "named tile routes should be registered");
     expect(std::abs(runtime.sprites().at("boss").pathSpeedTilesPerSecond - 0.5F) < 0.0001F,
            "path speed should evaluate a local-variable arithmetic expression at command time");
-    expect(runtime.sprites().contains("player") && runtime.sprites().contains("boss"),
-           "entity creation should register both actors");
+    expect(runtime.sprites().contains("player") && runtime.sprites().contains("boss") &&
+           runtime.sprites().contains("walker"),
+           "entity creation should register all actors");
     expect(runtime.sprites().at("player").hitboxWidth == 10.0F && runtime.sprites().at("player").hitboxOffsetY == 3.0F,
            "entity collision boxes should preserve configured dimensions and offsets");
     expect(runtime.rooms().activeRoom() && runtime.rooms().activeRoom()->tileAt(0, 0) == "stone",
            "script-driven tile placement should update the active room");
+    const float walkerStartX = runtime.sprites().at("walker").x;
+    runtime.pressKey("D");
+    runtime.tick();
+    runtime.releaseKey("D");
+    expect(runtime.sprites().at("walker").x > walkerStartX,
+           "input movement should evaluate a variable-based arithmetic speed expression at runtime");
     for (int i = 0; i < 40; ++i) runtime.tick();
     expect(runtime.getGlobal("hit_received").truthy(), "projectile collision should dispatch the matching hit event");
     expect(runtime.sprites().at("boss").health == 1, "projectiles should apply damage to the target entity");

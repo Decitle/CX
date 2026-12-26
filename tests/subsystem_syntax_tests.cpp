@@ -72,11 +72,14 @@ on load:
     set path of "npc" to path "patrol" with speed {_path_speed} / 2
     set path of "npc" to path "patrol" with speed 1.25
     set path of "npc" to path "patrol" with speed "0.75"
+on tick:
+    move entity "npc" using WASD at speed {_path_speed} * 80
+    move entity "npc" using arrows at speed 120
 )CX");
-    expect(program.diagnostics.empty(), "path speed should accept variables, arithmetic expressions, direct numbers, and legacy quoted numbers");
-    expect(program.handlers.size() == 1 && program.handlers[0].body.size() == 4,
-           "all path speed forms should remain statements in their original order");
-    if (program.handlers.size() == 1 && program.handlers[0].body.size() == 4) {
+    expect(program.diagnostics.empty(), "path and movement speed should accept variables, arithmetic expressions, direct numbers, and legacy quoted path numbers");
+    expect(program.handlers.size() == 2 && program.handlers[0].body.size() == 4 && program.handlers[1].body.size() == 2,
+           "path and movement speed forms should be retained under their respective event handlers");
+    if (program.handlers.size() == 2 && program.handlers[0].body.size() == 4) {
         const auto& expression = program.handlers[0].body[1];
         const auto& number = program.handlers[0].body[2];
         const auto& legacy = program.handlers[0].body[3];
@@ -88,10 +91,22 @@ on load:
         expect(legacy.type == cx::StatementType::SetEntityPath && legacy.property == "0.75",
                "legacy quoted numeric path speed should normalize to the same numeric expression");
     }
+    if (program.handlers.size() == 2 && program.handlers[1].body.size() == 2) {
+        const auto& wasd = program.handlers[1].body[0];
+        const auto& arrows = program.handlers[1].body[1];
+        expect(wasd.type == cx::StatementType::MoveEntityInput && wasd.expression == "{_path_speed} * 80",
+               "WASD movement should preserve a variable-based arithmetic speed expression");
+        expect(arrows.type == cx::StatementType::MoveEntityInput && arrows.expression == "120",
+               "arrow-key movement should continue accepting an unquoted numeric speed");
+    }
     expectRejected(R"CX(
 on load:
     set path of "npc" to path "patrol" with speed
 )CX", "path speed with a missing expression");
+    expectRejected(R"CX(
+on tick:
+    move entity "npc" using WASD at speed
+)CX", "movement input with a missing speed expression");
 }
 void testUnderscoredCompatibilityAliases() {
     const auto program = parse(R"CX(

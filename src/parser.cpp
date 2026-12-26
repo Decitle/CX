@@ -985,7 +985,7 @@ std::optional<Statement> parseStatement(const SourceLine& line, const std::files
               "Use: cancel tween for entity \"boulder\"");
         return std::nullopt;
     }
-    static const std::regex moveEntityInputPattern(R"INPUT(^move\s+entity\s+"([^"\n]+)"\s+using\s+(wasd|arrows)\s+at\s+speed\s+([0-9]+(?:\.[0-9]+)?)\s*$)INPUT", std::regex::icase);
+    static const std::regex moveEntityInputPattern(R"INPUT(^move\s+entity\s+"([^"\n]+)"\s+using\s+(wasd|arrows)\s+at\s+speed\s+(.+?)\s*$)INPUT", std::regex::icase);
     if (std::regex_match(text, entityMatch, moveEntityInputPattern)) {
         stmt.type = StatementType::MoveEntityInput;
         stmt.target = lower(trim(entityMatch[1].str()));

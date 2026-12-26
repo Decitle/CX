@@ -1313,8 +1313,16 @@ void Runtime::runExecution(ExecutionContext& context) {
                 const std::string id=lower(trim(statement.target));
                 auto found=sprites_.find(id);
                 if(found==sprites_.end() || !found->second.entity) { runtimeError(statement,"There is no entity named `"+id+"`.","Create it first using create entity \""+id+"\" with texture {$hero}."); break; }
-                float speed=0.0F; try { speed=std::stof(statement.expression); } catch (...) { speed=0.0F; }
-                if(!std::isfinite(speed)||speed<0.0F||speed>100000.0F) { runtimeError(statement,"Input movement speed must be between 0 and 100,000 pixels per second.","Use: move entity \"player\" using WASD at speed 170"); break; }
+                std::string speedError;
+                const Value speedValue = evaluateValue(statement.expression, context, speedError);
+                const double evaluatedSpeed = speedValue.numberOr(std::numeric_limits<double>::quiet_NaN());
+                if (!speedError.empty() || !speedValue.isNumber() || !std::isfinite(evaluatedSpeed) ||
+                    evaluatedSpeed < 0.0 || evaluatedSpeed > 100000.0) {
+                    runtimeError(statement, "Input movement speed must evaluate to a finite number from 0 to 100,000 pixels per second.",
+                        "Use an unquoted number or numeric expression, for example: at speed 170 or at speed {movement_speed}. The expression is reevaluated each time this command runs.");
+                    break;
+                }
+                const float speed = static_cast<float>(evaluatedSpeed);
                 float dx=0.0F,dy=0.0F;
                 if(statement.property=="wasd") {
                     if (keyDown("A")) dx -= 1.0F;
