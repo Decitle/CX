@@ -295,6 +295,17 @@ if(CX_BUILD_TESTS)
         add_test(NAME cx-release-assets-verifier-tests
                  COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_verify_release_assets.py)
         set_tests_properties(cx-release-assets-verifier-tests PROPERTIES TIMEOUT 30)
+        # Keep public script examples in the documentation parseable as the grammar evolves.
+        # The checker uses cx-cli --check, so it validates syntax without executing snippets
+        # or requiring their illustrative assets and runtime state.
+        add_test(NAME cx-documentation-snippet-tests
+                 COMMAND ${Python3_EXECUTABLE}
+                         ${CMAKE_CURRENT_SOURCE_DIR}/tools/check_documentation_snippets.py
+                         --cli $<TARGET_FILE:cx-cli>
+                         --docs ${CMAKE_CURRENT_SOURCE_DIR}/docs
+                         --extra ${CMAKE_CURRENT_SOURCE_DIR}/README.md
+                         --repo-root ${CMAKE_CURRENT_SOURCE_DIR})
+        set_tests_properties(cx-documentation-snippet-tests PROPERTIES TIMEOUT 120)
         if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND TARGET cx-engine)
             add_test(NAME cx-wayland-no-xwayland-guard-tests
                      COMMAND ${Python3_EXECUTABLE}
