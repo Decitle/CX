@@ -139,6 +139,16 @@ on file drop:
     expect(runtime.getGlobal("drop_count").numberOr(0.0) == 3.0,
            "grid-layout file attachment should dispatch exactly one event");
 
+    // Empty files are still readable regular files. The path is normalized before
+    // validation, and no attempt is made to interpret or load the file's contents.
+    writeText(root / "empty.txt", "");
+    runtime.attachFile("missing/../empty.txt", 40.0F, 40.0F);
+    const auto expectedEmptyPath = std::filesystem::absolute(root / "empty.txt").lexically_normal().string();
+    expect(runtime.getGlobal("dropped_path").toString() == expectedEmptyPath,
+           "a zero-byte regular file should be accepted and its normalized absolute path supplied");
+    expect(runtime.getGlobal("drop_count").numberOr(0.0) == 4.0,
+           "a valid zero-byte file should dispatch exactly one file-drop event");
+
     // Invalid drops must not dispatch handlers. A directory is not a file, and a
     // missing path must be rejected before the event exposes it to scripts.
     const auto invalidRoot = root / "invalid-inputs";
@@ -151,6 +161,7 @@ on file drop:
 )CX");
     cx::Runtime invalidRuntime(invalidRoot);
     expect(invalidRuntime.loadScripts(), "invalid file-drop fixture should load");
+    invalidRuntime.attachFile({}, 0.0F, 0.0F);
     invalidRuntime.attachFile("missing.txt", 0.0F, 0.0F);
     invalidRuntime.attachFile("folder", 0.0F, 0.0F);
     expect(invalidRuntime.getGlobal("drop_count").numberOr(0.0) == 0.0,
