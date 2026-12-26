@@ -233,6 +233,39 @@ std::optional<OperatorMatch> findOperator(std::string_view expression,
 
 // Keep comparison tokens shared between condition parsing and scalar expression
 // evaluation. A comparison is a boolean Value when it appears in a value expression.
+
+std::optional<OperatorMatch> findLogicalOrOperator(std::string_view expression) {
+    static constexpr std::string_view token = " or ";
+    const std::string lowered = lower(expression);
+    bool inString = false;
+    bool escaped = false;
+    int braceDepth = 0;
+    int parenDepth = 0;
+    for (std::size_t i = 0; i + token.size() <= lowered.size(); ++i) {
+        const char ch = expression[i];
+        if (escaped) { escaped = false; continue; }
+        if (ch == '\\' && inString) { escaped = true; continue; }
+        if (ch == '"') { inString = !inString; continue; }
+        if (inString) continue;
+        if (ch == '{') { ++braceDepth; continue; }
+        if (ch == '}' && braceDepth > 0) { --braceDepth; continue; }
+        if (braceDepth > 0) continue;
+        if (ch == '(') { ++parenDepth; continue; }
+        if (ch == ')' && parenDepth > 0) { --parenDepth; continue; }
+        if (parenDepth > 0) continue;
+        if (lowered.compare(i, token.size(), token) != 0) continue;
+
+        const std::string left = trim(std::string_view(lowered).substr(0, i));
+        const std::string right = trim(std::string_view(lowered).substr(i + token.size()));
+        const bool comparisonGlue =
+            (left.ends_with("greater than") || left.ends_with("less than")) &&
+            startsWithInsensitive(right, "equal to ");
+        if (comparisonGlue) continue;
+        return OperatorMatch{i, token.size(), "or"};
+    }
+    return std::nullopt;
+}
+
 const std::vector<std::pair<std::string, std::string>>& comparisonOperators() {
     static const std::vector<std::pair<std::string, std::string>> operators = {
         {" is greater than or equal to ", ">="}, {" is less than or equal to ", "<="},
@@ -1511,8 +1544,9 @@ bool Runtime::evaluateCondition(std::string_view rawExpression, const ExecutionC
         return true;
     }
 
-    static const std::vector<std::pair<std::string, std::string>> orOps = {{" or ", "or"}};
-    if (const auto op = findOperator(expression, orOps)) {
+    // "or" is also part of the comparison phrases "greater than or equal to"
+    // and "less than or equal to"; do not split those phrases as boolean logic.
+    if (const auto op = findLogicalOrOperator(expression)) {
         bool left = false, right = false;
         if (!evaluateCondition(std::string_view(expression).substr(0, op->position), context, left, error)) return false;
         if (left) { result = true; return true; }

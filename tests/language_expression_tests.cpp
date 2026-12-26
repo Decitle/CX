@@ -190,6 +190,10 @@ set {score} to 8
 set {items::*} to "blue", "green", 3
 if {score} greater than 7:
     set {plain_greater_than} to true
+if {score} is greater than or equal to 8 or {score} is less than 0:
+    set {compound_comparison_or} to true
+if {score} is greater than 7 and {score} is less than 9:
+    set {compound_comparison_and} to true
 if {score} is higher than 7:
     set {higher_than} to true
 if {score} bigger than 7:
@@ -248,6 +252,10 @@ if {items::*} does not contain "red":
     expect(loaded, "Skript-style comparison and membership conditions should load");
     expect(!runtime.hasErrors(), "valid English comparison and list conditions should not diagnose");
     expect(runtime.getGlobal("plain_greater_than").truthy(), "plain greater-than wording should work");
+    expect(runtime.getGlobal("compound_comparison_or").truthy(),
+           "greater-than-or-equal must not be split at its internal or when used in a boolean condition");
+    expect(runtime.getGlobal("compound_comparison_and").truthy(),
+           "comparison expressions should still compose with boolean and");
     expect(runtime.getGlobal("higher_than").truthy(), "higher-than is a greater-than alias");
     expect(runtime.getGlobal("bigger_than").truthy(), "bigger-than is a greater-than alias");
     expect(runtime.getGlobal("larger_than").truthy(), "larger-than is a greater-than alias");
