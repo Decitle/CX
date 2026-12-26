@@ -88,7 +88,7 @@ reset {player_name}
 toggle {game_started}
 ```
 
-Basic values are numbers, booleans, `none`, quoted text, and variable references. Values inside quoted strings are interpolated. Initialize number variables before using arithmetic for clear behavior. `give amount to {variable}` is an alias for `add amount to {variable}`; `reset {variable}` clears one variable or an entire list namespace, like `delete`/`clear`.
+Basic values are numbers, booleans, `none`, quoted text, and variable references. Values inside quoted strings are interpolated. Multi-word literal text must be placed in double quotes; an unknown unquoted phrase is not treated as a valid string. Single-token unquoted words remain accepted temporarily for compatibility. The runtime reports incomplete arithmetic, unmatched grouping/variable delimiters, and unknown function calls rather than silently storing those expressions as text. `cx-cli --check` currently checks parser grammar only and does not evaluate all runtime expression values, so it may not report these errors until the script is executed; this remains a v0.11.0 validation gap. Initialize number variables before using arithmetic for clear behavior. `give amount to {variable}` is an alias for `add amount to {variable}`; `reset {variable}` clears one variable or an entire list namespace, like `delete`/`clear`.
 
 ### Output to the developer log
 

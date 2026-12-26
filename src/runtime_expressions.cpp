@@ -1219,10 +1219,6 @@ Value Runtime::evaluateValue(std::string_view rawExpression, const ExecutionCont
         if (!evaluateCondition(expression, context, comparisonResult, error)) return {};
         return Value(comparisonResult);
     }
-    if (expression.find('{') != std::string::npos || expression.find('}') != std::string::npos) {
-        error = "Variables must be written as {name}, and text containing variables must be inside quotes.";
-        return {};
-    }
     // Unknown multi-word text is almost always a missing pair of quotes or a
     // misspelled expression. Keep single-token bare values as a temporary
     // compatibility form, but do not silently turn malformed syntax into data.
@@ -1261,6 +1257,10 @@ Value Runtime::evaluateValue(std::string_view rawExpression, const ExecutionCont
         error = "A variable reference has an unmatched brace.";
         return {};
     }
+    if (expression.find('{') != std::string::npos || expression.find('}') != std::string::npos) {
+        error = "Variables must be written as {name}, and text containing variables must be inside quotes.";
+        return {};
+    }
 
     const std::string cleanedExpression = trim(expression);
     if (!cleanedExpression.empty()) {
@@ -1296,7 +1296,7 @@ Value Runtime::evaluateValue(std::string_view rawExpression, const ExecutionCont
     const bool hasWhitespace = std::any_of(cleanedExpression.begin(), cleanedExpression.end(),
         [](unsigned char ch) { return std::isspace(ch); });
     if (hasWhitespace) {
-        error = "Unquoted text with spaces is not a valid expression. Put text inside double quotes, for example: \\"banana split\\".";
+        error = "Unquoted text with spaces is not a valid expression. Enclose multi-word text in double quotes.";
         return {};
     }
     return Value(expression);
