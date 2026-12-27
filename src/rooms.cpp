@@ -424,8 +424,8 @@ std::string RoomManager::normalizeId(std::string_view raw) {
     if (id.ends_with(".room.json")) id.resize(id.size() - std::string(".room.json").size());
     std::string normalized;
     normalized.reserve(id.size());
-    for (const char raw : id) {
-        const auto c = static_cast<unsigned char>(raw);
+    for (const char sourceCharacter : id) {
+        const auto c = static_cast<unsigned char>(sourceCharacter);
         if (std::isalnum(c) || c == '_' || c == '-') normalized.push_back(static_cast<char>(c));
     }
     return normalized;
