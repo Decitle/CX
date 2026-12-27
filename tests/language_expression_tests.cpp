@@ -847,7 +847,7 @@ void testMalformedExpressionsDoNotBecomeTextValues() {
             for (const auto& diagnostic : runtime.diagnostics()) {
                 std::cerr << "MALFORMED EXPRESSION DIAGNOSTIC line=" << diagnostic.line
                           << " source=" << diagnostic.sourceLineText
-                          << " message=" << diagnostic.message << '\\n';
+                          << " message=" << diagnostic.message << '\n';
             }
         }
         expect(hasExpectedDiagnostic, "malformed expression should explain the syntax problem: " + expression);

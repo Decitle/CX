@@ -6,7 +6,7 @@
 
 **Latest completed six-target CI:** [run #187](https://github.com/Decitle/CX/actions/runs/51903361110) passed Linux x86-64/ARM64, Windows x86-64/ARM64, and macOS x86-64/ARM64. It validates the language/runtime updates, documentation-snippet CTest, all-example syntax checks, package creation, extracted Number Hunt package checks, and the public changelog/contributor-guide cleanup. Linux and Windows ran their configured graphical startup/package checks; macOS uses its configured archive/CLI package validation rather than a graphical startup test.
 
-**Current follow-up:** this status/compatibility documentation refresh is being validated by [run #188](https://github.com/Decitle/CX/actions/runs/51903799133).
+**Latest validation attempt:** [run #204](https://github.com/Decitle/CX/actions/runs/52186830540) passed builds and CTest on all six native targets, along with the completed platform-specific syntax and graphical startup checks. Five targets completed their package checks. Windows ARM64 launched the extracted game and passed its packaged CLI check, but temporary-directory cleanup then hit a file-sharing violation on `cx-engine.exe`. The development branch now terminates the Windows process tree and retries transient executable locks; a fresh CI run must verify this correction before the matrix is considered green.
 
 ## Repository state
 
@@ -45,7 +45,7 @@ The branch has moved well beyond the original v0.10.14 baseline. Its implemented
 - Cross-platform runtime packaging and six-target validation are covered by the test workflow. The package-default correction, key press/release events, mouse press/release/move events, held-button conditions and packaged Number Hunt smoke tests passed the complete six-target run #157.
 - CI now syntax-checks each standalone `.cx` example and every multi-file example project through `tools/check_examples.py`; graphical smoke tests and runtime behavior tests remain separate.
 
-Historical validation: run #144 exposed the invalid default package config; commit `79d37f2` corrected it, and run #153 validated the package change and key-release events. Runs #186 and #187 completed the current all-six-target language, documentation-snippet, package, and repository-cleanup validation. Run #188 is validating this final status/compatibility documentation refresh. The optional physics-body first slice is a separate v0.12.0 foundation and is not being conflated with v0.11.0 language acceptance.
+Historical validation: run #144 exposed the invalid default package config; commit `79d37f2` corrected it, and run #153 validated the package change and key-release events. Runs #186 and #187 completed the all-six-target language, documentation-snippet, package, and repository-cleanup validation. Run #203 later exposed a test-fixture error: `true` is a valid numeric value for `engine::ambient_light`, so the diagnostic-history test did not generate an error; commit `005a616` changed the fixture to non-numeric text. Run #204 confirmed six-target builds and CTest, then identified the Windows ARM64 package-cleanup lock described above. The current branch hardens process-tree shutdown and cleanup retries; fresh CI is still required. The optional physics-body first slice is a separate v0.12.0 foundation and is not being conflated with v0.11.0 language acceptance.
 
 ## v0.12.0 gameplay foundations
 

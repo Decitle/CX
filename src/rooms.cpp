@@ -175,7 +175,8 @@ std::string textureIdFromPath(const std::filesystem::path& path) {
     std::string id = lower(path.stem().string());
     std::string out;
     out.reserve(id.size());
-    for (const unsigned char c : id) {
+    for (const char raw : id) {
+        const auto c = static_cast<unsigned char>(raw);
         if (std::isalnum(c) || c == '_' || c == '-') out.push_back(static_cast<char>(c));
         else if (std::isspace(c)) out.push_back('_');
     }
@@ -423,7 +424,8 @@ std::string RoomManager::normalizeId(std::string_view raw) {
     if (id.ends_with(".room.json")) id.resize(id.size() - std::string(".room.json").size());
     std::string normalized;
     normalized.reserve(id.size());
-    for (const unsigned char c : id) {
+    for (const char raw : id) {
+        const auto c = static_cast<unsigned char>(raw);
         if (std::isalnum(c) || c == '_' || c == '-') normalized.push_back(static_cast<char>(c));
     }
     return normalized;

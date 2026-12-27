@@ -824,11 +824,11 @@ int main(int argc, char** argv) {
                     }
                     if (clicked) break;
                 }
-            } else if (const auto* mouse = event->getIf<sf::Event::MouseButtonReleased>()) {
-                currentMouseX = static_cast<float>(mouse->position.x);
-                currentMouseY = static_cast<float>(mouse->position.y);
+            } else if (const auto* releasedMouse = event->getIf<sf::Event::MouseButtonReleased>()) {
+                currentMouseX = static_cast<float>(releasedMouse->position.x);
+                currentMouseY = static_cast<float>(releasedMouse->position.y);
                 if (!consoleDrawerOpen && !consoleFocused) {
-                    const auto buttonName = mouseButtonName(mouse->button);
+                    const auto buttonName = mouseButtonName(releasedMouse->button);
                     if (!buttonName.empty()) {
                         runtime.clearDiagnostics();
                         runtime.releaseMouseButton(buttonName, currentMouseX, currentMouseY);

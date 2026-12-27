@@ -626,7 +626,8 @@ struct SaveManifest {
 
 std::uint64_t hashBytes(std::string_view bytes) {
     std::uint64_t hash = 14695981039346656037ULL;
-    for (const unsigned char byte : bytes) {
+    for (const char raw : bytes) {
+        const auto byte = static_cast<unsigned char>(raw);
         hash ^= static_cast<std::uint64_t>(byte);
         hash *= 1099511628211ULL;
     }

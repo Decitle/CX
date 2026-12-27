@@ -139,7 +139,7 @@ The count-prefix/plural form is implemented and validated on the development bra
 - Full guides clearly distinguish **currently supported syntax** from **planned v0.11.0 target syntax**.
 - Every language feature gets at least one runnable script example, a concise scope/lifetime explanation, an error example and a regression test.
 - Examples should sound like useful game scripts, not a collection of artificial parser demonstrations.
-- All player-facing dialogue, narration, tutorials and prompts remain authored by the game creator. The engine supplies capabilities, not a game's words.
+- All player-facing dialogue, narration, tutorials and interactive text remain authored by the game creator. The engine supplies capabilities, not a game's words.
 
 ## v0.11.0 acceptance gate
 

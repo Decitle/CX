@@ -1359,7 +1359,8 @@ std::vector<Runtime::ListEntry> Runtime::listEntries(std::string_view rawWildcar
     auto numericKey = [](std::string_view key, std::uint64_t& value) {
         if (key.empty()) return false;
         value = 0;
-        for (const unsigned char c : key) {
+        for (const char raw : key) {
+            const auto c = static_cast<unsigned char>(raw);
             if (!std::isdigit(c)) return false;
             value = value * 10U + static_cast<std::uint64_t>(c - '0');
         }

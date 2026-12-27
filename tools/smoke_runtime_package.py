@@ -192,6 +192,46 @@ def check_cli(cli: Path, runtime: Path, timeout: float = 30.0) -> None:
         raise RuntimeError(f"Packaged cx-cli --check exited with code {result.returncode}.")
 
 
+def stop_process_tree(process: subprocess.Popen, timeout: float = 3.0) -> None:
+    """Stop a smoke-tested application and any child processes it launched."""
+    if os.name == "nt" and process.poll() is None:
+        # Terminating only the Popen root can leave a child holding the extracted
+        # executable open on Windows, especially after the graphical host starts.
+        try:
+            subprocess.run(
+                ["taskkill", "/PID", str(process.pid), "/T", "/F"],
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                check=False,
+                timeout=timeout,
+            )
+        except subprocess.TimeoutExpired:
+            # Fall through to the direct process termination below.
+            pass
+
+    if process.poll() is None:
+        process.terminate()
+    try:
+        process.wait(timeout=timeout)
+    except subprocess.TimeoutExpired:
+        process.kill()
+        process.wait(timeout=timeout)
+
+
+def cleanup_temporary_directory(directory: Path, attempts: int = 6) -> None:
+    """Remove extracted package files, retrying brief Windows sharing violations."""
+    for attempt in range(attempts):
+        try:
+            shutil.rmtree(directory)
+            return
+        except OSError as exc:
+            winerror = getattr(exc, "winerror", None)
+            retryable = os.name == "nt" and winerror in {5, 32, 33}
+            if not retryable or attempt + 1 >= attempts:
+                raise
+            time.sleep(min(0.25 * (2 ** attempt), 2.0))
+
+
 def check_graphical(engine: Path, runtime: Path, seconds: float) -> None:
     """Confirm the packaged graphical application stays alive for a short launch window."""
     duration = max(1.0, seconds)
@@ -220,13 +260,7 @@ def check_graphical(engine: Path, runtime: Path, seconds: float) -> None:
                 time.sleep(0.1)
             print(f"Packaged graphical runtime stayed open for {duration:.1f} seconds.")
         finally:
-            if process.poll() is None:
-                process.terminate()
-                try:
-                    process.wait(timeout=3)
-                except subprocess.TimeoutExpired:
-                    process.kill()
-                    process.wait(timeout=3)
+            stop_process_tree(process)
 
 
 def main() -> int:
@@ -238,14 +272,17 @@ def main() -> int:
     args = parser.parse_args()
 
     try:
-        with tempfile.TemporaryDirectory(prefix="cx-package-smoke-") as temporary:
-            root = Path(temporary) / "extracted"
+        temporary = Path(tempfile.mkdtemp(prefix="cx-package-smoke-"))
+        try:
+            root = temporary / "extracted"
             extract_archive(args.archive.resolve(), root)
             runtime, engine, cli = verify_package(root, args.target)
             check_cli(cli.resolve(), runtime.resolve())
             if not args.skip_graphical:
                 check_graphical(engine.resolve(), runtime.resolve(), args.seconds)
             print(f"Runtime package smoke test passed: {args.target} ({args.archive.name})")
+        finally:
+            cleanup_temporary_directory(temporary)
     except (OSError, RuntimeError, ValueError, json.JSONDecodeError, tarfile.TarError, zipfile.BadZipFile) as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 1

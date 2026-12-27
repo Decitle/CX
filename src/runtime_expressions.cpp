@@ -994,7 +994,7 @@ Value Runtime::evaluateValue(std::string_view rawExpression, const ExecutionCont
                 error = "formatNumber expects a numeric first argument.";
                 return {};
             }
-            const double number = numberValue.numberOr();
+            const double formattedValue = numberValue.numberOr();
             std::string pattern;
             if (rawArgs.size() == 2) {
                 const Value patternValue = evaluateValue(rawArgs[1], context, error);
@@ -1002,10 +1002,10 @@ Value Runtime::evaluateValue(std::string_view rawExpression, const ExecutionCont
                 if (!patternValue.isString()) return {};
                 pattern = patternValue.toString();
             } else {
-                pattern = std::isfinite(number) && std::trunc(number) != number ? "###,###.##" : "###,###";
+                pattern = std::isfinite(formattedValue) && std::trunc(formattedValue) != formattedValue ? "###,###.##" : "###,###";
             }
-            if (std::isnan(number)) return Value("NaN");
-            if (std::isinf(number)) return Value(number < 0.0 ? "-Infinity" : "Infinity");
+            if (std::isnan(formattedValue)) return Value("NaN");
+            if (std::isinf(formattedValue)) return Value(formattedValue < 0.0 ? "-Infinity" : "Infinity");
             const auto decimalPoint = pattern.find('.');
             if (decimalPoint != std::string::npos && pattern.find('.', decimalPoint + 1) != std::string::npos) return {};
             const std::string integerPattern = pattern.substr(0, decimalPoint);
@@ -1035,7 +1035,7 @@ Value Runtime::evaluateValue(std::string_view rawExpression, const ExecutionCont
             if (maximumFractionDigits > 12U) return {};
             std::ostringstream stream;
             stream.imbue(std::locale::classic());
-            stream << std::fixed << std::setprecision(static_cast<int>(maximumFractionDigits)) << std::abs(number);
+            stream << std::fixed << std::setprecision(static_cast<int>(maximumFractionDigits)) << std::abs(formattedValue);
             std::string rendered = stream.str();
             const auto point = rendered.find('.');
             std::string integerPart = rendered.substr(0, point);
@@ -1047,7 +1047,7 @@ Value Runtime::evaluateValue(std::string_view rawExpression, const ExecutionCont
                 for (std::ptrdiff_t pos = static_cast<std::ptrdiff_t>(integerPart.size()) - 3; pos > 0; pos -= 3)
                     integerPart.insert(static_cast<std::size_t>(pos), 1, ',');
             }
-            std::string result = (std::signbit(number) ? "-" : "") + integerPart;
+            std::string result = (std::signbit(formattedValue) ? "-" : "") + integerPart;
             if (!fractionalPart.empty()) result += "." + fractionalPart;
             return Value(std::move(result));
         }

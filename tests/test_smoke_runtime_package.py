@@ -127,6 +127,38 @@ class RuntimePackageSmokeTests(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, "target mismatch"):
             smoke.verify_package(package, "windows-x86_64")
 
+    def test_windows_shutdown_terminates_the_process_tree(self) -> None:
+        process = mock.Mock()
+        process.pid = 4321
+        process.poll.side_effect = [None, 0]
+        process.wait.return_value = 0
+        with (
+            mock.patch.object(smoke.os, "name", "nt"),
+            mock.patch.object(smoke.subprocess, "run") as taskkill,
+        ):
+            smoke.stop_process_tree(process)
+        taskkill.assert_called_once_with(
+            ["taskkill", "/PID", "4321", "/T", "/F"],
+            stdout=smoke.subprocess.DEVNULL,
+            stderr=smoke.subprocess.DEVNULL,
+            check=False,
+            timeout=3.0,
+        )
+        process.terminate.assert_not_called()
+        process.wait.assert_called_once_with(timeout=3.0)
+
+    def test_windows_cleanup_retries_a_sharing_violation(self) -> None:
+        locked = PermissionError("file is being used by another process")
+        locked.winerror = 32
+        with (
+            mock.patch.object(smoke.os, "name", "nt"),
+            mock.patch.object(smoke.shutil, "rmtree", side_effect=[locked, None]) as remove,
+            mock.patch.object(smoke.time, "sleep") as sleep,
+        ):
+            smoke.cleanup_temporary_directory(self.root)
+        self.assertEqual(remove.call_count, 2)
+        sleep.assert_called_once_with(0.25)
+
     def test_cli_check_invokes_packaged_executable_and_project(self) -> None:
         package = self.root / "source"
         package.mkdir()

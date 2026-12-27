@@ -367,7 +367,8 @@ std::string normalizeCommandWords(std::string value) {
     std::string normalized;
     normalized.reserve(value.size());
     bool pendingSeparator = false;
-    for (const unsigned char ch : value) {
+    for (const char raw : value) {
+        const auto ch = static_cast<unsigned char>(raw);
         if (std::isspace(ch) || ch == '-') { pendingSeparator = !normalized.empty(); continue; }
         if (pendingSeparator && !normalized.empty()) normalized.push_back('_');
         pendingSeparator = false;
