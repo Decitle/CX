@@ -10,10 +10,10 @@ permissions:
   contents: read
 
 concurrency:
-  # Isolate each commit's native matrix. A hosted runner can remain queued for
-  # an extended period; it must not block later commits or their other targets.
-  group: cx-ci-${{ github.ref }}-${{ github.sha }}
-  cancel-in-progress: false
+  # Keep only the newest native validation run for this branch. Earlier commits
+  # are superseded by the latest source tree and should not occupy runner slots.
+  group: cx-ci-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build:
