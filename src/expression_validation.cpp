@@ -506,7 +506,10 @@ private:
                     definition.parameters.begin(), definition.parameters.end(),
                     [](const ScriptParameter& parameter) { return !parameter.hasDefault; }));
                 if (arguments.size() < required || arguments.size() > definition.parameters.size()) {
-                    error = "Function " + function + " has the wrong number of arguments.";
+                    const std::size_t expected = arguments.size() < required
+                        ? required : definition.parameters.size();
+                    error = "Function " + function + " expects " + std::to_string(expected) +
+                            " argument(s), but received " + std::to_string(arguments.size()) + ".";
                     return false;
                 }
             } else if (!validateBuiltinArity(function, arguments.size(), error)) {
@@ -697,6 +700,19 @@ private:
         return validateValue(expression, error, depth + 1);
     }
 
+    bool validateDuration(std::string_view raw, std::string& error) {
+        static const std::regex durationPattern(
+            R"EXPR(^\s*(.+?)\s*(milliseconds?|msecs?|ms|seconds?|secs?|s|ticks?|tick|minutes?|mins?|m|hours?|hrs?|h)\s*$)EXPR",
+            std::regex::icase);
+        std::smatch match;
+        const std::string duration = trimText(raw);
+        if (!std::regex_match(duration, match, durationPattern)) {
+            error = "A duration needs a value followed by a time unit such as milliseconds or seconds.";
+            return false;
+        }
+        return validateValue(match[1].str(), error, 0);
+    }
+
     bool validatePair(std::string_view raw, std::string& error, bool encoded = false) {
         const auto value = trimText(raw);
         if (encoded) {
@@ -847,19 +863,80 @@ private:
                 else if (statement.property == "hitbox")
                     valid = validatePair(statement.expression, error, true);
                 break;
-            case StatementType::AddWaveLayer: {
-                static const std::regex layerArguments(
-                    R"ARGS(^(?:frequency\s+(.+?)\s+)?amplitude\s+(.+?)(?:\s+phase\s+(.+?))?(?:\s+seed\s+(.+?))?\s*$)ARGS",
-                    std::regex::icase);
-                std::smatch match;
-                if (!std::regex_match(statement.expression, match, layerArguments)) {
-                    error = "Wave layer parameters could not be read.";
+            case StatementType::CreateWave:
+                valid = value(statement.expression) && value(statement.property);
+                break;
+            case StatementType::SetWaveEnvelope: {
+                const auto components = splitTopLevel(statement.expression);
+                if (components.size() != 4) {
+                    error = "A wave envelope requires attack, decay, sustain, and release values.";
                     valid = false;
                 } else {
-                    for (int capture = 1; capture <= 4 && valid; ++capture) {
-                        if (match[capture].matched)
-                            valid = value(trimText(match[capture].str()));
+                    for (const auto& component : components) {
+                        if (!value(component)) { valid = false; break; }
                     }
+                }
+                break;
+            }
+            case StatementType::AddWaveLayer: {
+                const std::string parameters = trimText(statement.expression);
+                static const std::array<std::string_view, 4> keys{
+                    "frequency", "amplitude", "phase", "seed"
+                };
+                std::map<std::string, std::string> parsed;
+                bool quoted = false;
+                bool escaped = false;
+                int braces = 0;
+                int parentheses = 0;
+                std::vector<std::pair<std::size_t, std::string>> markers;
+                for (std::size_t i = 0; i < parameters.size(); ++i) {
+                    const char ch = parameters[i];
+                    if (escaped) { escaped = false; continue; }
+                    if (ch == '\\' && quoted) { escaped = true; continue; }
+                    if (ch == '"') { quoted = !quoted; continue; }
+                    if (quoted) continue;
+                    if (ch == '{') { ++braces; continue; }
+                    if (ch == '}' && braces > 0) { --braces; continue; }
+                    if (braces > 0) continue;
+                    if (ch == '(') { ++parentheses; continue; }
+                    if (ch == ')' && parentheses > 0) { --parentheses; continue; }
+                    if (parentheses > 0) continue;
+                    if (i > 0 && !std::isspace(static_cast<unsigned char>(parameters[i - 1]))) continue;
+                    for (const auto key : keys) {
+                        const auto end = i + key.size();
+                        if (end <= parameters.size() &&
+                            lowerText(std::string_view(parameters).substr(i, key.size())) == key &&
+                            end < parameters.size() &&
+                            std::isspace(static_cast<unsigned char>(parameters[end])) &&
+                            (i == 0 || std::isspace(static_cast<unsigned char>(parameters[i - 1])))) {
+                            markers.emplace_back(i, std::string(key));
+                            break;
+                        }
+                    }
+                }
+                if (markers.empty() || markers.front().first != 0) {
+                    error = "Wave parameters must start with frequency or amplitude.";
+                    valid = false;
+                    break;
+                }
+                for (std::size_t i = 0; i < markers.size() && valid; ++i) {
+                    const auto valueStart = markers[i].first + markers[i].second.size();
+                    const auto valueEnd = i + 1 < markers.size() ? markers[i + 1].first : parameters.size();
+                    const auto operand = trimText(std::string_view(parameters).substr(valueStart, valueEnd - valueStart));
+                    if (operand.empty() || !parsed.emplace(markers[i].second, operand).second) {
+                        error = "Wave parameters must each have one non-empty expression.";
+                        valid = false;
+                        break;
+                    }
+                    valid = value(operand);
+                }
+                if (valid && !parsed.contains("amplitude")) {
+                    error = "A waveform layer requires an amplitude expression.";
+                    valid = false;
+                }
+                if (valid && statement.property != "noise" && !parsed.contains("frequency")) {
+                    error = "This waveform layer requires a frequency expression.";
+                    valid = false;
                 }
                 break;
             }
@@ -869,27 +946,14 @@ private:
                 break;
             case StatementType::FadeScreen:
                 if (statement.property == "to_opacity")
-                    valid = value(statement.expression) && value(statement.secondaryExpression);
-                else {
-                    static const std::regex durationPattern(
-                        R"EXPR(^\s*(.+?)\s*(milliseconds?|msecs?|ms|seconds?|secs?|s|ticks?|tick|minutes?|mins?|m|hours?|hrs?|h)\s*$)EXPR",
-                        std::regex::icase);
-                    std::smatch match;
-                    if (std::regex_match(statement.expression, match, durationPattern))
-                        valid = value(match[1].str());
-                    else { error = "A screen fade duration needs a value and a time unit."; valid = false; }
-                }
+                    valid = value(statement.expression) && validateDuration(statement.secondaryExpression, error);
+                else
+                    valid = validateDuration(statement.expression, error);
                 break;
-            case StatementType::ShakeScreen: {
-                static const std::regex durationPattern(
-                    R"EXPR(^\s*(.+?)\s*(milliseconds?|msecs?|ms|seconds?|secs?|s|ticks?|tick|minutes?|mins?|m|hours?|hrs?|h)\s*$)EXPR",
-                    std::regex::icase);
-                std::smatch match;
-                if (std::regex_match(statement.expression, match, durationPattern))
-                    valid = value(match[1].str()) && value(statement.secondaryExpression);
-                else { error = "A screen shake duration needs a value and a time unit."; valid = false; }
+            case StatementType::ShakeScreen:
+                valid = validateDuration(statement.expression, error) &&
+                        value(statement.secondaryExpression);
                 break;
-            }
             default:
                 break;
         }

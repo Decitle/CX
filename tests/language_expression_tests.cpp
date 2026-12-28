@@ -914,8 +914,12 @@ on tick:
     create beam "validator_beam" from (0, 0) to (10, 20) using {$beam}
     set beam "validator_beam" end to (30, 40)
     set beam "validator_beam" tint to (255, 230, 190)
-    add sine wave to "tone" frequency {tone_hz} * 2 amplitude {volume} / 2 phase {phase} + 1 seed {noise_seed}
-    add noise wave to "wind" amplitude {volume} seed {noise_seed}
+    fade screen to opacity 0.35 over 400 milliseconds
+    shake screen for 250 milliseconds with amplitude 0.2
+    create wave "validator_tone" duration 0.05 sample rate 8000
+    add sine wave to "validator_tone" frequency {tone_hz} * 2 amplitude {volume} / 2 phase {phase}
+    add noise wave to "validator_tone" amplitude {volume} seed {noise_seed}
+    set wave "validator_tone" envelope attack 0.002 decay 0.01 sustain 0.7 release 0.01
 )CX");
     const auto validProgram = parser.parseDirectory(validRoot / "scripts");
     expect(!cx::hasErrors(validProgram.diagnostics),
