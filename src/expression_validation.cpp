@@ -3,7 +3,6 @@
 #include <algorithm>
 #include <array>
 #include <cctype>
-#include <map>
 #include <optional>
 #include <regex>
 #include <string>
@@ -346,6 +345,10 @@ private:
         if (depth > 64) { error = "Expression nesting exceeds 64 levels."; return false; }
         const std::string expression = trimText(raw);
         if (expression.empty()) { error = "A value is missing after the command or operator."; return false; }
+        if (expression == "+" || expression == "-") {
+            error = "A standalone arithmetic sign is not a value; provide a number or expression after it.";
+            return false;
+        }
         if (!balancedExpression(expression, error)) return false;
         if (expression.size() >= 2 && expression.front() == '"' && expression.back() == '"')
             return validateQuoted(expression, error, depth);
@@ -985,64 +988,23 @@ private:
                 break;
             }
             case StatementType::AddWaveLayer: {
-                const std::string parameters = trimText(statement.expression);
-                static const std::array<std::string_view, 4> keys{
-                    "frequency", "amplitude", "phase", "seed"
-                };
-                std::map<std::string, std::string> parsed;
-                bool quoted = false;
-                bool escaped = false;
-                int braces = 0;
-                int parentheses = 0;
-                std::vector<std::pair<std::size_t, std::string>> markers;
-                for (std::size_t i = 0; i < parameters.size(); ++i) {
-                    const char ch = parameters[i];
-                    if (escaped) { escaped = false; continue; }
-                    if (ch == '\\' && quoted) { escaped = true; continue; }
-                    if (ch == '"') { quoted = !quoted; continue; }
-                    if (quoted) continue;
-                    if (ch == '{') { ++braces; continue; }
-                    if (ch == '}' && braces > 0) { --braces; continue; }
-                    if (braces > 0) continue;
-                    if (ch == '(') { ++parentheses; continue; }
-                    if (ch == ')' && parentheses > 0) { --parentheses; continue; }
-                    if (parentheses > 0) continue;
-                    if (i > 0 && !std::isspace(static_cast<unsigned char>(parameters[i - 1]))) continue;
-                    for (const auto key : keys) {
-                        const auto end = i + key.size();
-                        if (end <= parameters.size() &&
-                            lowerText(std::string_view(parameters).substr(i, key.size())) == key &&
-                            end < parameters.size() &&
-                            std::isspace(static_cast<unsigned char>(parameters[end])) &&
-                            (i == 0 || std::isspace(static_cast<unsigned char>(parameters[i - 1])))) {
-                            markers.emplace_back(i, std::string(key));
-                            break;
-                        }
-                    }
-                }
-                if (markers.empty() || markers.front().first != 0) {
-                    error = "Wave parameters must start with frequency or amplitude.";
+                static const std::regex layerArguments(
+                    R"ARGS(^(?:frequency\s+(.+?)\s+)?amplitude\s+(.+?)(?:\s+phase\s+(.+?))?(?:\s+seed\s+(.+?))?\s*$)ARGS",
+                    std::regex::icase);
+                std::smatch match;
+                if (!std::regex_match(statement.expression, match, layerArguments)) {
+                    error = "Wave layer parameters could not be read. Use frequency first (when present), then amplitude, optional phase, and optional seed.";
                     valid = false;
                     break;
                 }
-                for (std::size_t i = 0; i < markers.size() && valid; ++i) {
-                    const auto valueStart = markers[i].first + markers[i].second.size();
-                    const auto valueEnd = i + 1 < markers.size() ? markers[i + 1].first : parameters.size();
-                    const auto operand = trimText(std::string_view(parameters).substr(valueStart, valueEnd - valueStart));
-                    if (operand.empty() || !parsed.emplace(markers[i].second, operand).second) {
-                        error = "Wave parameters must each have one non-empty expression.";
-                        valid = false;
-                        break;
-                    }
-                    valid = value(operand);
-                }
-                if (valid && !parsed.contains("amplitude")) {
-                    error = "A waveform layer requires an amplitude expression.";
+                if (statement.property != "noise" && !match[1].matched) {
+                    error = "Sine, square, triangle, and saw layers require a frequency expression.";
                     valid = false;
+                    break;
                 }
-                if (valid && statement.property != "noise" && !parsed.contains("frequency")) {
-                    error = "This waveform layer requires a frequency expression.";
-                    valid = false;
+                for (int capture = 1; capture <= 4 && valid; ++capture) {
+                    if (match[capture].matched)
+                        valid = value(trimText(match[capture].str()));
                 }
                 break;
             }

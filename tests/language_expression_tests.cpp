@@ -888,6 +888,8 @@ function dormant(value: number = 1 +):
 on tick:
     if {_enabled} is false:
         set {_never_runs} to 2 +
+        set {_bare_operator} to -
+        add sine wave to "tone" amplitude 0.5 frequency 440
 )CX");
     cx::ScriptParser parser;
     const auto invalidProgram = parser.parseDirectory(invalidRoot / "scripts");
@@ -899,6 +901,18 @@ on tick:
         });
     expect(foundDormantError,
            "side-effect-free expression validation should explain a dangling arithmetic operator");
+    const bool foundBareSign = std::any_of(invalidProgram.diagnostics.begin(), invalidProgram.diagnostics.end(),
+        [](const cx::Diagnostic& diagnostic) {
+            return diagnostic.message.find("standalone arithmetic sign") != std::string::npos;
+        });
+    expect(foundBareSign,
+           "a lone plus or minus must not be accepted as a bare-word value");
+    const bool foundWaveOrdering = std::any_of(invalidProgram.diagnostics.begin(), invalidProgram.diagnostics.end(),
+        [](const cx::Diagnostic& diagnostic) {
+            return diagnostic.message.find("Wave layer parameters could not be read") != std::string::npos;
+        });
+    expect(foundWaveOrdering,
+           "check-only validation must enforce the same waveform keyword order as runtime parsing");
 
     const auto validRoot = fixture("dormant-expression-validation-valid", R"CX(
 on tick:
