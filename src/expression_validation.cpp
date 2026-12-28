@@ -1017,7 +1017,7 @@ private:
                             lowerText(std::string_view(parameters).substr(i, key.size())) == key &&
                             keyEnd < parameters.size() &&
                             std::isspace(static_cast<unsigned char>(parameters[keyEnd])) &&
-                            (i == 0 || std::isspace(static_cast<unsigned char>(parameters[i - 1]))) {
+                            (i == 0 || std::isspace(static_cast<unsigned char>(parameters[i - 1])))) {
                             markers.emplace_back(i, keyIndex);
                             break;
                         }
