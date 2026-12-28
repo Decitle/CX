@@ -907,6 +907,10 @@ on tick:
         set {_next} to clamp {_score} + 2 between 0 and 100
     if {buttonsound1::%{project1}%} is not set:
         set {buttonsound1::%{project1}%} to none
+    set light "validator_light" color to (255, 128, 64)
+    create beam "validator_beam" from (0, 0) to (10, 20) using {$beam}
+    set beam "validator_beam" end to (30, 40)
+    set beam "validator_beam" tint to (255, 230, 190)
     add sine wave to "tone" frequency {tone_hz} * 2 amplitude {volume} / 2 phase {phase} + 1 seed {noise_seed}
     add noise wave to "wind" amplitude {volume} seed {noise_seed}
 )CX");
