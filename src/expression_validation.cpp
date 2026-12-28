@@ -346,7 +346,7 @@ private:
         const std::string expression = trimText(raw);
         if (expression.empty()) { error = "A value is missing after the command or operator."; return false; }
         if (!balancedExpression(expression, error)) return false;
-        if (expression.front() == '"' || expression.back() == '"')
+        if (expression.size() >= 2 && expression.front() == '"' && expression.back() == '"')
             return validateQuoted(expression, error, depth);
         if (expression.front() == '*' || expression.front() == '/' ||
             expression.front() == '%' || expression.front() == '^') {
