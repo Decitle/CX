@@ -885,11 +885,16 @@ void testDormantExpressionValidation() {
     const auto invalidRoot = fixture("dormant-expression-validation", R"CX(
 function dormant(value: number = 1 +):
     return value
+function never_called():
+    set {_bad_function_body} to 3 +
 on tick:
     if {_enabled} is false:
         set {_never_runs} to 2 +
-        set {_bare_operator} to -
-        add sine wave to "tone" amplitude 0.5 frequency 440
+    else:
+        loop 1 times:
+            set {_bad_loop_body} to 4 +
+            set {_bare_operator} to -
+            add sine wave to "tone" amplitude 0.5 frequency 440
 )CX");
     cx::ScriptParser parser;
     const auto invalidProgram = parser.parseDirectory(invalidRoot / "scripts");
@@ -901,6 +906,12 @@ on tick:
         });
     expect(foundDormantError,
            "side-effect-free expression validation should explain a dangling arithmetic operator");
+    const auto danglingErrorCount = std::count_if(invalidProgram.diagnostics.begin(), invalidProgram.diagnostics.end(),
+        [](const cx::Diagnostic& diagnostic) {
+            return diagnostic.message.find("arithmetic operator") != std::string::npos;
+        });
+    expect(danglingErrorCount >= 4,
+           "validation must recurse into function bodies, event branches, else branches, and nested loop bodies");
     const bool foundBareSign = std::any_of(invalidProgram.diagnostics.begin(), invalidProgram.diagnostics.end(),
         [](const cx::Diagnostic& diagnostic) {
             return diagnostic.message.find("standalone arithmetic sign") != std::string::npos;
