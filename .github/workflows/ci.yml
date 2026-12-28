@@ -10,9 +10,9 @@ permissions:
   contents: read
 
 concurrency:
-  group: cx-ci-${{ github.ref }}
-  # Keep a running native matrix alive while a follow-up commit queues a new run.
-  # This preserves completed platform evidence and downloadable artifacts.
+  # Isolate each commit's native matrix. A hosted runner can remain queued for
+  # an extended period; it must not block later commits or their other targets.
+  group: cx-ci-${{ github.ref }}-${{ github.sha }}
   cancel-in-progress: false
 
 jobs:
