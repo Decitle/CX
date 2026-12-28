@@ -4,7 +4,7 @@
 **Development milestone:** v0.11.0 Skript-first language overhaul  
 **Integration PR:** [#2 — v0.11.0-language-overhaul](https://github.com/Decitle/CX/pull/2) (open, draft, targets `main`)
 
-**Latest completed six-target CI:** [run #225](https://github.com/Decitle/CX/actions/runs/52227062492) passed Linux x86-64/ARM64, Windows x86-64/ARM64, and macOS x86-64/ARM64 on the expression-validation source/test head. All six targets passed the 34-test CTest suite, all-example syntax checks, package creation and their configured extracted Number Hunt package checks; Linux/Windows also passed their graphical startup smoke tests, while macOS uses archive/CLI package validation rather than an automated graphical startup test.
+**Latest completed six-target CI:** [run #225](https://github.com/Decitle/CX/actions/runs/52227062492) passed Linux x86-64/ARM64, Windows x86-64/ARM64, and macOS x86-64/ARM64 on the expression-validation source/test head. All six targets passed their platform-applicable CTest suites (34 tests on Linux; 32 on Windows and macOS), all-example syntax checks, package creation and their configured extracted Number Hunt package checks; Linux/Windows also passed their graphical startup smoke tests, while macOS uses archive/CLI package validation rather than an automated graphical startup test.
 
 Run #225 includes the check-only expression preflight and its dormant-code regressions: malformed expressions in uncalled functions, event branches, `else` branches and nested loops are detected without running those bodies. It also validates valid unseeded random syntax without consuming a random stream. The documentation/handoff refresh in this commit is being rechecked by the follow-up native matrix.
 
