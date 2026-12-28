@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <array>
 #include <cctype>
+#include <optional>
 #include <regex>
 #include <string>
 #include <string_view>
@@ -343,14 +344,14 @@ private:
             return true;
 
         static const std::regex objectProperty(
-            R"(^\s*(?:the\s+)?(x-coordinate|y-coordinate|x|y|width|height|texture|rotation|speed|visible|visibility|health|max(?:imum)?[ _-]health|kind|team)\s+of\s+(?:(?:sprite|entity|object)\s+)?(.+?)\s*$)",
+            R"EXPR(^\s*(?:the\s+)?(x-coordinate|y-coordinate|x|y|width|height|texture|rotation|speed|visible|visibility|health|max(?:imum)?[ _-]health|kind|team)\s+of\s+(?:(?:sprite|entity|object)\s+)?(.+?)\s*$)EXPR",
             std::regex::icase);
         std::smatch match;
         if (std::regex_match(expression, match, objectProperty))
             return validateValue(match[2].str(), error, depth + 1);
 
         static const std::regex objectReference(
-            R"(^\s*(sprite|entity|object)\s+(.+?)\s*$)", std::regex::icase);
+            R"EXPR(^\s*(sprite|entity|object)\s+(.+?)\s*$)EXPR", std::regex::icase);
         if (std::regex_match(expression, match, objectReference))
             return validateValue(match[2].str(), error, depth + 1);
 
@@ -385,7 +386,7 @@ private:
         }
 
         static const std::regex naturalRound(
-            R"(^round\s+(.+?)\s+to\s+(-?\d+)\s+decimal\s+places?$)", std::regex::icase);
+            R"EXPR(^round\s+(.+?)\s+to\s+(-?\d+)\s+decimal\s+places?$)EXPR", std::regex::icase);
         if (std::regex_match(expression, match, naturalRound))
             return validateValue(match[1].str(), error, depth + 1);
         if (startsWith(expression, "round "))
@@ -558,7 +559,7 @@ private:
         std::smatch match;
 
         static const std::regex keyState(
-            R"(^key\s+"?([A-Za-z0-9_]+)"?\s+is\s+(not\s+)?(pressed|down|up)$)", std::regex::icase);
+            R"EXPR(^key\s+"?([A-Za-z0-9_]+)"?\s+is\s+(not\s+)?(pressed|down|up)$)EXPR", std::regex::icase);
         if (std::regex_match(expression, match, keyState)) {
             if (!isSupportedEventKeyName(match[1].str())) {
                 error = "Unknown key name " + match[1].str() + " in held-key condition.";
@@ -567,7 +568,7 @@ private:
             return true;
         }
         static const std::regex mouseButton(
-            R"(^mouse\s+button\s+"?([A-Za-z0-9_]+)"?\s+is\s+(not\s+)?(down|held)$)", std::regex::icase);
+            R"EXPR(^mouse\s+button\s+"?([A-Za-z0-9_]+)"?\s+is\s+(not\s+)?(down|held)$)EXPR", std::regex::icase);
         if (std::regex_match(expression, match, mouseButton)) {
             const auto button = canonicalMouseButton(match[1].str());
             if (button != "LEFT" && button != "RIGHT" && button != "MIDDLE" &&
@@ -578,27 +579,27 @@ private:
             return true;
         }
         static const std::regex mouseOver(
-            R"(^mouse\s+cursor\s+is\s+over\s+button\s+"([^"\n]+)"$)", std::regex::icase);
+            R"EXPR(^mouse\s+cursor\s+is\s+over\s+button\s+"([^"\n]+)"$)EXPR", std::regex::icase);
         if (std::regex_match(expression, mouseOver)) return true;
         static const std::regex entityTag(
-            R"(^\s*entity\s+"([^"\n]+)"\s+has\s+tag\s+"([^"\n]+)"\s*$)", std::regex::icase);
+            R"EXPR(^\s*entity\s+"([^"\n]+)"\s+has\s+tag\s+"([^"\n]+)"\s*$)EXPR", std::regex::icase);
         if (std::regex_match(expression, entityTag)) return true;
         static const std::regex entityKind(
-            R"(^\s*entity\s+"([^"\n]+)"\s+(kind|team)\s+is\s+"([^"\n]+)"\s*$)", std::regex::icase);
+            R"EXPR(^\s*entity\s+"([^"\n]+)"\s+(kind|team)\s+is\s+"([^"\n]+)"\s*$)EXPR", std::regex::icase);
         if (std::regex_match(expression, entityKind)) return true;
         static const std::regex focused(
-            R"(^\s*entity\s+"([^"\n]+)"\s+is\s+focused\s+on\s+entity\s+"([^"\n]+)"\s*$)", std::regex::icase);
+            R"EXPR(^\s*entity\s+"([^"\n]+)"\s+is\s+focused\s+on\s+entity\s+"([^"\n]+)"\s*$)EXPR", std::regex::icase);
         if (std::regex_match(expression, focused)) return true;
         static const std::regex overlap(
-            R"(^\s*(?:entity|sprite)\s+"([^"\n]+)"\s+(?:overlaps|collides\s+with)\s+(?:entity|sprite)\s+"([^"\n]+)"\s*$)", std::regex::icase);
+            R"EXPR(^\s*(?:entity|sprite)\s+"([^"\n]+)"\s+(?:overlaps|collides\s+with)\s+(?:entity|sprite)\s+"([^"\n]+)"\s*$)EXPR", std::regex::icase);
         if (std::regex_match(expression, overlap)) return true;
         static const std::regex proximity(
-            R"(^\s*entity\s+"([^"\n]+)"\s+is\s+within\s+(.+?)\s+pixels\s+of\s+entity\s+"([^"\n]+)"\s*$)", std::regex::icase);
+            R"EXPR(^\s*entity\s+"([^"\n]+)"\s+is\s+within\s+(.+?)\s+pixels\s+of\s+entity\s+"([^"\n]+)"\s*$)EXPR", std::regex::icase);
         if (std::regex_match(expression, match, proximity))
             return validateValue(match[2].str(), error, depth + 1);
 
         static const std::regex between(
-            R"(^(.+?)\s+is\s+(not\s+)?between\s+(.+)$)", std::regex::icase);
+            R"EXPR(^(.+?)\s+is\s+(not\s+)?between\s+(.+)$)EXPR", std::regex::icase);
         if (std::regex_match(expression, match, between)) {
             const auto bounds = trimText(match[3].str());
             const auto separator = findTopLevel(bounds, {" and "});
@@ -608,13 +609,13 @@ private:
                    validateValue(std::string_view(bounds).substr(*separator + 5), error, depth + 1);
         }
         static const std::regex predicate(
-            R"(^(.+?)\s+is\s+(not\s+)?(even|odd|positive|negative|zero|a\s+number|number|a\s+text|text|a\s+string|string|a\s+boolean|boolean|empty|a\s+list|list)$)",
+            R"EXPR(^(.+?)\s+is\s+(not\s+)?(even|odd|positive|negative|zero|a\s+number|number|a\s+text|text|a\s+string|string|a\s+boolean|boolean|empty|a\s+list|list)$)EXPR",
             std::regex::icase);
         if (std::regex_match(expression, match, predicate)) {
             const auto subject = trimText(match[1].str());
             return isListWildcard(subject) || validateValue(subject, error, depth + 1);
         }
-        static const std::regex setState(R"(^(.+?)\s+is\s+(not\s+)?set$)", std::regex::icase);
+        static const std::regex setState(R"EXPR(^(.+?)\s+is\s+(not\s+)?set$)EXPR", std::regex::icase);
         if (std::regex_match(expression, match, setState))
             return validateValue(match[1].str(), error, depth + 1);
 
@@ -775,6 +776,22 @@ private:
                 else if (statement.property == "hitbox")
                     valid = validatePair(statement.expression, error, true);
                 break;
+            case StatementType::AddWaveLayer: {
+                static const std::regex layerArguments(
+                    R"ARGS(^(?:frequency\s+(.+?)\s+)?amplitude\s+(.+?)(?:\s+phase\s+(.+?))?(?:\s+seed\s+(.+?))?\s*$)ARGS",
+                    std::regex::icase);
+                std::smatch match;
+                if (!std::regex_match(statement.expression, match, layerArguments)) {
+                    error = "Wave layer parameters could not be read.";
+                    valid = false;
+                } else {
+                    for (int capture = 1; capture <= 4 && valid; ++capture) {
+                        if (match[capture].matched)
+                            valid = value(trimText(match[capture].str()));
+                    }
+                }
+                break;
+            }
             case StatementType::If:
             case StatementType::While:
                 valid = condition(statement.expression);
@@ -784,7 +801,7 @@ private:
                     valid = value(statement.expression) && value(statement.secondaryExpression);
                 else {
                     static const std::regex durationPattern(
-                        R"(^\s*(.+?)\s*(milliseconds?|msecs?|ms|seconds?|secs?|s|ticks?|tick|minutes?|mins?|m|hours?|hrs?|h)\s*$)",
+                        R"EXPR(^\s*(.+?)\s*(milliseconds?|msecs?|ms|seconds?|secs?|s|ticks?|tick|minutes?|mins?|m|hours?|hrs?|h)\s*$)EXPR",
                         std::regex::icase);
                     std::smatch match;
                     if (std::regex_match(statement.expression, match, durationPattern))
@@ -794,7 +811,7 @@ private:
                 break;
             case StatementType::ShakeScreen: {
                 static const std::regex durationPattern(
-                    R"(^\s*(.+?)\s*(milliseconds?|msecs?|ms|seconds?|secs?|s|ticks?|tick|minutes?|mins?|m|hours?|hrs?|h)\s*$)",
+                    R"EXPR(^\s*(.+?)\s*(milliseconds?|msecs?|ms|seconds?|secs?|s|ticks?|tick|minutes?|mins?|m|hours?|hrs?|h)\s*$)EXPR",
                     std::regex::icase);
                 std::smatch match;
                 if (std::regex_match(statement.expression, match, durationPattern))
