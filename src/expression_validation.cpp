@@ -777,7 +777,7 @@ private:
             for (; cursor < raw.size(); ++cursor) {
                 const char ch = raw[cursor];
                 if (escaped) { escaped = false; continue; }
-                if (ch == '\\\\' && quoted) { escaped = true; continue; }
+                if (ch == '\\' && quoted) { escaped = true; continue; }
                 if (ch == '"') { quoted = !quoted; continue; }
                 if (quoted) continue;
                 if (ch == '{') { ++braces; continue; }
@@ -866,9 +866,14 @@ private:
             case StatementType::SeedRandomStream:
                 valid = value(statement.target) && value(statement.expression);
                 break;
-            case StatementType::EnterRoom:
-                valid = validatePair(statement.expression, error);
+            case StatementType::EnterRoom: {
+                const auto expression = trimText(statement.expression);
+                if (expression.size() >= 2 && expression.front() == '(' && expression.back() == ')')
+                    valid = validatePair(expression, error);
+                else
+                    valid = value(expression);
                 break;
+            }
             case StatementType::SetEntrance:
             case StatementType::CreateLight:
                 valid = validatePair(statement.expression, error);
