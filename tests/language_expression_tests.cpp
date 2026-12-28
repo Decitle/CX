@@ -903,6 +903,9 @@ on tick:
     const auto validRoot = fixture("dormant-expression-validation-valid", R"CX(
 on tick:
     set {_roll} to random_int("not_seeded", 1, 6)
+    set {_sample_sine} to sine(440, 0.002)
+    set {_sample_noise} to noise2d(1.2, 7.8, 123)
+    set {_terrain_noise} to fbm2d(1.2, 7.8, 123, 5)
     if {_score} is greater than or equal to 10:
         set {_next} to clamp {_score} + 2 between 0 and 100
     if {buttonsound1::%{project1}%} is not set:

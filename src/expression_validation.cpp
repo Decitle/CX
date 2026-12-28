@@ -551,7 +551,7 @@ private:
             function == "ceil" || function == "ceiling" || function == "exp" || function == "ln" ||
             function == "factorial" || function == "sin" || function == "cos" || function == "tan" ||
             function == "asin" || function == "acos" || function == "atan" || function == "sin_radians" ||
-            function == "cos_radians" || function == "tan_radians" || function == "sine" || function == "square")
+            function == "cos_radians" || function == "tan_radians" || function == "square")
             return exact(1);
         if (function == "random_int") return exact(3);
         if (function == "random_choice") {
@@ -559,10 +559,20 @@ private:
             error = "random_choice needs a stream and between one and 256 options.";
             return false;
         }
+        if (function == "sine" || function == "noise2d") {
+            if (count == 2 || count == 3) return true;
+            error = "Function " + function + " expects two or three arguments.";
+            return false;
+        }
+        if (function == "fbm2d") {
+            if (count >= 2 && count <= 4) return true;
+            error = "fbm2d expects two to four arguments.";
+            return false;
+        }
         if (function == "lerp" || function == "clamp") return exact(3);
         if (function == "frombase" || function == "mod" || function == "atan2" ||
             function == "root" || function == "pow" || function == "combinations" ||
-            function == "permutations" || function == "tobase" || function == "noise2d")
+            function == "permutations" || function == "tobase")
             return exact(2);
         if (function == "formatnumber" || function == "round" || function == "log" || function == "log10") {
             if (count == 1 || count == 2) return true;
@@ -571,7 +581,7 @@ private:
         }
         if (function == "concat") return true;
         if (function == "min" || function == "max" || function == "mean" || function == "median" ||
-            function == "sum" || function == "product" || function == "fbm2d") {
+            function == "sum" || function == "product") {
             if (count >= 1) return true;
             error = "Function " + function + " needs at least one argument.";
             return false;
