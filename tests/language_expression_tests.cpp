@@ -885,8 +885,12 @@ void testDormantExpressionValidation() {
     const auto invalidRoot = fixture("dormant-expression-validation", R"CX(
 function dormant(value: number = 1 +):
     return value
+function needs_two(first: number, second: number):
+    return first
 function never_called():
     set {_bad_function_body} to 3 +
+    set {_bad_builtin_arity} to random_int("not_seeded", 1)
+    set {_bad_custom_arity} to needs_two(1)
 on tick:
     if {_enabled} is false:
         set {_never_runs} to 2 +
@@ -924,6 +928,18 @@ on tick:
         });
     expect(foundWaveOrdering,
            "check-only validation must enforce the same waveform keyword order as runtime parsing");
+    const bool foundBuiltinArity = std::any_of(invalidProgram.diagnostics.begin(), invalidProgram.diagnostics.end(),
+        [](const cx::Diagnostic& diagnostic) {
+            return diagnostic.message.find("random_int expects 3 argument(s)") != std::string::npos;
+        });
+    expect(foundBuiltinArity,
+           "check-only validation must reject built-in function calls with the wrong argument count in dormant functions");
+    const bool foundCustomArity = std::any_of(invalidProgram.diagnostics.begin(), invalidProgram.diagnostics.end(),
+        [](const cx::Diagnostic& diagnostic) {
+            return diagnostic.message.find("needs_two expects 2 argument(s)") != std::string::npos;
+        });
+    expect(foundCustomArity,
+           "check-only validation must resolve custom function signatures and reject wrong argument counts in dormant functions");
 
     const auto validRoot = fixture("dormant-expression-validation-valid", R"CX(
 on tick:

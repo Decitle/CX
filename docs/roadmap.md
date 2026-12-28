@@ -30,7 +30,7 @@ The roadmap is dependency-ordered, not a delivery-date promise. It distinguishes
 
 ### Remaining v0.11.0 gates
 
-1. Number Hunt's extracted package, manifest, packaged-CLI and target-appropriate launch checks passed on all six native targets in runs #170, #171, #186 and #187. Repeat this validation on the final frozen v0.11.0 head; macOS physical-device graphical testing remains a manual platform check.
+1. Number Hunt's extracted package, manifest, packaged-CLI and target-appropriate launch checks passed on all six native targets in [run #225](https://github.com/Decitle/CX/actions/runs/52227062492) and again on the refreshed documentation/handoff head in [run #227](https://github.com/Decitle/CX/actions/runs/52230572985). Repeat this validation on any later frozen release candidate; macOS physical-device graphical testing remains a manual platform check.
 2. Finish the broader syntax-family and compatibility audit. The shared expression syntax preflight is implemented and covered by dormant-code tests; remaining UI/graphics/audio/settings families and their runtime/error boundaries still need a complete source-to-doc review.
 3. Align examples, beginner material, feature pages and the searchable versioned reference after canonical grammar is frozen. The release reference stays pinned to v0.10.14 until acceptance.
 4. Run final six-target CI on the final accepted head, including documentation-snippet checks and clean package extraction/launch, then present the draft for owner review.

@@ -47,8 +47,8 @@ Those checks remain the responsibility of runtime execution and the existing int
 
 ## Regression coverage
 
-`testDormantExpressionValidation` exercises invalid expressions in a function default, an uncalled function body, an event branch, an `else` branch, and a nested loop body. It also checks a lone arithmetic sign and misordered waveform keywords. Its positive fixture verifies that valid expressions—including unseeded random syntax, function calls, variable interpolation, structured light/beam values, path/animation fields, screen effects and waveform expressions—pass without executing the code.
+`testDormantExpressionValidation` exercises invalid expressions in a function default, an uncalled function body, an event branch, an `else` branch, and a nested loop body. It also checks a lone arithmetic sign, misordered waveform keywords, incorrect built-in arity, and incorrect custom-function arity. The positive fixture verifies that valid expressions—including unseeded random syntax, function calls, variable interpolation, structured light/beam values, path/animation fields, screen effects and waveform expressions—pass without executing the code.
 
-The source/test change passed all six native CI targets in [run #225](https://github.com/Decitle/CX/actions/runs/52227062492), including all platform-applicable CTest cases (34 on Linux; 32 on Windows and macOS), all 19 example source checks, graphical startup where configured, and the target-appropriate Number Hunt package checks.
+The core implementation/regression change passed all six native CI targets in [run #225](https://github.com/Decitle/CX/actions/runs/52227062492). The refreshed documentation/handoff head passed all six targets in [run #227](https://github.com/Decitle/CX/actions/runs/52230572985), including platform-applicable CTest, all 19 example source checks, graphical startup where configured, and target-appropriate Number Hunt package checks.
 
 See [testing and validation](../testing.md) for the CLI/CTest workflow and [the Skript syntax audit](../SKRIPT_SYNTAX_AUDIT.md) for the remaining language-wide audit.
