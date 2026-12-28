@@ -905,6 +905,8 @@ on tick:
     set {_roll} to random_int("not_seeded", 1, 6)
     if {_score} is greater than or equal to 10:
         set {_next} to clamp {_score} + 2 between 0 and 100
+    add sine wave to "tone" frequency {tone_hz} * 2 amplitude {volume} / 2 phase {phase} + 1 seed {noise_seed}
+    add noise wave to "wind" amplitude {volume} seed {noise_seed}
 )CX");
     const auto validProgram = parser.parseDirectory(validRoot / "scripts");
     expect(!cx::hasErrors(validProgram.diagnostics),

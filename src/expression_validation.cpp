@@ -333,6 +333,11 @@ private:
         if (!balancedExpression(expression, error)) return false;
         if (expression.front() == '"' || expression.back() == '"')
             return validateQuoted(expression, error, depth);
+        if (expression.front() == '*' || expression.front() == '/' ||
+            expression.front() == '%' || expression.front() == '^') {
+            error = "An arithmetic expression cannot begin with this operator.";
+            return false;
+        }
 
         const std::string stripped = stripOuterParentheses(expression);
         if (stripped != expression) return validateValue(stripped, error, depth + 1);
@@ -457,7 +462,12 @@ private:
                 error = "An arithmetic expression cannot begin with this operator.";
                 return false;
             }
-            if (right.empty()) { error = "An arithmetic operator is missing one of its values."; return false; }
+            if (right.empty() || (right.size() == 1 &&
+                (right.front() == '+' || right.front() == '-' || right.front() == '*' ||
+                 right.front() == '/' || right.front() == '%' || right.front() == '^'))) {
+                error = "The expression ends with an arithmetic operator and is missing its right-hand value.";
+                return false;
+            }
             return validateValue(left, error, depth + 1) && validateValue(right, error, depth + 1);
         }
 
