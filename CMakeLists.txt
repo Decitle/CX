@@ -38,6 +38,7 @@ add_library(cx_core
     src/effects.cpp
     src/attack_patterns.cpp
     src/parser.cpp
+    src/expression_validation.cpp
     src/runtime.cpp
     src/runtime_motion.cpp
     src/runtime_interaction.cpp

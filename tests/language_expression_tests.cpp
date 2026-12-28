@@ -871,6 +871,39 @@ set {dessert} to "banana split"
     std::filesystem::remove_all(validRoot);
 }
 
+
+void testDormantExpressionValidation() {
+    const auto invalidRoot = fixture("dormant-expression-validation", R"CX(
+function dormant(value: number = 1 +):
+    return value
+on tick:
+    if {_enabled} is false:
+        set {_never_runs} to 2 +
+)CX");
+    cx::ScriptParser parser;
+    const auto invalidProgram = parser.parseDirectory(invalidRoot / "scripts");
+    expect(cx::hasErrors(invalidProgram.diagnostics),
+           "check-only parsing should reject malformed expressions in uncalled functions and dormant event branches");
+    const bool foundDormantError = std::any_of(invalidProgram.diagnostics.begin(), invalidProgram.diagnostics.end(),
+        [](const cx::Diagnostic& diagnostic) {
+            return diagnostic.message.find("arithmetic operator") != std::string::npos;
+        });
+    expect(foundDormantError,
+           "side-effect-free expression validation should explain a dangling arithmetic operator");
+
+    const auto validRoot = fixture("dormant-expression-validation-valid", R"CX(
+on tick:
+    set {_roll} to random_int("not_seeded", 1, 6)
+    if {_score} is greater than or equal to 10:
+        set {_next} to clamp {_score} + 2 between 0 and 100
+)CX");
+    const auto validProgram = parser.parseDirectory(validRoot / "scripts");
+    expect(!cx::hasErrors(validProgram.diagnostics),
+           "validation must accept valid dormant expressions without requiring seeded streams or runtime variables");
+    std::filesystem::remove_all(invalidRoot);
+    std::filesystem::remove_all(validRoot);
+}
+
 void testMathDomainResultsCanBeCheckedAsNaN() {
     const auto root = fixture("math-domain", R"CX(
 on load:
@@ -911,6 +944,7 @@ int main() {
     testTypedFunctionSignaturesDefaultsAndReturnContracts();
     testHeldKeyConditionEnglishAliases();
     testMalformedExpressionsDoNotBecomeTextValues();
+    testDormantExpressionValidation();
     testMathDomainResultsCanBeCheckedAsNaN();
     testNaturalClampRejectsInvalidRange();
     testSkriptStyleCountedRandomListAssignment();

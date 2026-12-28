@@ -1958,6 +1958,7 @@ ScriptProgram ScriptParser::parseDirectory(const std::filesystem::path& director
             appendDiagnostic(combined.diagnostics, {false, canvas.file, canvas.line, "Duplicate canvas name: `" + canvas.name + "`.",
                                             "Each canvas must have a unique name. Rename one of the canvas declarations.", 1, static_cast<int>(canvas.name.size())});
     }
+    appendDiagnostics(combined.diagnostics, validateScriptProgramExpressions(combined));
     return combined;
 }
 

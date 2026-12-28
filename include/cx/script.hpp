@@ -149,6 +149,11 @@ struct ScriptProgram {
     std::size_t filesLoaded{0};
 };
 
+// Validate value/condition expression syntax without evaluating user code or
+// changing runtime state. The parser calls this after all project files/functions
+// have been combined, so dormant event and function bodies receive the same checks.
+[[nodiscard]] std::vector<Diagnostic> validateScriptProgramExpressions(const ScriptProgram& program);
+
 // ScriptParser converts source text/files into ScriptProgram data. It reports errors
 // instead of trying to launch a partially parsed program.
 class ScriptParser {
