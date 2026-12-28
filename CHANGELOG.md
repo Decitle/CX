@@ -10,6 +10,7 @@ These changes are being integrated on `v0.11.0-language-overhaul`. They are not 
 - Added `log` as the canonical developer-output effect while preserving `broadcast` and `send` as compatibility aliases.
 - Hardened file-drop path validation. The event remains path-only; it does not read file contents, validate file formats, or import files into project assets.
 - Added the asset-free Number Hunt starter game, expanded runtime/parser regression coverage, and CI parsing of fenced CX/Skript examples in public Markdown documentation.
+- Added side-effect-free expression syntax validation shared by project loading and `cx-cli --check`, covering bootstrap code, event/function bodies, defaults and nested blocks without executing handlers or consuming random streams.
 
 The searchable release reference and published runtime remain on v0.10.14 until v0.11.0 is accepted and released.
 

@@ -58,7 +58,7 @@ The starter project displays a live score HUD. Press Space to increment the scor
 ./build/cx-cli --check examples/quickstart
 ```
 
-The CLI checks project scripts and reports syntax or project diagnostics without opening a graphics window. It uses the same core runtime as the graphical application.
+The CLI checks project scripts and reports parser, project and expression-syntax diagnostics without opening a graphics window. Its side-effect-free preflight also checks dormant event/function bodies and nested branches without executing handlers or consuming random streams.
 
 ### Build only the core and CLI
 

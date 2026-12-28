@@ -4,9 +4,9 @@
 **Development milestone:** v0.11.0 Skript-first language overhaul  
 **Integration PR:** [#2 — v0.11.0-language-overhaul](https://github.com/Decitle/CX/pull/2) (open, draft, targets `main`)
 
-**Latest completed six-target CI:** [run #187](https://github.com/Decitle/CX/actions/runs/51903361110) passed Linux x86-64/ARM64, Windows x86-64/ARM64, and macOS x86-64/ARM64. It validates the language/runtime updates, documentation-snippet CTest, all-example syntax checks, package creation, extracted Number Hunt package checks, and the public changelog/contributor-guide cleanup. Linux and Windows ran their configured graphical startup/package checks; macOS uses its configured archive/CLI package validation rather than a graphical startup test.
+**Latest completed six-target CI:** [run #225](https://github.com/Decitle/CX/actions/runs/52227062492) passed Linux x86-64/ARM64, Windows x86-64/ARM64, and macOS x86-64/ARM64 on the expression-validation source/test head. All six targets passed the 34-test CTest suite, all-example syntax checks, package creation and their configured extracted Number Hunt package checks; Linux/Windows also passed their graphical startup smoke tests, while macOS uses archive/CLI package validation rather than an automated graphical startup test.
 
-**Latest validation attempt:** [run #204](https://github.com/Decitle/CX/actions/runs/52186830540) passed builds and CTest on all six native targets, along with the completed platform-specific syntax and graphical startup checks. Five targets completed their package checks. Windows ARM64 launched the extracted game and passed its packaged CLI check, but temporary-directory cleanup then hit a file-sharing violation on `cx-engine.exe`. The development branch now terminates the Windows process tree and retries transient executable locks; a fresh CI run must verify this correction before the matrix is considered green.
+Run #225 includes the check-only expression preflight and its dormant-code regressions: malformed expressions in uncalled functions, event branches, `else` branches and nested loops are detected without running those bodies. It also validates valid unseeded random syntax without consuming a random stream. The documentation/handoff refresh in this commit is being rechecked by the follow-up native matrix.
 
 ## Repository state
 
@@ -22,7 +22,7 @@ The file-drop event delivers an absolute filesystem path, not file contents. The
 
 ## Current validation gate
 
-A green native matrix covers builds, CTest, syntax checking, packaging and the smoke tests configured in CI. It does not prove physical-device rendering quality or native macOS/Windows file-drop integration. The v0.11.0 searchable release reference remains pinned to v0.10.14 until the final language surface is accepted.
+A green native matrix covers builds, CTest, standalone and multi-file example syntax checks, documentation snippets, packaging and the smoke tests configured in CI. `cx-cli --check` and project loading share a side-effect-free expression syntax pass over bootstrap statements, all event/function bodies and nested branches/loops. That pass checks syntax, not runtime values, types, asset/entity existence or seeded-stream availability; it does not execute handlers or mutate project state. The matrix does not prove physical-device rendering quality or native macOS/Windows file-drop integration. The v0.11.0 searchable release reference remains pinned to v0.10.14 until the complete language surface is accepted.
 
 ## What is implemented on the development branch
 
@@ -44,6 +44,7 @@ The branch has moved well beyond the original v0.10.14 baseline. Its implemented
 - Expanded tests for expressions, loops, event syntax and runtime payloads, object-reference property aliases, variable effects, room transitions, screen effects, entity tags, and packaging.
 - Cross-platform runtime packaging and six-target validation are covered by the test workflow. The package-default correction, key press/release events, mouse press/release/move events, held-button conditions and packaged Number Hunt smoke tests passed the complete six-target run #157.
 - CI now syntax-checks each standalone `.cx` example and every multi-file example project through `tools/check_examples.py`; graphical smoke tests and runtime behavior tests remain separate.
+- A shared, side-effect-free expression preflight now checks values and conditions in bootstrap code, event handlers, function defaults/bodies and recursively nested branches/loops. It is used by both `cx-cli --check` and normal project loading. It validates syntax and function call arity without evaluating script values, executing handlers or consuming random streams; runtime-value/type semantics remain separate.
 
 Historical validation: run #144 exposed the invalid default package config; commit `79d37f2` corrected it, and run #153 validated the package change and key-release events. Runs #186 and #187 completed the all-six-target language, documentation-snippet, package, and repository-cleanup validation. Run #203 later exposed a test-fixture error: `true` is a valid numeric value for `engine::ambient_light`, so the diagnostic-history test did not generate an error; commit `005a616` changed the fixture to non-numeric text. Run #204 confirmed six-target builds and CTest, then identified the Windows ARM64 package-cleanup lock described above. The current branch hardens process-tree shutdown and cleanup retries; fresh CI is still required. The optional physics-body first slice is a separate v0.12.0 foundation and is not being conflated with v0.11.0 language acceptance.
 
@@ -63,7 +64,7 @@ The implementation accepts a numeric count expression from 0 through 4096 and ex
 
 Other remaining acceptance work includes:
 
-- Complete the subsystem-by-subsystem grammar audit. Some APIs intentionally retain technical arguments or specialized commands; their language surface still needs a consistency review.
+- Continue the subsystem-by-subsystem grammar and compatibility audit. The P0 side-effect-free expression syntax pass is now implemented and covered by dormant-code regression tests, but specialized UI, graphics, audio, settings and command families still need their complete source-to-documentation review.
 - The natural possessive property setter alias now normalizes to the shared object-property operation and has object-handle regression coverage, including getter/setter aliases and live-instance validation. Event headers are enumerated in the syntax guide and covered by positive alias and negative selector tests. Runs #132 and #134 validate the converted wait/periodic limits, suspended trigger cancellation, effective `engine::tick_rate` checks, balanced key-header grammar, and animation completion across room transitions on all six native targets.
 - The first-steps example and quickstart now demonstrate a live canvas score HUD, and the beginner/getting-started guides explain that on-screen text is distinct from developer-log output.
 - Added an asset-free first complete game, Number Hunt, with a multi-file example project, step-by-step tutorial, and runtime coverage of a full round lifecycle.
