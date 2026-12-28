@@ -890,8 +890,12 @@ private:
             case StatementType::SetLight:
                 if (statement.property == "color")
                     valid = validateTriple(statement.expression, error);
-                else if (statement.property == "direction")
-                    valid = validatePair(statement.expression, error);
+                else if (statement.property == "direction") {
+                    const auto direction = trimText(statement.expression);
+                    valid = direction.size() >= 2 && direction.front() == '(' && direction.back() == ')'
+                        ? validatePair(direction, error)
+                        : value(direction);
+                }
                 else
                     valid = value(statement.expression);
                 break;

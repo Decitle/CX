@@ -916,6 +916,7 @@ on tick:
     set beam "validator_beam" tint to (255, 230, 190)
     create light "validator_light_2" at (12, 34)
     set light "validator_light_2" direction to ({light_x}, {light_y})
+    set light "validator_light_2" direction to 90
     place tile {$tile} at (3, 5)
     clear overlay tile at (4, 6) layer "foreground"
     create path "validator_path" through tiles (10, 7), (20, 7), (20, 12)
