@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <array>
 #include <cctype>
+#include <map>
 #include <optional>
 #include <regex>
 #include <string>
@@ -732,6 +733,78 @@ private:
         return validateValue(parts[0], error, 0) && validateValue(parts[1], error, 0);
     }
 
+    bool validatePipeValues(std::string_view raw, std::size_t expected,
+                            std::string& error) {
+        const auto parts = splitTopLevel(raw, '|');
+        if (parts.size() != expected ||
+            std::any_of(parts.begin(), parts.end(), [](const std::string& part) { return part.empty(); })) {
+            error = "This command requires exactly " + std::to_string(expected) +
+                    " non-empty values separated by vertical bars.";
+            return false;
+        }
+        for (const auto& part : parts)
+            if (!validateValue(part, error, 0)) return false;
+        return true;
+    }
+
+    bool validateAnimationSheet(std::string_view raw, std::string& error) {
+        const auto parts = splitTopLevel(raw, '|');
+        if (parts.size() != 3 || parts[0].empty() || parts[1].empty() || parts[2].empty()) {
+            error = "Animation-sheet setup needs a frame-size pair, a column count, and a row count.";
+            return false;
+        }
+        return validatePair(parts[0], error) &&
+               validateValue(parts[1], error, 0) &&
+               validateValue(parts[2], error, 0);
+    }
+
+    bool validateCoordinatePath(std::string_view raw, std::string& error) {
+        std::size_t cursor = 0;
+        std::size_t count = 0;
+        while (cursor < raw.size()) {
+            while (cursor < raw.size() &&
+                   (std::isspace(static_cast<unsigned char>(raw[cursor])) || raw[cursor] == ',')) ++cursor;
+            if (cursor == raw.size()) break;
+            if (raw[cursor] != '(') {
+                error = "A path must be a comma-separated list of coordinate pairs.";
+                return false;
+            }
+            const std::size_t start = cursor;
+            int depth = 0;
+            bool quoted = false;
+            bool escaped = false;
+            int braces = 0;
+            for (; cursor < raw.size(); ++cursor) {
+                const char ch = raw[cursor];
+                if (escaped) { escaped = false; continue; }
+                if (ch == '\\\\' && quoted) { escaped = true; continue; }
+                if (ch == '"') { quoted = !quoted; continue; }
+                if (quoted) continue;
+                if (ch == '{') { ++braces; continue; }
+                if (ch == '}' && braces > 0) { --braces; continue; }
+                if (braces > 0) continue;
+                if (ch == '(') ++depth;
+                else if (ch == ')' && --depth == 0) { ++cursor; break; }
+            }
+            if (cursor > raw.size() || depth != 0) {
+                error = "A path coordinate pair has an unmatched parenthesis.";
+                return false;
+            }
+            if (!validatePair(raw.substr(start, cursor - start), error)) return false;
+            ++count;
+            while (cursor < raw.size() && std::isspace(static_cast<unsigned char>(raw[cursor]))) ++cursor;
+            if (cursor < raw.size() && raw[cursor] != ',') {
+                error = "Separate path coordinate pairs with commas.";
+                return false;
+            }
+        }
+        if (count == 0) {
+            error = "A path needs at least one coordinate pair.";
+            return false;
+        }
+        return true;
+    }
+
     bool validateTriple(std::string_view raw, std::string& error) {
         std::string values = trimText(raw);
         if (values.size() >= 2 && values.front() == '(' && values.back() == ')')
@@ -793,17 +866,29 @@ private:
             case StatementType::SeedRandomStream:
                 valid = value(statement.target) && value(statement.expression);
                 break;
-            case StatementType::EnterRoom: {
-                const auto expr = trimText(statement.expression);
-                if (expr.size() >= 2 && expr.front() == '(' && expr.back() == ')')
-                    valid = validatePair(expr, error);
-                else valid = value(expr);
+            case StatementType::EnterRoom:
+                valid = validatePair(statement.expression, error);
                 break;
-            }
+            case StatementType::SetEntrance:
+            case StatementType::CreateLight:
+                valid = validatePair(statement.expression, error);
+                break;
+            case StatementType::PlaceTile:
+            case StatementType::ClearTile:
+            case StatementType::PlaceOverlayTile:
+            case StatementType::ClearOverlayTile:
+                valid = validatePipeValues(statement.expression, 2, error);
+                break;
+            case StatementType::CreatePath:
+                valid = validateCoordinatePath(statement.expression, error);
+                break;
             case StatementType::SetLight:
-                valid = statement.property == "color"
-                    ? validateTriple(statement.expression, error)
-                    : value(statement.expression);
+                if (statement.property == "color")
+                    valid = validateTriple(statement.expression, error);
+                else if (statement.property == "direction")
+                    valid = validatePair(statement.expression, error);
+                else
+                    valid = value(statement.expression);
                 break;
             case StatementType::SetBeam:
                 if (statement.property == "start" || statement.property == "end")
@@ -862,6 +947,18 @@ private:
                     valid = value(statement.expression);
                 else if (statement.property == "hitbox")
                     valid = validatePair(statement.expression, error, true);
+                else if (statement.property == "animation_sheet")
+                    valid = validateAnimationSheet(statement.expression, error);
+                else if (statement.property == "interactable" || statement.property == "physics_enabled" ||
+                         statement.property == "blocks_movement" || statement.property == "avoid_solid_tiles" ||
+                         statement.property == "collision" || statement.property == "tween_collision_response")
+                    valid = value(statement.expression);
+                break;
+            case StatementType::DefineAnimation:
+                valid = validatePipeValues(statement.expression, 2, error) &&
+                        (lowerText(statement.secondaryExpression) == "facing" ||
+                         value(statement.secondaryExpression)) &&
+                        validatePipeValues(statement.detailExpression, 2, error);
                 break;
             case StatementType::CreateWave:
                 valid = value(statement.expression) && value(statement.property);

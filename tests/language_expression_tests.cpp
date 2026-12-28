@@ -914,6 +914,13 @@ on tick:
     create beam "validator_beam" from (0, 0) to (10, 20) using {$beam}
     set beam "validator_beam" end to (30, 40)
     set beam "validator_beam" tint to (255, 230, 190)
+    create light "validator_light_2" at (12, 34)
+    set light "validator_light_2" direction to ({light_x}, {light_y})
+    place tile {$tile} at (3, 5)
+    clear overlay tile at (4, 6) layer "foreground"
+    create path "validator_path" through tiles (10, 7), (20, 7), (20, 12)
+    set entity "validator_entity" animation sheet to (32, 32) columns 4 rows 8
+    define animation "validator_walk" for entity "validator_entity" frames 0 to 3 row facing at 8 fps looping
     fade screen to opacity 0.35 over 400 milliseconds
     shake screen for 250 milliseconds with amplitude 0.2
     create wave "validator_tone" duration 0.05 sample rate 8000
