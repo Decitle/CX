@@ -188,6 +188,9 @@ void testNaturalComparisonAndListConditions() {
     const auto root = fixture("condition-language", R"CX(
 set {score} to 8
 set {items::*} to "blue", "green", 3
+set {score_is_number} to {score} is a number
+set {comparison_expression_or} to {score} is greater than or equal to 8 or {score} is less than 0
+set {list_contains_expression} to "green" is in {items::*}
 if {score} greater than 7:
     set {plain_greater_than} to true
 if {score} is greater than or equal to 8 or {score} is less than 0:
@@ -251,6 +254,12 @@ if {items::*} does not contain "red":
     }
     expect(loaded, "Skript-style comparison and membership conditions should load");
     expect(!runtime.hasErrors(), "valid English comparison and list conditions should not diagnose");
+    expect(runtime.getGlobal("score_is_number").truthy(),
+           "a value predicate used as an assignment expression should be syntax-checked");
+    expect(runtime.getGlobal("comparison_expression_or").truthy(),
+           "a boolean OR after greater-than-or-equal must remain separate from the comparison phrase");
+    expect(runtime.getGlobal("list_contains_expression").truthy(),
+           "a list-membership condition used as an assignment expression should be checked");
     expect(runtime.getGlobal("plain_greater_than").truthy(), "plain greater-than wording should work");
     expect(runtime.getGlobal("compound_comparison_or").truthy(),
            "greater-than-or-equal must not be split at its internal or when used in a boolean condition");

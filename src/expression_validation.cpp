@@ -126,8 +126,17 @@ std::optional<std::size_t> findTopLevel(std::string_view expression,
         if (ch == ']' && brackets > 0) { --brackets; continue; }
         if (brackets > 0) continue;
         for (const auto token : tokens) {
-            if (i + token.size() <= lowered.size() &&
-                lowered.compare(i, token.size(), lowerText(token)) == 0) return i;
+            if (i + token.size() > lowered.size() ||
+                lowered.compare(i, token.size(), lowerText(token)) != 0) continue;
+            // "Or" is part of the comparison phrases "greater than or equal to"
+            // and "less than or equal to", not a boolean separator.
+            if (lowerText(token) == " or ") {
+                const auto prefix = lowerText(expression.substr(0, i));
+                const auto suffix = lowerText(expression.substr(i + token.size()));
+                if ((prefix.ends_with("greater than") || prefix.ends_with("less than")) &&
+                    startsWith(suffix, "equal to ")) continue;
+            }
+            return i;
         }
     }
     return std::nullopt;
@@ -434,26 +443,21 @@ private:
             return validateValue(list, error, depth + 1);
         }
 
-        if (const auto comparison = findTopLevel(expression, comparisonTokens())) {
-            std::string_view token;
-            for (const auto candidate : comparisonTokens()) {
-                if (*comparison + candidate.size() <= expression.size() &&
-                    lowerText(std::string_view(expression).substr(*comparison, candidate.size())) == lowerText(candidate)) {
-                    token = candidate; break;
-                }
-            }
-            if (token.empty()) { error = "The comparison operator could not be parsed."; return false; }
-            const auto left = trimText(std::string_view(expression).substr(0, *comparison));
-            const auto right = trimText(std::string_view(expression).substr(*comparison + token.size()));
-            if (left.empty() || right.empty()) { error = "A comparison is missing its left or right value."; return false; }
-            if (isListWildcard(left) || isListWildcard(right)) return true;
-            return validateValue(left, error, depth + 1) && validateValue(right, error, depth + 1);
-        }
+        if (findTopLevel(expression, comparisonTokens()))
+            return validateCondition(expression, error, depth + 1);
 
         if (const auto arithmetic = findArithmeticSplit(expression)) {
             const auto left = trimText(std::string_view(expression).substr(0, *arithmetic));
             const auto right = trimText(std::string_view(expression).substr(*arithmetic + 1));
-            if (left.empty() || right.empty()) { error = "An arithmetic operator is missing one of its values."; return false; }
+            if (right.empty() && expression.size() > 1) {
+                error = "The expression ends with an arithmetic operator and is missing its right-hand value.";
+                return false;
+            }
+            if (left.empty()) {
+                error = "An arithmetic expression cannot begin with this operator.";
+                return false;
+            }
+            if (right.empty()) { error = "An arithmetic operator is missing one of its values."; return false; }
             return validateValue(left, error, depth + 1) && validateValue(right, error, depth + 1);
         }
 
@@ -613,7 +617,7 @@ private:
             std::regex::icase);
         if (std::regex_match(expression, match, predicate)) {
             const auto subject = trimText(match[1].str());
-            return isListWildcard(subject) || validateValue(subject, error, depth + 1);
+            return validateValue(subject, error, depth + 1);
         }
         static const std::regex setState(R"EXPR(^(.+?)\s+is\s+(not\s+)?set$)EXPR", std::regex::icase);
         if (std::regex_match(expression, match, setState))
@@ -653,7 +657,6 @@ private:
             const auto left = trimText(std::string_view(expression).substr(0, *comparison));
             const auto right = trimText(std::string_view(expression).substr(*comparison + token.size()));
             if (left.empty() || right.empty()) { error = "A comparison is missing its left or right value."; return false; }
-            if (isListWildcard(left) || isListWildcard(right)) return true;
             return validateValue(left, error, depth + 1) && validateValue(right, error, depth + 1);
         }
         return validateValue(expression, error, depth + 1);
@@ -692,7 +695,9 @@ private:
             const auto count = trimText(std::string_view(expression).substr(0, *position));
             if (count.empty() || lowerText(count) == "a" || lowerText(count) == "an") continue;
             const auto rest = trimText(std::string_view(expression).substr(*position + phrase.size()));
-            const auto scalar = std::string("a random integer ") + std::string(rangeKind) + " " + rest;
+            const bool numberForm = phrase.find("number") != std::string_view::npos;
+            const auto scalar = std::string(numberForm ? "a random number " : "a random integer ") +
+                                std::string(rangeKind) + " " + rest;
             return validateValue(count, error, 0) && validateValue(scalar, error, 0);
         }
         return false;
@@ -762,7 +767,8 @@ private:
                     valid = validatePair(statement.expression, error);
                 else if (valid && (statement.property == "x-coordinate" || statement.property == "y-coordinate" ||
                                    statement.property == "rotation" || statement.property == "speed" ||
-                                   statement.property == "texture" || statement.property == "health" ||
+                                   statement.property == "texture" || statement.property == "visible" ||
+                                   statement.property == "visibility" || statement.property == "health" ||
                                    statement.property == "max_health" || statement.property == "kind" ||
                                    statement.property == "team"))
                     valid = value(statement.expression);
