@@ -920,7 +920,7 @@ on tick:
            "a lone plus or minus must not be accepted as a bare-word value");
     const bool foundWaveOrdering = std::any_of(invalidProgram.diagnostics.begin(), invalidProgram.diagnostics.end(),
         [](const cx::Diagnostic& diagnostic) {
-            return diagnostic.message.find("Wave layer parameters could not be read") != std::string::npos;
+            return diagnostic.message.find("Wave parameters must appear in this order") != std::string::npos;
         });
     expect(foundWaveOrdering,
            "check-only validation must enforce the same waveform keyword order as runtime parsing");
