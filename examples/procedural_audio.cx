@@ -15,7 +15,7 @@ on load:
     # after it exists on disk at the start of a later launch.
     set {world_detail} to fbm2d(18.5, 42.2, 90210, 5)
     set {procedural_grain} to noise2d(14.2, 5.1, 77)
-    broadcast "World detail: {world_detail}; procedural grain: {procedural_grain}"
+    log "World detail: {world_detail}; procedural grain: {procedural_grain}"
 
 on press key "T":
     play sound "soft_chime"

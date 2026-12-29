@@ -22,7 +22,7 @@ on release key "SPACE":
     log "Space was released."
 
 on click button "resume_btn":
-    broadcast "The resume button was clicked."
+    log "The resume button was clicked."
 
 on entity "player" enter trigger "door_area":
     set {near_door} to true
@@ -67,7 +67,7 @@ set {score} to 0
 on press key "SPACE":
     add 1 to {score}
     set {_score_after_press} to {score}
-    broadcast "{player_name} has {_score_after_press} points."
+    log "{player_name} has {_score_after_press} points."
 ```
 
 `{score}` persists across event calls and is written to `variables.csv` plus a compressed `variables.cxv` cache. `variables.meta` records the last complete save generation and fingerprints for those exact file bytes. `variables.csv` is authoritative if it exists, so deleting a row while the engine is closed deletes that variable on next launch. If the CSV is missing, a manifest-backed project only reconstructs it from cache bytes that match the last committed generation; older projects without a manifest retain legacy recovery and are upgraded when they next save or reconstruct the CSV. The cache uses zlib when available and a built-in portable fallback otherwise; the fallback cache can be read by either build. A zlib-compressed cache needs zlib to recover if the CSV is missing. Before replacing existing regular save files, the engine keeps one-generation `variables.csv.bak` and `variables.cxv.bak` copies for manual recovery; it does not automatically load those backups. Malformed CSV rows generate line-specific warnings, valid rows remain available, and a warning-only load does not immediately overwrite the source file. `{_score_after_press}` belongs to one event firing and is discarded at the end. `{^session_value}` is shared across event calls during the current process but never saved to disk; it starts empty on the next launch. Each event firing gets a fresh local map. Names are case-insensitive; curly braces are used for user-variable references. Variables with the `engine::` prefix are built-in settings and are assigned without braces. Their underscored names are stable configuration identifiers shared with `config.json`, not ordinary command phrases; keep them exactly as documented in [engine-settings.md](engine-settings.md).
@@ -88,7 +88,7 @@ reset {player_name}
 toggle {game_started}
 ```
 
-Basic values are numbers, booleans, `none`, quoted text, and variable references. Values inside quoted strings are interpolated. Multi-word literal text must be placed in double quotes; an unknown unquoted phrase is not treated as a valid string. Single-token unquoted words remain accepted temporarily for compatibility. The runtime reports incomplete arithmetic, unmatched grouping/variable delimiters, and unknown function calls rather than silently storing those expressions as text. `cx-cli --check` currently checks parser grammar only and does not evaluate all runtime expression values, so it may not report these errors until the script is executed; this remains a v0.11.0 validation gap. Initialize number variables before using arithmetic for clear behavior. `give amount to {variable}` is an alias for `add amount to {variable}`; `reset {variable}` clears one variable or an entire list namespace, like `delete`/`clear`.
+Basic values are numbers, booleans, `none`, quoted text, and variable references. Values inside quoted strings are interpolated. Multi-word literal text must be placed in double quotes; an unknown unquoted phrase is not treated as a valid string. Single-token unquoted words remain accepted temporarily for compatibility. The runtime reports incomplete arithmetic, unmatched grouping/variable delimiters, and unknown function calls rather than silently storing those expressions as text. `cx-cli --check` and normal project loading run a side-effect-free expression syntax preflight after all project files and function declarations have been combined. It checks value and condition syntax in bootstrap statements, event handlers, function defaults/bodies, and nested branches/loops without executing code, evaluating runtime values, consuming random streams, or mutating project state. This catches malformed expressions in dormant code. It is not a complete semantic compiler: variable types and values, numeric domains, and the existence of named objects/assets/rooms remain runtime checks. See [side-effect-free expression validation](features/static-expression-validation.md). Initialize number variables before using arithmetic for clear behavior. `give amount to {variable}` is an alias for `add amount to {variable}`; `reset {variable}` clears one variable or an entire list namespace, like `delete`/`clear`.
 
 ### Output to the developer log
 
@@ -132,9 +132,9 @@ The runtime validates object kind and live instance identity. A stale handle can
 
 ```skript
 if {score} >= 5:
-    broadcast "Milestone reached!"
+    log "Milestone reached!"
 else:
-    broadcast "Keep going!"
+    log "Keep going!"
 ```
 
 CX accepts symbolic and English comparison wording. The word forms are aliases for the same operators; choose the one that makes a particular condition easiest to read.
@@ -169,10 +169,10 @@ Examples:
 
 ```skript
 if {lives} is greater than 0 and {score} is at least 100:
-    broadcast "Bonus life earned!"
+    log "Bonus life earned!"
 
 if "chest" is in "Ancient Chest" and {inventory::*} contains "key":
-    broadcast "The chest is ready to open."
+    log "The chest is ready to open."
 ```
 
 
@@ -182,10 +182,10 @@ if "chest" is in "Ancient Chest" and {inventory::*} contains "key":
 on press key "SPACE":
     set {_num} to 5
     loop 5 times:
-        send "%{_num}%"
+        log "%{_num}%"
         add 1 to {_num}
         wait 1 second
-    send "Countdown over!"
+    log "Countdown over!"
 ```
 
 `loop 5 times:` runs its body five times. `loop {_count} times:` accepts a variable containing a non-negative whole number. Inside a counted, list, or while loop, `loop-number`, `loop-counter`, and `loop-iteration` refer to the current one-based iteration count. The aliases also accept a space instead of a hyphen and an optional leading `the` (for example, `the loop counter`). In a counted loop, `loop-value` also refers to the iteration number; in a list loop it refers to the current list value, while `loop-index` preserves that entry's key. The counter aliases work as expressions and inside Skript-style interpolation such as `"%loop-counter%"` or `"%the loop iteration%"`.
@@ -606,7 +606,7 @@ on entity "player" focus exit entity "ancient_chest":
 
 on press key "E":
     if entity "player" is focused on entity "ancient_chest":
-        broadcast "You open the chest."
+        log "You open the chest."
 ```
 
 A target defaults to non-interactable. A positive actor interaction range is required; zero disables selection. The range is finite and from 0 to 1,000,000 world pixels. Selection uses inclusive center-to-center distance from the effective hitbox centers and the same mutual collision-layer/mask filter used by entity interactions. The nearest target wins; exact distance ties use ascending entity name. Visibility and physical collision enablement do not disable focus. Focus events run after entity and trigger updates inside each tick; a change dispatches the old target's exit before the new target's enter. Room-context changes clear focus without cross-room exits. The public `is focused on` condition verifies the live target identity and eligibility immediately, even before the next exit event is reconciled. Physical blocking is separate: focused targets remain non-blocking unless explicitly opted into `blocks movement` for collision-aware tweens. See `features/interaction-focus.md` and `examples/interaction_focus.cx` for lifecycle limits and examples.
@@ -679,7 +679,7 @@ on press key "SPACE":
     fire projectile from "player" toward "warden" with texture {$player_shot} speed 8 damage 1
 
 on projectile hit entity "warden":
-    broadcast "The Warden was hit for %{_hit_damage}% damage"
+    log "The Warden was hit for %{_hit_damage}% damage"
     if {entity::warden::health} <= 0:
         delete entity "warden"
 ```
@@ -859,9 +859,9 @@ A wave is a named reusable sample buffer. Use `sample rate` as the canonical phr
 Both terminal logs and canvas text support Minecraft/TAB-style formatting:
 
 ```skript
-broadcast "<#0099ff>Blue text</#0099ff> and default text"
-broadcast "<gradient:#ff6600:#8b5cf6>Orange to purple</gradient>"
-broadcast "&#66ff99Green &lbold &oitalic &nunderline &mstrike &rreset"
+log "<#0099ff>Blue text</#0099ff> and default text"
+log "<gradient:#ff6600:#8b5cf6>Orange to purple</gradient>"
+log "&#66ff99Green &lbold &oitalic &nunderline &mstrike &rreset"
 ```
 
 Also supported: `&0`–`&f`, `&l` bold, `&o` italic, `&n` underline, `&m` strikethrough, `&r` reset, `&#RRGGBB`, `<#RRGGBB>... </#RRGGBB>`, and `<gradient:#RRGGBB:#RRGGBB>...</gradient>`. Add a licensed Nerd Font Propo `.ttf`/`.otf` file under `assets/fonts/` to enable Nerd Font glyphs, or set `engine::font_path` explicitly. No font is bundled.

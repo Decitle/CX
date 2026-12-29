@@ -222,6 +222,32 @@ canvas "Legacy":
         expect(program.canvases[0].elements[1].anchor == "top_right", "top_right anchor should remain accepted");
     }
 }
+void testCanonicalRecoveryHintsUseNaturalForms() {
+    const auto invalidText = parse(R"CX(canvas "Bad":
+    create text "Paused" at (300, 180) font size 0
+)CX");
+    expect(!invalidText.diagnostics.empty(), "invalid canvas font size should produce a diagnostic");
+    if (!invalidText.diagnostics.empty()) {
+        const auto& suggestion = invalidText.diagnostics.front().suggestion;
+        expect(suggestion.find("font size 24") != std::string::npos,
+               "canvas text recovery should recommend the canonical word-spaced font size");
+        expect(suggestion.find("font_size") == std::string::npos,
+               "canvas text recovery should not recommend the legacy underscored alias");
+    }
+
+    const auto invalidTween = parse(R"CX(on load:
+    tween entity "boulder" to (20, 40) over 0.9 seconds easing ease around
+)CX");
+    expect(!invalidTween.diagnostics.empty(), "invalid tween easing should produce a diagnostic");
+    if (!invalidTween.diagnostics.empty()) {
+        const auto& suggestion = invalidTween.diagnostics.front().suggestion;
+        expect(suggestion.find("easing ease in out") != std::string::npos,
+               "tween recovery should recommend the canonical word-spaced easing phrase");
+        expect(suggestion.find("ease_in_out") == std::string::npos,
+               "tween recovery should not recommend the legacy underscored easing alias");
+    }
+}
+
 void testNegativeAmbiguousAndMissingContextForms() {
     const std::vector<std::pair<std::string, std::string>> rejected = {
         {R"CX(canvas "Bad":
@@ -300,6 +326,7 @@ int main() {
     testUnderscoredCompatibilityAliases();
     testProceduralAudioLayerExpressionsAndLightProperties();
     testPathSpeedExpressionsAndLegacyNumberAlias();
+    testCanonicalRecoveryHintsUseNaturalForms();
     testNegativeAmbiguousAndMissingContextForms();
     if (failures != 0) {
         std::cerr << "CX_SUBSYSTEM_SYNTAX_TESTS_FAILED failures=" << failures << '\n';

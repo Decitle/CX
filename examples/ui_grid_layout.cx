@@ -16,4 +16,4 @@ on load:
 
 on click button "inventory_btn":
     # This is developer-log output; use canvas text for player-visible status.
-    broadcast "Inventory clicked."
+    log "Inventory clicked."

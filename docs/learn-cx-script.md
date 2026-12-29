@@ -96,12 +96,12 @@ A `wait` resumes only while its captured room context is still current. If anoth
 
 ```skript
 if {score} is at least 5:
-    broadcast "Milestone reached!"
+    log "Milestone reached!"
 else:
-    broadcast "Keep playing!"
+    log "Keep playing!"
 
 loop 3 times:
-    broadcast "A small repeated action"
+    log "A small repeated action"
 
 function double(value):
     return {_value} * 2

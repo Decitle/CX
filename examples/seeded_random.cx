@@ -12,4 +12,4 @@ on load:
 on press key "L":
     set {loot_roll} to a random integer between 1 and 100 using random stream "loot"
     set {loot_batch::*} to 3 random integers between 10 and 20 using random stream "loot"
-    broadcast "Loot roll: {loot_roll}"
+    log "Loot roll: {loot_roll}"

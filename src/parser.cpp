@@ -399,17 +399,17 @@ std::string commandHint(std::string_view line) {
     static const std::vector<std::string> commands = {
         "set {variable} to value", "add amount to {variable}", "give amount to {variable}",
         "subtract amount from {variable}", "reset {variable}", "toggle {variable}",
-        "log \"message\"", "broadcast \"message\"", "if condition:", "open canvas \"Name\"",
+        "log \"message\"", "if condition:", "open canvas \"Name\"",
         "close canvas \"Name\"", "set {entrance1::room1} to an entrance point at (0, 0)",
         "load room \"room_name\"", "unload room \"room_name\"", "reload room \"room_name\"",
         "enter room \"room_name\" at {entrance1::room1}", "create light \"torch\" at (8, 5)",
         "set light \"torch\" radius to 180", "remove light \"torch\"",
         "create sprite \"player\" with texture {$crate}", "create entity \"player\" with texture {$hero}", "set sprite \"player\" position to (640, 360)",
         "set sprite \"player\" size to (48, 48)", "move sprite \"player\" by (0, -3)",
-        "tween entity \"boulder\" to (640, 240) over 0.8 seconds easing ease_in_out with arc height 96",
+        "tween entity \"boulder\" to (640, 240) over 0.8 seconds easing ease in out with arc height 96",
         "cancel tween for entity \"boulder\"", "delete sprite \"player\"", "stop", "on load:", "on tick:",
         "on press key \"SPACE\":" , "on click button \"button_id\":",
-        "on file attach:", "create wave \"tone\" duration 0.25 sample_rate 44100",
+        "on file attach:", "create wave \"tone\" duration 0.25 sample rate 44100",
         "add sine wave to \"tone\" frequency 440 amplitude 0.5", "play sound \"tone\""
     };
     std::string input = trim(line);
@@ -533,7 +533,7 @@ std::optional<CanvasElement> parseCanvasElement(const SourceLine& line, const st
         unsigned int size{};
         float x{}, y{};
         if (!parseTuple(match[2].str(), position, 2) || !parseNumber(position[0],x) || !parseNumber(position[1],y) || !parseUnsigned(match[3].str(),size) || size == 0)
-            return bad("Text position or font size is invalid.", "Example: create text \"Game Paused\" at (300, 180) font_size 24");
+            return bad("Text position or font size is invalid.", "Example: create text \"Game Paused\" at (300, 180) font size 24");
         element.type=CanvasElementType::Text; element.text=unquote(match[1].str());
         element.x=x; element.y=y; element.fontSize=size;
         return element;
@@ -1033,7 +1033,7 @@ std::optional<Statement> parseStatement(const SourceLine& line, const std::files
     }
     if (startsWithInsensitive(text, "tween entity ")) {
         error("I couldn't parse this entity tween.",
-              R"HINT(Use: tween entity "boulder" to (640, 240) over 0.8 seconds easing ease_in_out, optionally followed by `with arc height 96`. Easing can be linear, ease_in, ease_out, or ease_in_out.)HINT");
+              R"HINT(Use: tween entity "boulder" to (640, 240) over 0.8 seconds easing ease in out, optionally followed by `with arc height 96`. Easing can be linear, ease in, ease out, or ease in out.)HINT");
         return std::nullopt;
     }
     if (startsWithInsensitive(text, "cancel tween ")) {

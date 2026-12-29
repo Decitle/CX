@@ -9,13 +9,13 @@ on load:
     set {inventory::favorite} to "Compass"
     add "Torch" to {inventory::*}
 
-    broadcast "Inventory entries:"
+    log "Inventory entries:"
     loop {inventory::*}:
-        broadcast item_label(loop-value, loop-index)
+        log item_label(loop-value, loop-index)
 
     set {score} to 21
     set {double_score} to ({score} + 4) * 2
-    broadcast "Score result: {double_score}"
+    log "Score result: {double_score}"
 
     set {inventory_copy::*} to {inventory::*}
     remove "Rusty Key" from {inventory_copy::*}
