@@ -102,15 +102,22 @@ jobs:
         if: runner.os != 'Windows'
         run: python tools/check_examples.py --cli ./build/cx-cli --examples examples
 
-      - name: Graphical startup smoke test (Windows)
+      - name: Graphical project smoke tests (Windows)
         if: runner.os == 'Windows'
-        run: python tools/smoke_graphical.py --engine ./build/Release/cx-engine.exe --project examples/quickstart --seconds 6
+        shell: pwsh
+        run: |
+          python tools/smoke_graphical.py --engine ./build/Release/cx-engine.exe --project examples/quickstart --seconds 6
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python tools/smoke_graphical.py --engine ./build/Release/cx-engine.exe --project examples/renderer_compositing_test --seconds 4
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-      - name: Graphical startup smoke test (Linux)
+      - name: Graphical project smoke tests (Linux)
         if: runner.os == 'Linux'
         env:
           LIBGL_ALWAYS_SOFTWARE: "1"
-        run: xvfb-run -a python tools/smoke_graphical.py --engine ./build/cx-engine --project examples/quickstart --seconds 6
+        run: |
+          xvfb-run -a python tools/smoke_graphical.py --engine ./build/cx-engine --project examples/quickstart --seconds 6
+          xvfb-run -a python tools/smoke_graphical.py --engine ./build/cx-engine --project examples/renderer_compositing_test --seconds 4
 
       # Exercise the exact install-and-package path on every native target.
       # This catches release-only packaging regressions before a version tag is created.
