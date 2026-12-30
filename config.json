@@ -1,0 +1,18 @@
+{
+  "window_title": "CX Renderer Compositing Test",
+  "window_width": 960,
+  "window_height": 540,
+  "resolution_mode": "responsive",
+  "vsync": true,
+  "target_fps": 60,
+  "tick_rate": 60,
+  "texture_filter": "nearest",
+  "pixel_perfect": true,
+  "lighting_enabled": true,
+  "ambient_light": 0.08,
+  "lighting_quality": 2,
+  "world_view_height_tiles": 22.5,
+  "camera_follow": "none",
+  "console_enabled": false,
+  "show_debug_overlay": false
+}
