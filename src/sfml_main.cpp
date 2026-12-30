@@ -87,7 +87,7 @@ void applyProjectWindowIcon(sf::RenderWindow& window,
         if (index == 0U && !configuredPath.empty()) {
             std::cerr << "[INFO] Could not load configured window icon \""
                       << candidates[index].string()
-                      << "\"; trying assets/app_icon.png or the built-in CX icon.\\n";
+                      << "\"; trying assets/app_icon.png or the built-in CX icon.\n";
         }
     }
     const auto defaultIcon = makeDefaultWindowIcon();
