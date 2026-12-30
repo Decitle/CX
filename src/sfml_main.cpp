@@ -1,5 +1,6 @@
 #include "cx/diagnostics.hpp"
 #include "cx/runtime.hpp"
+#include "cx/render_geometry.hpp"
 #include "cx/value.hpp"
 #include "cx/text_format.hpp"
 #ifdef CX_WITH_X11_DND
@@ -988,9 +989,18 @@ int main(int argc, char** argv) {
             shakeOffsetX = std::sin(phase) * std::sin(phase * 0.73F) * amplitude;
             shakeOffsetY = std::cos(phase * 1.13F) * std::sin(phase * 0.61F) * amplitude;
         }
-        worldView.setCenter({worldCenterX + shakeOffsetX, worldCenterY + shakeOffsetY});
+        const sf::Vector2f shakenWorldCenter{
+            worldCenterX + shakeOffsetX,
+            worldCenterY + shakeOffsetY
+        };
+        worldView.setCenter(shakenWorldCenter);
         worldView.setViewport(sf::FloatRect({0.0F, 0.0F}, {1.0F, 1.0F}));
         window.setView(worldView);
+
+        // Keep world-space effects aligned with the final camera, including shake.
+        // A one-world-unit overlap avoids rasterization seams exactly at the viewport edge.
+        const auto worldOverlayBounds = cx::makeWorldViewportBounds(
+            shakenWorldCenter.x, shakenWorldCenter.y, worldViewWidth, logicalHeight);
         if (currentSettings.showDebugOverlay) {
             window.draw(background.data(), background.size(), sf::PrimitiveType::Triangles);
         }
@@ -1012,10 +1022,8 @@ int main(int argc, char** argv) {
             // or conical vertex mesh for each live light. This changes displayed colors,
             // but does not modify the source texture pixels.
             if (currentSettings.lightingEnabled) {
-                const float lightingWorldWidth = worldViewWidth;
-                const float lightingWorldHeight = logicalHeight;
-                sf::RectangleShape ambientOverlay({lightingWorldWidth, lightingWorldHeight});
-                ambientOverlay.setPosition({worldCenterX - lightingWorldWidth * 0.5F, worldCenterY - lightingWorldHeight * 0.5F});
+                sf::RectangleShape ambientOverlay({worldOverlayBounds.width, worldOverlayBounds.height});
+                ambientOverlay.setPosition({worldOverlayBounds.left, worldOverlayBounds.top});
                 const float darkness = (1.0F - std::clamp(currentSettings.ambientLight, 0.0F, 1.0F)) * 178.0F;
                 ambientOverlay.setFillColor(sf::Color(5, 8, 15, static_cast<std::uint8_t>(std::clamp(darkness, 0.0F, 178.0F))));
                 window.draw(ambientOverlay);
@@ -1186,8 +1194,8 @@ int main(int argc, char** argv) {
             }
         }
         if (currentSettings.screenFlash > 0.001F) {
-            sf::RectangleShape flash({worldViewWidth, logicalHeight});
-            flash.setPosition({worldCenterX-worldViewWidth*0.5F,worldCenterY-logicalHeight*0.5F});
+            sf::RectangleShape flash({worldOverlayBounds.width, worldOverlayBounds.height});
+            flash.setPosition({worldOverlayBounds.left, worldOverlayBounds.top});
             flash.setFillColor(sf::Color(255,232,201,static_cast<std::uint8_t>(std::clamp(currentSettings.screenFlash*185.0F,0.0F,185.0F))));
             window.draw(flash);
         }

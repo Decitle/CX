@@ -256,6 +256,11 @@ if(CX_BUILD_TESTS)
     target_link_libraries(cx-screen-effect-tests PRIVATE cx_core)
     add_test(NAME cx-screen-effect-tests COMMAND cx-screen-effect-tests)
 
+    # Shared world-viewport geometry keeps ambient and flash overlays aligned to camera shake.
+    add_executable(cx-render-geometry-tests tests/render_geometry_tests.cpp)
+    target_link_libraries(cx-render-geometry-tests PRIVATE cx_core)
+    add_test(NAME cx-render-geometry-tests COMMAND cx-render-geometry-tests)
+
     # Keep delayed-continuation and room-context lifecycle regressions independent
     # from the large general runtime test translation unit.
     add_executable(cx-task-lifecycle-tests tests/task_lifecycle_tests.cpp)
