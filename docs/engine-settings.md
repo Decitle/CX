@@ -1,12 +1,13 @@
 # CX Engine settings reference (v0.11.0 development branch)
 
-This reference lists all **22** settings in `EngineSettings`. The names and value contracts remain unchanged on the v0.11.0 development branch. Settings are optional: the built-in defaults are already chosen to make a new project usable without a long configuration block. Setting names are stable machine-readable identifiers shared between scripts and `config.json`; retain their underscores rather than inventing word-spaced alternatives.
+This reference lists all **23** settings in `EngineSettings`. The names and value contracts remain unchanged on the v0.11.0 development branch. Settings are optional: the built-in defaults are already chosen to make a new project usable without a long configuration block. Setting names are stable machine-readable identifiers shared between scripts and `config.json`; retain their underscores rather than inventing word-spaced alternatives.
 
 A setting can be supplied in the project's `config.json` file or changed by a `.cx` statement in the reserved `engine::` namespace:
 
 ```json
 {
   "window_title": "My Game",
+  "window_icon": "assets/app_icon.png",
   "window_width": 1280,
   "window_height": 720,
   "resolution_mode": "responsive",
@@ -45,6 +46,7 @@ The order is:
 | Setting | Default | Accepted value | Unit / meaning | When it takes effect |
 |---|---:|---|---|---|
 | `engine::window_title` | `"CX Engine \| .cx Runtime"` | Text string | Operating-system window title. No explicit length limit is enforced by the runtime. | At startup; later changes update the window title on the next graphical host loop. |
+| `engine::window_icon` | `""` | Text path | Optional image path relative to the project folder. Empty uses `assets/app_icon.png` when present, otherwise the built-in CX icon. SFML supports PNG, BMP, TGA, JPG, GIF, PSD, HDR, PIC, and PNM; ICO is not supported. | At startup; later changes load the selected image on the next graphical host loop. |
 | `engine::window_width` | `1280` | Whole number `320–7680` | Requested window width in physical pixels. | At startup; later changes resize the window on the next graphical host loop. In `fixed` mode, user resizing is also corrected back to the configured dimensions. |
 | `engine::window_height` | `720` | Whole number `240–4320` | Requested window height in physical pixels. | Same as `window_width`. |
 | `engine::resolution_mode` | `"responsive"` | `"responsive"` or `"fixed"` | `responsive` accepts user resizing. `fixed` restores the configured width and height when the operating system reports a resize. | At startup; changes are observed by the next graphical loop and affect subsequent resize events. |

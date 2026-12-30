@@ -190,7 +190,8 @@ ProjectScaffoldResult ensureProjectScaffold(const std::filesystem::path& project
         "## Configuration\n\n"
         "`config.json` is optional. It sets baseline engine options; top-level `set engine::...` "
         "statements in scripts override those values. The built-in window defaults are responsive "
-        "and do not need to be repeated in every game.\n\n"
+        "and do not need to be repeated in every game. Set `window_icon` in `config.json` to use another image path; "
+        "otherwise `assets/app_icon.png` is discovered automatically.\n\n"
         "## Run and validate\n\n"
         "Open this folder with the graphical runtime using `cx-engine <project-folder>`. "
         "To check scripts without opening a window or changing project files, run "
@@ -203,6 +204,7 @@ ProjectScaffoldResult ensureProjectScaffold(const std::filesystem::path& project
         "- `assets/textures/` — image assets\n"
         "- `assets/audio/` — audio assets\n"
         "- `assets/fonts/` — optional fonts\n"
+        "- `assets/app_icon.png` — optional application/window icon (PNG recommended)\n"
         "- `tools/` — project-local authoring tools\n";
     if (!writeIfMissing(projectRoot / "README.md", readme, result, error)) {
         result.error = std::move(error);

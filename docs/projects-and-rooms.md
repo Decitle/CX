@@ -10,13 +10,14 @@ my-game/
 ├── rooms/
 │   └── start.room.json
 ├── assets/
+│   ├── app_icon.png  # optional window/taskbar icon
 │   ├── textures/
 │   ├── fonts/
 │   └── audio/
 └── tools/
 ```
 
-CX discovers `.cx` files recursively under `scripts/` in stable path order. `main.cx` is a convention, not a mandatory special filename. Room files live under `rooms/`. Asset IDs are derived from asset filenames and loaded by the runtime. Keep filenames simple and consistent in case, especially when projects are moved between case-sensitive and case-insensitive filesystems.
+CX discovers `.cx` files recursively under `scripts/` in stable path order. `main.cx` is a convention, not a mandatory special filename. Room files live under `rooms/`. Asset IDs are derived from asset filenames and loaded by the runtime. Keep filenames simple and consistent in case, especially when projects are moved between case-sensitive and case-insensitive filesystems. The optional `assets/app_icon.png` is used as the window/taskbar icon; set `window_icon` in `config.json` to choose another project-relative image. The built-in CX icon is used when neither is available.
 
 ## Configuration precedence
 
