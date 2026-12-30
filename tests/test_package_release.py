@@ -32,6 +32,10 @@ SMOKE_SPEC.loader.exec_module(smoke_graphical)
 
 
 class PackageReleaseTests(unittest.TestCase):
+    def test_graphical_smoke_detects_structured_engine_errors(self) -> None:
+        self.assertTrue(smoke_graphical.has_engine_error("[ERROR] scripts/main.cx:3"))
+        self.assertFalse(smoke_graphical.has_engine_error("[INFO] project loaded", "ready"))
+
     def make_repo(self, root: Path) -> None:
         for name in package.ROOT_FILES:
             path = root / name
@@ -391,11 +395,11 @@ class PackageReleaseTests(unittest.TestCase):
             )
 
             archive = output / "CXEngine-v0.10.14-test-windows-x86_64.zip"
-            sidecar = archive.with_suffix(archive.suffix + ".sha256")
             self.assertTrue(archive.is_file())
-            self.assertTrue(sidecar.is_file())
-            expected_hash = hashlib.sha256(archive.read_bytes()).hexdigest()
-            self.assertTrue(sidecar.read_text(encoding="utf-8").startswith(expected_hash))
+            self.assertFalse(
+                archive.with_suffix(archive.suffix + ".sha256").exists(),
+                "GitHub's release-asset digest makes a detached checksum sidecar redundant.",
+            )
 
             with zipfile.ZipFile(archive) as zipped:
                 self.assertIsNone(zipped.testzip())
