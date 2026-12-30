@@ -603,7 +603,6 @@ def archive(root: Path, output: Path, fmt: str) -> None:
             if any(not m.isfile() for m in tf.getmembers()):
                 raise RuntimeError("Runtime TAR.GZ contains unexpected non-file entries")
     digest=sha256(output)
-    output.with_suffix(output.suffix+".sha256").write_text(f"{digest}  {output.name}\n",encoding="utf-8")
     print(f"ARCHIVE: {output}\nSHA256: {digest}\nFILES: {verify_manifest(root)} + manifest")
 
 
