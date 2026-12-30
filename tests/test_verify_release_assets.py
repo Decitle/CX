@@ -95,7 +95,7 @@ class VerifyReleaseAssetsTests(unittest.TestCase):
             root = Path(temporary) / "assets"
             self.create_valid_release(root)
             sidecar = root / f"CXEngine-v{self.version}-windows-arm64.zip.sha256"
-            sidecar.write_text("0" * 64 + "  wrong.zip\\n", encoding="utf-8")
+            sidecar.write_text("0" * 64 + "  wrong.zip\n", encoding="utf-8")
             with self.assertRaisesRegex(RuntimeError, "asset set is incomplete"):
                 verifier.verify_release_directory(root, self.version, self.repository)
 
