@@ -35,6 +35,7 @@ struct ScreenEffectsState {
 
 struct EngineSettings {
     std::string windowTitle{"CX Engine | .cx Runtime"};
+    std::string windowIconPath{}; // Optional project-relative image path; empty uses the built-in CX icon.
     unsigned int windowWidth{1280};
     unsigned int windowHeight{720};
     bool vsync{true};

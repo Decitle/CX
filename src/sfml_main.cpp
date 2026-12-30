@@ -13,6 +13,7 @@
 #include <SFML/Graphics.hpp>
 
 #include <algorithm>
+#include <array>
 #include <chrono>
 #include <cmath>
 #include <cctype>
@@ -35,6 +36,63 @@
 
 namespace {
 
+sf::Image makeDefaultWindowIcon() {
+    // A small two-tone CX mark replaces the generic operating-system placeholder.
+    sf::Image image({32U, 32U}, sf::Color(14, 24, 39));
+    const sf::Color border(55, 91, 122);
+    for (unsigned int i = 0; i < 32U; ++i) {
+        image.setPixel({i, 0U}, border);
+        image.setPixel({i, 31U}, border);
+        image.setPixel({0U, i}, border);
+        image.setPixel({31U, i}, border);
+    }
+    constexpr std::array<std::string_view, 5> cGlyph{"111", "100", "100", "100", "111"};
+    constexpr std::array<std::string_view, 5> xGlyph{"101", "101", "010", "101", "101"};
+    constexpr unsigned int scale = 4U;
+    const auto drawGlyph = [&](const auto& glyph, unsigned int originX, sf::Color color) {
+        for (std::size_t row = 0; row < glyph.size(); ++row) {
+            for (std::size_t column = 0; column < glyph[row].size(); ++column) {
+                if (glyph[row][column] != '1') continue;
+                for (unsigned int y = 0; y < scale; ++y) {
+                    for (unsigned int x = 0; x < scale; ++x) {
+                        image.setPixel({originX + static_cast<unsigned int>(column) * scale + x,
+                                        6U + static_cast<unsigned int>(row) * scale + y}, color);
+                    }
+                }
+            }
+        }
+    };
+    drawGlyph(cGlyph, 5U, sf::Color(72, 215, 208));
+    drawGlyph(xGlyph, 19U, sf::Color(246, 183, 91));
+    return image;
+}
+
+void applyProjectWindowIcon(sf::RenderWindow& window,
+                            const std::filesystem::path& projectRoot,
+                            const std::string& configuredPath) {
+    const auto conventionalPath = (projectRoot / "assets" / "app_icon.png").lexically_normal();
+    std::vector<std::filesystem::path> candidates;
+    if (!configuredPath.empty()) {
+        std::filesystem::path configured(configuredPath);
+        if (configured.is_relative()) configured = projectRoot / configured;
+        candidates.push_back(configured.lexically_normal());
+    }
+    if (candidates.empty() || candidates.front() != conventionalPath) candidates.push_back(conventionalPath);
+    for (std::size_t index = 0; index < candidates.size(); ++index) {
+        sf::Image icon;
+        if (icon.loadFromFile(candidates[index])) {
+            window.setIcon(icon);
+            return;
+        }
+        if (index == 0U && !configuredPath.empty()) {
+            std::cerr << "[INFO] Could not load configured window icon \""
+                      << candidates[index].string()
+                      << "\"; trying assets/app_icon.png or the built-in CX icon.\\n";
+        }
+    }
+    const auto defaultIcon = makeDefaultWindowIcon();
+    window.setIcon(defaultIcon);
+}
 std::optional<sf::Font> loadFont(const std::filesystem::path& root, const std::string& configuredPath) {
     std::vector<std::filesystem::path> candidates;
     if (!configuredPath.empty()) {
@@ -426,6 +484,7 @@ int main(int argc, char** argv) {
     sf::RenderWindow window(sf::VideoMode({settings.windowWidth, settings.windowHeight}), settings.windowTitle);
     window.setVerticalSyncEnabled(settings.vsync);
     window.setFramerateLimit(settings.targetFps);
+    applyProjectWindowIcon(window, root, settings.windowIconPath);
     window.setKeyRepeatEnabled(false);
     window.setView(sf::View(sf::FloatRect({0.0F, 0.0F}, {static_cast<float>(settings.windowWidth), static_cast<float>(settings.windowHeight)})));
     runtime.setViewportSize(static_cast<float>(settings.windowWidth), static_cast<float>(settings.windowHeight));
@@ -489,6 +548,7 @@ int main(int argc, char** argv) {
     bool lastVsync = settings.vsync;
     unsigned int lastTargetFps = settings.targetFps;
     std::string lastTitle = settings.windowTitle;
+    std::string lastWindowIconPath = settings.windowIconPath;
     std::string lastTextureFilter = settings.textureFilter;
     std::string lastResolutionMode = settings.resolutionMode;
     auto background = makeBackground(settings.uiReferenceWidth, settings.uiReferenceHeight);
@@ -896,6 +956,10 @@ int main(int argc, char** argv) {
         if (currentSettings.windowTitle != lastTitle) {
             window.setTitle(currentSettings.windowTitle);
             lastTitle = currentSettings.windowTitle;
+        }
+        if (currentSettings.windowIconPath != lastWindowIconPath) {
+            applyProjectWindowIcon(window, root, currentSettings.windowIconPath);
+            lastWindowIconPath = currentSettings.windowIconPath;
         }
         if (currentSettings.resolutionMode != lastResolutionMode) {
             if (currentSettings.resolutionMode == "fixed") {

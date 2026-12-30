@@ -1898,12 +1898,12 @@ bool isSupportedEventKeyName(std::string_view raw) {
 bool isSupportedEngineSettingName(std::string_view raw) {
     std::string name = lower(trim(raw));
     if (name.starts_with("engine::")) name.erase(0, 8);
-    static constexpr std::array<std::string_view, 22> settingNames{{
+    static constexpr std::array<std::string_view, 23> settingNames{{
         "window_title", "window_width", "window_height", "vsync", "target_fps", "tick_rate",
         "gravity", "console_enabled", "show_debug_overlay", "texture_filter", "pixel_perfect",
         "lighting_enabled", "screen_flash", "ambient_light", "lighting_quality", "ui_scale",
         "ui_reference_width", "ui_reference_height", "world_view_height_tiles", "camera_follow",
-        "resolution_mode", "font_path"
+        "resolution_mode", "font_path", "window_icon"
     }};
     return std::find(settingNames.begin(), settingNames.end(), name) != settingNames.end();
 }

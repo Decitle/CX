@@ -336,6 +336,7 @@ void Runtime::resetRuntimeState(bool resetGlobals) {
         settings_ = EngineSettings{};
         loadConfig(); // Config is the baseline; scripts run afterward and may override it.
         globals_["engine::window_title"] = settings_.windowTitle;
+        globals_["engine::window_icon"] = settings_.windowIconPath;
         globals_["engine::window_width"] = static_cast<double>(settings_.windowWidth);
         globals_["engine::window_height"] = static_cast<double>(settings_.windowHeight);
         globals_["engine::vsync"] = settings_.vsync;
@@ -414,7 +415,7 @@ void Runtime::loadConfig() {
         std::string error;
         if (!applySetting(name, value, error)) {
             appendDiagnostic(diagnostics_, {false, filePath, lineNumber, error,
-                "Supported options: window_title, window_width, window_height, vsync, target_fps, tick_rate, gravity, console_enabled, show_debug_overlay, texture_filter, pixel_perfect, lighting_enabled, screen_flash, ambient_light, lighting_quality, ui_scale, ui_reference_width, ui_reference_height, world_view_height_tiles, camera_follow, resolution_mode, font_path.",
+                "Supported options: window_title, window_width, window_height, vsync, target_fps, tick_rate, gravity, console_enabled, show_debug_overlay, texture_filter, pixel_perfect, lighting_enabled, screen_flash, ambient_light, lighting_quality, ui_scale, ui_reference_width, ui_reference_height, world_view_height_tiles, camera_follow, resolution_mode, font_path, window_icon.",
                 1, static_cast<int>(key.size()), cleaned});
         }
     }
@@ -1452,7 +1453,7 @@ void Runtime::setVariable(std::string_view rawName, Value value, ExecutionContex
     if (name.starts_with("engine::")) {
         std::string error;
         if (!applySetting(name, value, error)) {
-            if (origin) runtimeError(*origin, error, "Supported settings: engine::window_title, engine::window_width, engine::window_height, engine::vsync, engine::target_fps, engine::tick_rate, engine::gravity, engine::console_enabled, engine::show_debug_overlay, engine::texture_filter, engine::pixel_perfect, engine::lighting_enabled, engine::screen_flash, engine::ambient_light, engine::lighting_quality, engine::ui_scale, engine::ui_reference_width, engine::ui_reference_height, engine::world_view_height_tiles, engine::camera_follow, engine::resolution_mode, engine::font_path");
+            if (origin) runtimeError(*origin, error, "Supported settings: engine::window_title, engine::window_width, engine::window_height, engine::vsync, engine::target_fps, engine::tick_rate, engine::gravity, engine::console_enabled, engine::show_debug_overlay, engine::texture_filter, engine::pixel_perfect, engine::lighting_enabled, engine::screen_flash, engine::ambient_light, engine::lighting_quality, engine::ui_scale, engine::ui_reference_width, engine::ui_reference_height, engine::world_view_height_tiles, engine::camera_follow, engine::resolution_mode, engine::font_path, engine::window_icon");
             else appendDiagnostic(diagnostics_, {false, "<console>", 0, error, "Check the setting name and value type.", 1, 1});
             return;
         }
@@ -1480,6 +1481,9 @@ bool Runtime::applySetting(std::string_view nameView, const Value& value, std::s
     if (name == "engine::window_title") {
         if (!value.isString()) { error = "`engine::window_title` must be text, for example: set engine::window_title to \"My Game\"."; return false; }
         settings_.windowTitle = value.toString();
+    } else if (name == "engine::window_icon") {
+        if (!value.isString()) { error = "`engine::window_icon` must be a project-relative image path or an empty string."; return false; }
+        settings_.windowIconPath = trim(value.toString());
     } else if (name == "engine::window_width") {
         if (!unsignedSetting(settings_.windowWidth, 320, 7680, "window width")) return false;
     } else if (name == "engine::window_height") {
@@ -1790,7 +1794,7 @@ bool Runtime::executeSimpleConsole(std::string_view rawCommand) {
     if (lowered == "/settings") {
         const auto& s = settings_;
         log("Engine settings (current runtime values):");
-        log("  window_title = \"" + s.windowTitle + "\"");
+        log("  window_title = \"" + s.windowTitle + "\" | window_icon = \"" + (s.windowIconPath.empty() ? std::string("(auto)") : s.windowIconPath) + "\"");
         log("  window_width = " + std::to_string(s.windowWidth) + " | window_height = " + std::to_string(s.windowHeight));
         log("  resolution_mode = \"" + s.resolutionMode + "\" | ui_reference_width = " + std::to_string(s.uiReferenceWidth) + " | ui_reference_height = " + std::to_string(s.uiReferenceHeight));
         log("  vsync = " + std::string(s.vsync ? "true" : "false") + " | target_fps = " + std::to_string(s.targetFps) + " | tick_rate = " + std::to_string(s.tickRate));
