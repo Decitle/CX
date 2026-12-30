@@ -1,6 +1,6 @@
 # Renderer compositing and camera-shake test
 
-This is a disposable, self-contained project for testing the renderer's world-space overlay coverage and the existing layer order. It is an ordinary CX project; it does not modify user data.
+This is a disposable, self-contained project for testing the renderer's world-space overlay coverage and the existing layer order. It is an ordinary CX project; it does not modify user data. The room JSON is Room Studio's serialized room format, not a hand-authored scripting format; use Room Studio to make room edits. Optional `tileScales` is omitted when every tile uses the default scale of 1.0.
 
 ## Run it
 
