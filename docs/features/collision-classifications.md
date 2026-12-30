@@ -1,6 +1,6 @@
 # Entity classifications and collision channels — v0.10.2
 
-This release adds reusable entity metadata and collision filtering. It does **not** add physics response, trigger enter/exit events, multi-target projectiles, or collision shapes other than the existing AABBs.
+Introduced in v0.10.2, this feature adds reusable entity metadata and collision filtering. Collision channels remain filters rather than event declarations: later versions add named trigger enter/exit handlers as a separate feature, using trigger-layer entities and mutual channel masks. This page describes the classification and filtering contract, not the entire collision/event system. Physics response, multi-target projectile acquisition, and collision shapes other than the existing AABBs are still outside this feature.
 
 ## Classifications
 
@@ -19,7 +19,7 @@ if entity "warden" has tag "flying":
     set {warden_can_fly} to true
 ```
 
-`kind` describes what an object is; `team` describes affiliation; tags describe additional capabilities or traits. These labels do not automatically change gameplay. Scripts can query them, and future selectors/events can build on the same metadata. Use identifiers containing 1–40 letters, digits, underscores or hyphens. Assigning `tags` replaces the set; an empty string clears it. Duplicate tags are ignored.
+`kind` describes what an object is; `team` describes affiliation; tags describe additional capabilities or traits. These labels do not automatically change gameplay. Scripts can query these values in conditions. Broader metadata-driven target selectors or event filters are separate capabilities and are not implied by storing the classifications. Use identifiers containing 1–40 letters, digits, underscores or hyphens. Assigning `tags` replaces the set; an empty string clears it. Duplicate tags are ignored.
 
 ## Collision channels
 
@@ -73,7 +73,7 @@ The projectile mask is configured on the firing entity because generated project
 ## Deliberate boundaries
 
 - `kind`, `team` and tags are metadata, not a full component registry or automatic damage system.
-- Collision channels do not create trigger enter/exit events yet.
+- Collision channels do not declare trigger events themselves. Named, pair-specific trigger enter/exit handlers are available separately; they require an authored actor/trigger pair and use the same mutual layer/mask eligibility rules. See [Trigger enter/exit events](trigger-events.md).
 - Projectile shots still target one named entity instance per launch; this release does not add tag/team target selection or multiple-target acquisition.
 - The hitbox remains an axis-aligned rectangle. There is no rigid-body response, impulse solver, continuous collision solver or spatial broadphase in this change.
 - Room tiles retain their separate solid-tile collision behavior.

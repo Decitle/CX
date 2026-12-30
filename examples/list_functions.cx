@@ -1,19 +1,21 @@
-# First-class list variables and reusable functions in CX v0.6.1
-function item_label(kind, index):
-    return {_kind} + " #" + {_index}
+# Typed parameters, default arguments, and reusable list helpers in CX.
+# broadcast writes to the developer log; it is not an on-screen HUD message.
+
+function item_label(kind: text, index: number, prefix: text = "Inventory item") returns text:
+    return {_prefix} + ": " + {_kind} + " #" + {_index}
 
 on load:
     set {inventory::*} to "Potion", "Rusty Key", "Map"
     set {inventory::favorite} to "Compass"
     add "Torch" to {inventory::*}
 
-    broadcast "Inventory entries:"
+    log "Inventory entries:"
     loop {inventory::*}:
-        broadcast item_label(loop-value, loop-index)
+        log item_label(loop-value, loop-index)
 
     set {score} to 21
     set {double_score} to ({score} + 4) * 2
-    broadcast "Score result: {double_score}"
+    log "Score result: {double_score}"
 
     set {inventory_copy::*} to {inventory::*}
     remove "Rusty Key" from {inventory_copy::*}

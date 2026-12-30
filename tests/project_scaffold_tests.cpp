@@ -182,6 +182,36 @@ void testMultipleRootScriptsAreNotChosenArbitrarily() {
     std::filesystem::remove_all(root);
 }
 
+void testWindowIconPathLoadsFromConfig() {
+    const auto root = std::filesystem::temp_directory_path() / "cx-scaffold-window-icon-config";
+    std::filesystem::remove_all(root);
+    std::filesystem::create_directories(root / "scripts");
+    write(root / "config.json",
+          "{\n  \"window_icon\": \"assets/config-icon.png\"\n}\n");
+    write(root / "scripts" / "main.cx", "");
+
+    cx::Runtime runtime(root);
+    expect(runtime.loadScripts(true), "window_icon should be accepted from config.json");
+    expect(runtime.settings().windowIconPath == "assets/config-icon.png",
+           "config.json should provide the default window icon path");
+    std::filesystem::remove_all(root);
+}
+
+void testScriptWindowIconOverridesConfig() {
+    const auto root = std::filesystem::temp_directory_path() / "cx-scaffold-window-icon-script";
+    std::filesystem::remove_all(root);
+    std::filesystem::create_directories(root / "scripts");
+    write(root / "config.json",
+          "{\n  \"window_icon\": \"assets/config-icon.png\"\n}\n");
+    write(root / "scripts" / "main.cx",
+          "set engine::window_icon to \"assets/script-icon.png\"\n");
+
+    cx::Runtime runtime(root);
+    expect(runtime.loadScripts(true), "engine::window_icon should be accepted in scripts");
+    expect(runtime.settings().windowIconPath == "assets/script-icon.png",
+           "a top-level script setting should override the config baseline");
+    std::filesystem::remove_all(root);
+}
 } // namespace
 
 int main() {
@@ -192,6 +222,8 @@ int main() {
         testExistingScriptProjectGetsOnlyMissingFiles();
         testUnrelatedNonEmptyFolderIsNotModified();
         testRuntimeLoadsAnAutoScaffoldedEmptyProject();
+        testWindowIconPathLoadsFromConfig();
+        testScriptWindowIconOverridesConfig();
         testMultipleRootScriptsAreNotChosenArbitrarily();
         std::cout << "All project scaffold tests passed.\n";
         return 0;

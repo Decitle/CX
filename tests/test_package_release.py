@@ -32,6 +32,10 @@ SMOKE_SPEC.loader.exec_module(smoke_graphical)
 
 
 class PackageReleaseTests(unittest.TestCase):
+    def test_graphical_smoke_detects_structured_engine_errors(self) -> None:
+        self.assertTrue(smoke_graphical.has_engine_error("[ERROR] scripts/main.cx:3"))
+        self.assertFalse(smoke_graphical.has_engine_error("[INFO] project loaded", "ready"))
+
     def make_repo(self, root: Path) -> None:
         for name in package.ROOT_FILES:
             path = root / name
@@ -106,7 +110,6 @@ class PackageReleaseTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             project = Path(temporary) / "quickstart"
             (project / "scripts").mkdir(parents=True)
-            (project / "config.json").write_text("{}\n", encoding="utf-8")
             (project / "scripts" / "main.cx").write_text("broadcast \"hello\"\n", encoding="utf-8")
             (project / "variables.csv").write_text("score,0\n", encoding="utf-8")
             with self.assertRaisesRegex(RuntimeError, "generated persistent state"):
@@ -117,7 +120,10 @@ class PackageReleaseTests(unittest.TestCase):
             root = Path(temporary)
             source = root / "source"
             (source / "scripts").mkdir(parents=True)
-            (source / "config.json").write_text("{}\n", encoding="utf-8")
+            (source / "config.json").write_text(
+                '{\n  "window_title": "My Game",\n  "console_enabled": true\n}\n',
+                encoding="utf-8",
+            )
             (source / "scripts" / "main.cx").write_text("broadcast \"hello\"\n", encoding="utf-8")
             copied = smoke_graphical.prepare_smoke_project(source, root / "smoke-copy")
             (copied / "variables.csv").write_text("score,1\n", encoding="utf-8")
@@ -134,12 +140,15 @@ class PackageReleaseTests(unittest.TestCase):
         )
         self.assertIsNotNone(block, "CMake runtime dependency exclusion block must exist")
         patterns = re.findall(r'"([^"]+)"', block.group(1))
-        dll_pattern = next((pattern for pattern in patterns if "azureattest" in pattern), None)
-        self.assertIsNotNone(dll_pattern, "CMake must explicitly filter the Windows runner-only system components")
-        assert dll_pattern is not None
         # CMake quoted arguments unescape each doubled source backslash before regex matching.
-        dll_pattern = dll_pattern.replace("\\\\", "\\")
-        self.assertEqual(dll_pattern, dll_pattern.lower(), "CMake matches lowercased Windows DLL names")
+        dll_patterns = [
+            re.compile(pattern.replace("\\\\", "\\"))
+            for pattern in patterns
+            if "\\\\.dll$" in pattern
+        ]
+        self.assertTrue(dll_patterns, "CMake must explicitly filter Windows runner-only system DLLs")
+        for pattern in dll_patterns:
+            self.assertEqual(pattern.pattern, pattern.pattern.lower(), "CMake matches lowercased Windows DLL names")
 
         system_names = (
             "AzureAttestManager.dll",
@@ -157,10 +166,14 @@ class PackageReleaseTests(unittest.TestCase):
             "certenroll.dll",
             "setupapi.dll",
             "windows.storage.dll",
+            "fwpuclnt.dll",
         )
         for name in system_names:
             with self.subTest(name=name):
-                self.assertRegex(name.lower(), dll_pattern)
+                self.assertTrue(
+                    any(pattern.fullmatch(name.lower()) for pattern in dll_patterns),
+                    f"{name} must be excluded by a CMake DLL pattern",
+                )
 
     def test_windows_runtime_zip_contains_executables_dependencies_and_manifest(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
@@ -183,13 +196,109 @@ class PackageReleaseTests(unittest.TestCase):
             (stage / "bin" / "cx-cli.exe").write_bytes(b"Windows CLI fixture")
             (stage / "bin" / "sfml-graphics-3.dll").write_bytes(b"SFML DLL fixture")
             (stage / "bin" / "kernel32.dll").write_bytes(b"Windows system DLL must not be redistributed")
-            for name in (
-                "AzureAttestManager.dll", "AzureAttestNormal.dll", "HvsiFileTrust.dll",
-                "PdmUtilities.dll", "wpaxholder.dll", "shell32.dll", "shlwapi.dll",
-                "dbgeng.dll", "d2d1.dll", "uiautomationcore.dll", "esent.dll",
-                "coreuicomponents.dll", "certenroll.dll", "setupapi.dll",
+            windows_system_dll_fixtures = (
+                "AzureAttestManager.dll",
+                "AzureAttestNormal.dll",
+                "HvsiFileTrust.dll",
+                "PdmUtilities.dll",
+                "wpaxholder.dll",
+                "shell32.dll",
+                "shlwapi.dll",
+                "dbgeng.dll",
+                "d2d1.dll",
+                "uiautomationcore.dll",
+                "esent.dll",
+                "coreuicomponents.dll",
+                "certenroll.dll",
+                "setupapi.dll",
                 "windows.storage.dll",
-            ):
+                "contactactivation.dll",
+                "coremessaging.dll",
+                "d3d12.dll",
+                "d3dscache.dll",
+                "diagnosticdatasettings.dll",
+                "firewallapi.dll",
+                "fwpuclnt.dll",
+                "microsoft.internal.warppal.dll",
+                "tpmcoreprovisioning.dll",
+                "userdatatypehelperutil.dll",
+                "authz.dll",
+                "bcd.dll",
+                "credui.dll",
+                "cryptdll.dll",
+                "cryptngc.dll",
+                "cryptxml.dll",
+                "d3d11.dll",
+                "d3d11on12.dll",
+                "dcomp.dll",
+                "declaredconfiguration.dll",
+                "dmcmnutils.dll",
+                "dmenrollengine.dll",
+                "dmenterprisediagnostics.dll",
+                "dmpushproxy.dll",
+                "dmxmlhelputils.dll",
+                "drvstore.dll",
+                "dsclient.dll",
+                "dsreg.dll",
+                "dsrole.dll",
+                "dxgi.dll",
+                "edpauditapi.dll",
+                "edpcsp.dll",
+                "edputil.dll",
+                "efscore.dll",
+                "efsutil.dll",
+                "efswrt.dll",
+                "enterpriseresourcemanager.dll",
+                "feclient.dll",
+                "fveapi.dll",
+                "fvecerts.dll",
+                "fveskybackup.dll",
+                "fwbase.dll",
+                "fwpolicyiomgr.dll",
+                "gmsaclient.dll",
+                "hid.dll",
+                "iertutil.dll",
+                "iri.dll",
+                "kerb3961.dll",
+                "ktmw32.dll",
+                "lsaadt.dll",
+                "lsasrv.dll",
+                "mdmregistration.dll",
+                "msvcp110_win.dll",
+                "netlogon.dll",
+                "ngcrecovery.dll",
+                "ngcutils.dll",
+                "noise.dll",
+                "ntdsapi.dll",
+                "omadmapi.dll",
+                "pcrpf.dll",
+                "policymanager.dll",
+                "policymanagerprecheck.dll",
+                "popkeycli.dll",
+                "samcli.dll",
+                "samsrv.dll",
+                "schannel.dll",
+                "setupcl.dll",
+                "srpapi.dll",
+                "twinapi.appcore.dll",
+                "unenrollhook.dll",
+                "urlmon.dll",
+                "vaultcli.dll",
+                "vbsapi.dll",
+                "virtdisk.dll",
+                "w32topl.dll",
+                "webauthn.dll",
+                "webservices.dll",
+                "wevtapi.dll",
+                "winbrand.dll",
+                "wininet.dll",
+                "winipcfile.dll",
+                "winmsipc.dll",
+                "wldp.dll",
+                "wtdccm.dll",
+                "wuceffects.dll",
+            )
+            for name in windows_system_dll_fixtures:
                 (stage / "bin" / name).write_bytes(b"Windows system component must not be bundled")
             (stage / "include" / "SFML").mkdir(parents=True)
             (stage / "include" / "SFML" / "Graphics.hpp").write_text("development header\\n", encoding="utf-8")
@@ -199,7 +308,6 @@ class PackageReleaseTests(unittest.TestCase):
             (stage / "share" / "doc" / "SFML" / "readme.md").write_text("development documentation\\n", encoding="utf-8")
 
             (project / "scripts").mkdir(parents=True)
-            (project / "config.json").write_text("{}\n", encoding="utf-8")
             (project / "README.md").write_text("Quickstart project\n", encoding="utf-8")
             (project / "scripts" / "main.cx").write_text("broadcast \"ready\"\n", encoding="utf-8")
 
@@ -287,11 +395,11 @@ class PackageReleaseTests(unittest.TestCase):
             )
 
             archive = output / "CXEngine-v0.10.14-test-windows-x86_64.zip"
-            sidecar = archive.with_suffix(archive.suffix + ".sha256")
             self.assertTrue(archive.is_file())
-            self.assertTrue(sidecar.is_file())
-            expected_hash = hashlib.sha256(archive.read_bytes()).hexdigest()
-            self.assertTrue(sidecar.read_text(encoding="utf-8").startswith(expected_hash))
+            self.assertFalse(
+                archive.with_suffix(archive.suffix + ".sha256").exists(),
+                "GitHub's release-asset digest makes a detached checksum sidecar redundant.",
+            )
 
             with zipfile.ZipFile(archive) as zipped:
                 self.assertIsNone(zipped.testzip())
@@ -300,7 +408,7 @@ class PackageReleaseTests(unittest.TestCase):
                 self.assertEqual(zipped.read("CX-Engine/sfml-graphics-3.dll"), b"SFML DLL fixture")
                 names = set(zipped.namelist())
                 self.assertNotIn("CX-Engine/kernel32.dll", names, "Windows system DLLs must not be bundled")
-                for name in ("AzureAttestManager.dll", "AzureAttestNormal.dll", "HvsiFileTrust.dll", "PdmUtilities.dll", "wpaxholder.dll"):
+                for name in windows_system_dll_fixtures:
                     self.assertNotIn(f"CX-Engine/{name}", names, f"{name} is a Windows system component and must not be bundled")
                 self.assertFalse(any(name.startswith("include/") for name in names), "development headers must not be bundled")
                 self.assertFalse(any(name.startswith("bin/") or name.startswith("lib/") for name in names), "runtime files must be flattened inside CX-Engine/")
@@ -328,7 +436,10 @@ class PackageReleaseTests(unittest.TestCase):
                 self.assertNotIn("THIRD_PARTY_NOTICES.md", names)
                 self.assertFalse(any(name.startswith("third-party-licenses/") for name in names))
                 self.assertEqual(zipped.read("CX-Engine/scripts/main.cx").replace(b"\r\n", b"\n"), b"broadcast \"ready\"\n")
-                self.assertEqual(zipped.read("CX-Engine/config.json").replace(b"\r\n", b"\n"), b"{}\n")
+                self.assertEqual(
+                    zipped.read("CX-Engine/config.json").replace(b"\r\n", b"\n"),
+                    b'{\n  "window_title": "My Game",\n  "console_enabled": true\n}\n',
+                )
                 payloads = {
                     name: zipped.read(name)
                     for name in ("CX-Engine/cx-engine.exe", "CX-Engine/cx-cli.exe", "CX-Engine/sfml-graphics-3.dll")
@@ -363,7 +474,6 @@ class PackageReleaseTests(unittest.TestCase):
             (stage / "lib" / "libsfml-graphics.so.3.1.0").write_bytes(b"SFML shared library fixture")
 
             (project / "scripts").mkdir(parents=True)
-            (project / "config.json").write_text("{}\n", encoding="utf-8")
             (project / "README.md").write_text("Quickstart project\n", encoding="utf-8")
             (project / "scripts" / "main.cx").write_text('broadcast "ready"\n', encoding="utf-8")
 
@@ -399,6 +509,13 @@ class PackageReleaseTests(unittest.TestCase):
                 self.assertIn("README.md", names)
                 self.assertIn("LICENSES.txt", names)
                 self.assertIn("CX-Engine/scripts/main.cx", names)
+                self.assertIn("CX-Engine/config.json", names)
+                config_file = packed.extractfile("CX-Engine/config.json")
+                self.assertIsNotNone(config_file)
+                self.assertEqual(
+                    config_file.read(),
+                    b'{\n  "window_title": "My Game",\n  "console_enabled": true\n}\n',
+                )
                 self.assertFalse(any(name.startswith("bin/") or name.startswith("lib/") for name in names))
                 self.assertNotIn("LICENSE", names)
                 self.assertNotIn("THIRD_PARTY_NOTICES.md", names)

@@ -62,8 +62,6 @@ class VerifyReleaseAssetsTests(unittest.TestCase):
                         info = tarfile.TarInfo(name)
                         info.size = len(data)
                         archive.addfile(info, io.BytesIO(data))
-            digest = hashlib.sha256(archive_path.read_bytes()).hexdigest()
-            (root / (archive_name + ".sha256")).write_text(f"{digest}  {archive_name}\n", encoding="utf-8")
 
         tag = f"v{self.version}"
         reference = (
@@ -82,7 +80,7 @@ class VerifyReleaseAssetsTests(unittest.TestCase):
             expected = verifier.expected_asset_names(self.version)
             self.assertIn(f"0_CX-Docs-v{self.version}.html", expected)
             self.assertNotIn(f"CXEngine-v{self.version}-reference.html", expected)
-            self.assertEqual(verifier.verify_release_directory(root, self.version, self.repository), 13)
+            self.assertEqual(verifier.verify_release_directory(root, self.version, self.repository), 7)
 
     def test_rejects_incomplete_asset_set(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
@@ -92,13 +90,13 @@ class VerifyReleaseAssetsTests(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, "asset set is incomplete"):
                 verifier.verify_release_directory(root, self.version, self.repository)
 
-    def test_rejects_incorrect_checksum_sidecar(self) -> None:
+    def test_rejects_unexpected_checksum_sidecar(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary) / "assets"
             self.create_valid_release(root)
             sidecar = root / f"CXEngine-v{self.version}-windows-arm64.zip.sha256"
             sidecar.write_text("0" * 64 + "  wrong.zip\n", encoding="utf-8")
-            with self.assertRaisesRegex(RuntimeError, "checksum sidecar"):
+            with self.assertRaisesRegex(RuntimeError, "asset set is incomplete"):
                 verifier.verify_release_directory(root, self.version, self.repository)
 
     def test_rejects_unpinned_reference_guide(self) -> None:

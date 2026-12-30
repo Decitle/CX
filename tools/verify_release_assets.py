@@ -175,7 +175,6 @@ def expected_asset_names(version: str) -> set[str]:
     for target, suffix in TARGETS.items():
         archive_name = f"CXEngine-v{version}-{target}{suffix}"
         names.add(archive_name)
-        names.add(archive_name + ".sha256")
     return names
 
 
@@ -192,11 +191,6 @@ def verify_release_directory(directory: Path, version: str, repository: str) -> 
     for target, suffix in TARGETS.items():
         archive_name = f"CXEngine-v{version}-{target}{suffix}"
         archive_path = directory / archive_name
-        digest = sha256(archive_path.read_bytes())
-        sidecar_path = directory / (archive_name + ".sha256")
-        expected_sidecar = f"{digest}  {archive_name}"
-        if sidecar_path.read_text(encoding="utf-8").strip() != expected_sidecar:
-            raise RuntimeError(f"{archive_name}: checksum sidecar does not match the archive")
         verify_runtime_archive(archive_path, target, version)
 
     tag = f"v{version}"
@@ -221,7 +215,7 @@ def main() -> int:
         count = verify_release_directory(args.directory, args.version, args.repository)
     except (OSError, RuntimeError, ValueError, tarfile.TarError, zipfile.BadZipFile) as error:
         parser.exit(1, f"ERROR: {error}\n")
-    print(f"Verified {count} release assets: six runtime archives, six SHA-256 sidecars, and one version-matched HTML reference.")
+    print(f"Verified {count} release assets: six runtime archives and one version-matched HTML reference.")
     return 0
 
 

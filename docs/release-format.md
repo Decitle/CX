@@ -32,7 +32,7 @@ The runtime matrix is configured for these six native 64-bit/ARM64 targets:
 
 No 32-bit Windows or Linux packages are configured or claimed. Adding a legacy target would require separate toolchain/dependency setup and native or equivalent runtime verification.
 
-Each runtime package contains the graphical executable, separate CLI, a minimal editable starter project, required application runtime libraries, license notices, a first-run README, and a file-size/SHA-256 manifest. A checksum sidecar accompanies the archive. Packages intentionally exclude the development SDK: headers, static libraries, CMake metadata, and SDK documentation are not runtime dependencies. Operating-system libraries, graphics drivers, and desktop display servers are not bundled.
+Each runtime package contains the graphical executable, separate CLI, a minimal editable starter project, required application runtime libraries, license notices, a first-run README, and an embedded file-size/SHA-256 manifest for verifying extracted files. We do not attach a separate `.sha256` sidecar: GitHub automatically computes and displays a SHA-256 digest for each uploaded Release asset. Packages intentionally exclude the development SDK: headers, static libraries, CMake metadata, and SDK documentation are not runtime dependencies. Operating-system libraries, graphics drivers, and desktop display servers are not bundled.
 
 Windows system DLLs are filtered from both CMake's dependency-install step and the final runtime stage. This avoids copying operating-system components while retaining unrecognized application DLL dependencies. Linux packages include application libraries but still depend on the host system ABI and graphics stack. macOS runtime packages are architecture-specific.
 

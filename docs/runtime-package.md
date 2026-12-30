@@ -1,6 +1,6 @@
 # CX Engine runtime package
 
-This archive is a portable starter distribution for one operating system and CPU architecture. It includes the native graphical runtime, the command-line checker, one ready-to-run starter project, the libraries required by that build, and one consolidated license file. It does not include C++ headers, static development libraries, CMake metadata, build caches, or operating-system DLLs.
+This archive is a portable starter distribution for one operating system and CPU architecture. It includes the native graphical runtime, the command-line checker, the complete asset-free Number Hunt starter game, the libraries required by that build, and one consolidated license file. It does not include C++ headers, static development libraries, CMake metadata, build caches, or operating-system DLLs.
 
 ## Package layout
 
@@ -18,7 +18,7 @@ From the extracted archive's root directory:
 - Windows: CX-Engine\cx-engine.exe CX-Engine
 - Linux/macOS: ./CX-Engine/cx-engine ./CX-Engine
 
-The project is contained directly in CX-Engine/, alongside the executables and any redistributable shared libraries. The engine reads its configuration and scripts from that directory.
+The included project is Number Hunt, a complete first game built from the canvas UI and button-event system. It is contained directly in CX-Engine/, alongside the executables and any redistributable shared libraries. The engine reads its configuration and scripts from that directory.
 
 ## Check the included project
 
@@ -40,3 +40,8 @@ Keep a backup of your project before experimenting with new engine builds. The e
 The graphical runtime includes only application libraries that can be redistributed with the build. It does not include operating-system components, graphics drivers, or a desktop display server. On Linux Wayland sessions, the current SFML backend requires XWayland.
 
 The version-matched online documentation describes the scripting language, project layout, and platform limitations. LICENSES.txt is the single runtime-package location for CX Engine and applicable third-party license terms; each license remains clearly separated and reproduced in full where required.
+
+
+## Package validation
+
+The development and release CI workflows extract each native archive into a clean temporary directory, verify every manifest path, size, and SHA-256 digest, and check the included Number Hunt scripts with the packaged `cx-cli`. They also start the packaged graphical runtime on Windows and Linux. macOS CI verifies the extracted package and runs its packaged CLI; graphical macOS launch remains a separate physical/platform validation item.

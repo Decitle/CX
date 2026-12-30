@@ -1,5 +1,6 @@
 #include "cx/diagnostics.hpp"
 #include "cx/runtime.hpp"
+#include "cx/render_geometry.hpp"
 #include "cx/value.hpp"
 #include "cx/text_format.hpp"
 #ifdef CX_WITH_X11_DND
@@ -12,6 +13,7 @@
 #include <SFML/Graphics.hpp>
 
 #include <algorithm>
+#include <array>
 #include <chrono>
 #include <cmath>
 #include <cctype>
@@ -34,6 +36,63 @@
 
 namespace {
 
+sf::Image makeDefaultWindowIcon() {
+    // A small two-tone CX mark replaces the generic operating-system placeholder.
+    sf::Image image({32U, 32U}, sf::Color(14, 24, 39));
+    const sf::Color border(55, 91, 122);
+    for (unsigned int i = 0; i < 32U; ++i) {
+        image.setPixel({i, 0U}, border);
+        image.setPixel({i, 31U}, border);
+        image.setPixel({0U, i}, border);
+        image.setPixel({31U, i}, border);
+    }
+    constexpr std::array<std::string_view, 5> cGlyph{"111", "100", "100", "100", "111"};
+    constexpr std::array<std::string_view, 5> xGlyph{"101", "101", "010", "101", "101"};
+    constexpr unsigned int scale = 4U;
+    const auto drawGlyph = [&](const auto& glyph, unsigned int originX, sf::Color color) {
+        for (std::size_t row = 0; row < glyph.size(); ++row) {
+            for (std::size_t column = 0; column < glyph[row].size(); ++column) {
+                if (glyph[row][column] != '1') continue;
+                for (unsigned int y = 0; y < scale; ++y) {
+                    for (unsigned int x = 0; x < scale; ++x) {
+                        image.setPixel({originX + static_cast<unsigned int>(column) * scale + x,
+                                        6U + static_cast<unsigned int>(row) * scale + y}, color);
+                    }
+                }
+            }
+        }
+    };
+    drawGlyph(cGlyph, 5U, sf::Color(72, 215, 208));
+    drawGlyph(xGlyph, 19U, sf::Color(246, 183, 91));
+    return image;
+}
+
+void applyProjectWindowIcon(sf::RenderWindow& window,
+                            const std::filesystem::path& projectRoot,
+                            const std::string& configuredPath) {
+    const auto conventionalPath = (projectRoot / "assets" / "app_icon.png").lexically_normal();
+    std::vector<std::filesystem::path> candidates;
+    if (!configuredPath.empty()) {
+        std::filesystem::path configured(configuredPath);
+        if (configured.is_relative()) configured = projectRoot / configured;
+        candidates.push_back(configured.lexically_normal());
+    }
+    if (candidates.empty() || candidates.front() != conventionalPath) candidates.push_back(conventionalPath);
+    for (std::size_t index = 0; index < candidates.size(); ++index) {
+        sf::Image icon;
+        if (icon.loadFromFile(candidates[index])) {
+            window.setIcon(icon);
+            return;
+        }
+        if (index == 0U && !configuredPath.empty()) {
+            std::cerr << "[INFO] Could not load configured window icon \""
+                      << candidates[index].string()
+                      << "\"; trying assets/app_icon.png or the built-in CX icon.\n";
+        }
+    }
+    const auto defaultIcon = makeDefaultWindowIcon();
+    window.setIcon(defaultIcon);
+}
 std::optional<sf::Font> loadFont(const std::filesystem::path& root, const std::string& configuredPath) {
     std::vector<std::filesystem::path> candidates;
     if (!configuredPath.empty()) {
@@ -89,6 +148,17 @@ std::optional<sf::Font> loadFont(const std::filesystem::path& root, const std::s
         if (font.openFromFile(path)) return std::optional<sf::Font>(std::move(font));
     }
     return std::nullopt;
+}
+
+std::string mouseButtonName(sf::Mouse::Button button) {
+    switch (button) {
+        case sf::Mouse::Button::Left: return "LEFT";
+        case sf::Mouse::Button::Right: return "RIGHT";
+        case sf::Mouse::Button::Middle: return "MIDDLE";
+        case sf::Mouse::Button::Extra1: return "EXTRA1";
+        case sf::Mouse::Button::Extra2: return "EXTRA2";
+    }
+    return {};
 }
 
 std::string keyName(sf::Keyboard::Key key) {
@@ -414,6 +484,7 @@ int main(int argc, char** argv) {
     sf::RenderWindow window(sf::VideoMode({settings.windowWidth, settings.windowHeight}), settings.windowTitle);
     window.setVerticalSyncEnabled(settings.vsync);
     window.setFramerateLimit(settings.targetFps);
+    applyProjectWindowIcon(window, root, settings.windowIconPath);
     window.setKeyRepeatEnabled(false);
     window.setView(sf::View(sf::FloatRect({0.0F, 0.0F}, {static_cast<float>(settings.windowWidth), static_cast<float>(settings.windowHeight)})));
     runtime.setViewportSize(static_cast<float>(settings.windowWidth), static_cast<float>(settings.windowHeight));
@@ -477,6 +548,7 @@ int main(int argc, char** argv) {
     bool lastVsync = settings.vsync;
     unsigned int lastTargetFps = settings.targetFps;
     std::string lastTitle = settings.windowTitle;
+    std::string lastWindowIconPath = settings.windowIconPath;
     std::string lastTextureFilter = settings.textureFilter;
     std::string lastResolutionMode = settings.resolutionMode;
     auto background = makeBackground(settings.uiReferenceWidth, settings.uiReferenceHeight);
@@ -679,6 +751,7 @@ int main(int argc, char** argv) {
                 // A key may still be marked down when Alt-Tab removes focus. Do not
                 // wait for KeyReleased: the OS may not send that event to this window.
                 runtime.clearHeldKeys();
+                runtime.clearHeldMouseButtons();
             } else if (event->is<sf::Event::Closed>()) {
                 window.close();
             } else if (const auto* resized = event->getIf<sf::Event::Resized>()) {
@@ -754,7 +827,16 @@ int main(int argc, char** argv) {
                     refreshConsoleDisplay(diagnosticLines);
                 }
             } else if (const auto* releasedKey = event->getIf<sf::Event::KeyReleased>()) {
-                runtime.setKeyDown(keyName(releasedKey->code), false);
+                const auto name = keyName(releasedKey->code);
+                runtime.setKeyDown(name, false);
+                // Match key-press dispatch: game handlers do not receive input while
+                // the developer terminal owns keyboard focus.
+                if (!consoleFocused) {
+                    runtime.clearDiagnostics();
+                    runtime.releaseKey(name);
+                    const auto diagnosticLines = printAndClearDiagnostics(runtime);
+                    refreshConsoleDisplay(diagnosticLines);
+                }
             } else if (const auto* entered = event->getIf<sf::Event::TextEntered>()) {
                 if (consoleFocused && entered->unicode >= 32 && entered->unicode < 127 && consoleInput.size() < 4000) {
                     consoleInput.insert(consoleCursor, 1, static_cast<char>(entered->unicode));
@@ -763,11 +845,24 @@ int main(int argc, char** argv) {
             } else if (const auto* moved = event->getIf<sf::Event::MouseMoved>()) {
                 currentMouseX = static_cast<float>(moved->position.x);
                 currentMouseY = static_cast<float>(moved->position.y);
+                if (!consoleDrawerOpen && !consoleFocused) {
+                    runtime.clearDiagnostics();
+                    runtime.moveMouse(currentMouseX, currentMouseY);
+                    const auto diagnosticLines = printAndClearDiagnostics(runtime);
+                    refreshConsoleDisplay(diagnosticLines);
+                }
             } else if (const auto* mouse = event->getIf<sf::Event::MouseButtonPressed>()) {
                 currentMouseX = static_cast<float>(mouse->position.x);
                 currentMouseY = static_cast<float>(mouse->position.y);
+                if (consoleDrawerOpen || consoleFocused) continue;
+                const auto buttonName = mouseButtonName(mouse->button);
+                if (!buttonName.empty()) {
+                    runtime.clearDiagnostics();
+                    runtime.pressMouseButton(buttonName, currentMouseX, currentMouseY);
+                    const auto diagnosticLines = printAndClearDiagnostics(runtime);
+                    refreshConsoleDisplay(diagnosticLines);
+                }
                 if (mouse->button != sf::Mouse::Button::Left) continue;
-                if (consoleDrawerOpen) continue; // The terminal drawer sits above the game UI.
                 const float mx = currentMouseX;
                 const float my = currentMouseY;
                 // Button callbacks may close their canvas. Iterate a snapshot so erasing from the
@@ -789,6 +884,20 @@ int main(int argc, char** argv) {
                         }
                     }
                     if (clicked) break;
+                }
+            } else if (const auto* releasedMouse = event->getIf<sf::Event::MouseButtonReleased>()) {
+                currentMouseX = static_cast<float>(releasedMouse->position.x);
+                currentMouseY = static_cast<float>(releasedMouse->position.y);
+                if (!consoleDrawerOpen && !consoleFocused) {
+                    const auto buttonName = mouseButtonName(releasedMouse->button);
+                    if (!buttonName.empty()) {
+                        runtime.clearDiagnostics();
+                        runtime.releaseMouseButton(buttonName, currentMouseX, currentMouseY);
+                        const auto diagnosticLines = printAndClearDiagnostics(runtime);
+                        refreshConsoleDisplay(diagnosticLines);
+                    }
+                } else {
+                    runtime.clearHeldMouseButtons();
                 }
             }
         }
@@ -847,6 +956,10 @@ int main(int argc, char** argv) {
         if (currentSettings.windowTitle != lastTitle) {
             window.setTitle(currentSettings.windowTitle);
             lastTitle = currentSettings.windowTitle;
+        }
+        if (currentSettings.windowIconPath != lastWindowIconPath) {
+            applyProjectWindowIcon(window, root, currentSettings.windowIconPath);
+            lastWindowIconPath = currentSettings.windowIconPath;
         }
         if (currentSettings.resolutionMode != lastResolutionMode) {
             if (currentSettings.resolutionMode == "fixed") {
@@ -929,9 +1042,29 @@ int main(int argc, char** argv) {
             }
         }
         sf::View worldView(sf::FloatRect({0.0F, 0.0F}, {worldViewWidth, logicalHeight}));
-        worldView.setCenter({worldCenterX, worldCenterY});
+        float shakeOffsetX = 0.0F;
+        float shakeOffsetY = 0.0F;
+        const auto& screenEffects = runtime.screenEffects();
+        if (screenEffects.shakeRemainingSeconds > 0.0F && screenEffects.shakeDurationSeconds > 0.0F) {
+            constexpr float tau = 6.2831853071795864769F;
+            const float phase = screenEffects.shakeElapsedSeconds * tau * 23.0F;
+            const float fade = std::clamp(screenEffects.shakeRemainingSeconds / screenEffects.shakeDurationSeconds, 0.0F, 1.0F);
+            const float amplitude = screenEffects.shakeAmplitudeTiles * activeTileSize * fade;
+            shakeOffsetX = std::sin(phase) * std::sin(phase * 0.73F) * amplitude;
+            shakeOffsetY = std::cos(phase * 1.13F) * std::sin(phase * 0.61F) * amplitude;
+        }
+        const sf::Vector2f shakenWorldCenter{
+            worldCenterX + shakeOffsetX,
+            worldCenterY + shakeOffsetY
+        };
+        worldView.setCenter(shakenWorldCenter);
         worldView.setViewport(sf::FloatRect({0.0F, 0.0F}, {1.0F, 1.0F}));
         window.setView(worldView);
+
+        // Keep world-space effects aligned with the final camera, including shake.
+        // A one-world-unit overlap avoids rasterization seams exactly at the viewport edge.
+        const auto worldOverlayBounds = cx::makeWorldViewportBounds(
+            shakenWorldCenter.x, shakenWorldCenter.y, worldViewWidth, logicalHeight);
         if (currentSettings.showDebugOverlay) {
             window.draw(background.data(), background.size(), sf::PrimitiveType::Triangles);
         }
@@ -953,10 +1086,8 @@ int main(int argc, char** argv) {
             // or conical vertex mesh for each live light. This changes displayed colors,
             // but does not modify the source texture pixels.
             if (currentSettings.lightingEnabled) {
-                const float lightingWorldWidth = worldViewWidth;
-                const float lightingWorldHeight = logicalHeight;
-                sf::RectangleShape ambientOverlay({lightingWorldWidth, lightingWorldHeight});
-                ambientOverlay.setPosition({worldCenterX - lightingWorldWidth * 0.5F, worldCenterY - lightingWorldHeight * 0.5F});
+                sf::RectangleShape ambientOverlay({worldOverlayBounds.width, worldOverlayBounds.height});
+                ambientOverlay.setPosition({worldOverlayBounds.left, worldOverlayBounds.top});
                 const float darkness = (1.0F - std::clamp(currentSettings.ambientLight, 0.0F, 1.0F)) * 178.0F;
                 ambientOverlay.setFillColor(sf::Color(5, 8, 15, static_cast<std::uint8_t>(std::clamp(darkness, 0.0F, 178.0F))));
                 window.draw(ambientOverlay);
@@ -1096,7 +1227,15 @@ int main(int argc, char** argv) {
                 x = foot.x - spriteObject.width * 0.5F;
                 y = foot.y - spriteObject.height;
             }
-            drawnSprite.setPosition({x, y});
+            const float sourceWidth = (spriteObject.frameWidth > 0 && spriteObject.frameHeight > 0 &&
+                spriteObject.frameWidth <= static_cast<int>(textureSize.x) && spriteObject.frameHeight <= static_cast<int>(textureSize.y))
+                ? static_cast<float>(spriteObject.frameWidth) : static_cast<float>(textureSize.x);
+            const float sourceHeight = (spriteObject.frameWidth > 0 && spriteObject.frameHeight > 0 &&
+                spriteObject.frameWidth <= static_cast<int>(textureSize.x) && spriteObject.frameHeight <= static_cast<int>(textureSize.y))
+                ? static_cast<float>(spriteObject.frameHeight) : static_cast<float>(textureSize.y);
+            drawnSprite.setOrigin({sourceWidth * 0.5F, sourceHeight * 0.5F});
+            drawnSprite.setPosition({x + spriteObject.width * 0.5F, y + spriteObject.height * 0.5F});
+            drawnSprite.setRotation(sf::degrees(spriteObject.rotationDegrees));
             if (spriteObject.frameWidth > 0 && spriteObject.frameHeight > 0 &&
                 spriteObject.frameWidth <= static_cast<int>(textureSize.x) && spriteObject.frameHeight <= static_cast<int>(textureSize.y)) {
                 const int cols = std::max(1, spriteObject.frameColumns);
@@ -1119,8 +1258,8 @@ int main(int argc, char** argv) {
             }
         }
         if (currentSettings.screenFlash > 0.001F) {
-            sf::RectangleShape flash({worldViewWidth, logicalHeight});
-            flash.setPosition({worldCenterX-worldViewWidth*0.5F,worldCenterY-logicalHeight*0.5F});
+            sf::RectangleShape flash({worldOverlayBounds.width, worldOverlayBounds.height});
+            flash.setPosition({worldOverlayBounds.left, worldOverlayBounds.top});
             flash.setFillColor(sf::Color(255,232,201,static_cast<std::uint8_t>(std::clamp(currentSettings.screenFlash*185.0F,0.0F,185.0F))));
             window.draw(flash);
         }
@@ -1202,6 +1341,14 @@ int main(int argc, char** argv) {
                 }
                 if (logScrollOffset > 0) drawText(window, font, "scrollback", std::max(14.0F, windowW - 92.0F), drawerTop + visibleHeight - 20.0F, 10, sf::Color(130, 150, 175));
             }
+        }
+        const float fadeOpacity = std::clamp(runtime.screenEffects().fadeOpacity, 0.0F, 1.0F);
+        if (fadeOpacity > 0.001F) {
+            sf::RectangleShape fadeOverlay({windowW, windowH});
+            fadeOverlay.setPosition({0.0F, 0.0F});
+            fadeOverlay.setFillColor(sf::Color(0, 0, 0,
+                static_cast<std::uint8_t>(std::lround(fadeOpacity * 255.0F))));
+            window.draw(fadeOverlay);
         }
         window.display();
     }

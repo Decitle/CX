@@ -132,6 +132,109 @@ bool Runtime::movementSegmentBlocked(
     return false;
 }
 
+void Runtime::updatePhysicsBodies(float deltaSeconds) {
+    if (!std::isfinite(deltaSeconds) || deltaSeconds <= 0.0F) return;
+
+    // Snapshot author-marked non-physics blockers once per tick. Dynamic bodies are
+    // intentionally not yet resolved against one another; that is the next solver layer.
+    std::vector<MovementBlockerSnapshot> blockers;
+    const auto blockerCount = static_cast<std::size_t>(std::count_if(
+        sprites_.begin(), sprites_.end(), [](const auto& entry) {
+            const SpriteObject& object = entry.second;
+            return object.entity && !object.projectile && !object.physicsEnabled &&
+                   object.collisionEnabled && object.blocksMovement;
+        }));
+    blockers.reserve(blockerCount);
+    for (const auto& [name, object] : sprites_) {
+        (void)name;
+        if (!object.entity || object.projectile || object.physicsEnabled ||
+            !object.collisionEnabled || !object.blocksMovement) continue;
+        blockers.push_back({object.runtimeInstanceId, object.collisionLayer,
+                            object.collisionMask, spriteCollisionBounds(object)});
+    }
+
+    constexpr float maximumVelocity = 100000.0F;
+    constexpr int sweepIterations = 20;
+    for (auto& [id, entity] : sprites_) {
+        if (!entity.entity || entity.projectile || !entity.physicsEnabled) continue;
+
+        entity.velocityX = std::clamp(std::isfinite(entity.velocityX) ? entity.velocityX : 0.0F,
+                                      -maximumVelocity, maximumVelocity);
+        entity.velocityY = std::clamp(std::isfinite(entity.velocityY) ? entity.velocityY : 0.0F,
+                                      -maximumVelocity, maximumVelocity);
+        entity.grounded = false;
+        if (entity.gravityScale > 0.0F && settings_.gravity > 0.0F) {
+            entity.velocityY += settings_.gravity * entity.gravityScale * deltaSeconds;
+            entity.velocityY = std::clamp(entity.velocityY, -maximumVelocity, maximumVelocity);
+        }
+
+        const float previousX = entity.x;
+        const float previousY = entity.y;
+        const float deltaX = entity.velocityX * deltaSeconds;
+        const float deltaY = entity.velocityY * deltaSeconds;
+
+        auto resolveAxis = [&](bool horizontal, float displacement) {
+            if (std::abs(displacement) < 1.0e-6F) return;
+            const float startX = entity.x;
+            const float startY = entity.y;
+            const float fullX = startX + (horizontal ? displacement : 0.0F);
+            const float fullY = startY + (horizontal ? 0.0F : displacement);
+            if (!movementSegmentBlocked(entity, startX, startY, fullX, fullY, blockers)) {
+                entity.x = fullX;
+                entity.y = fullY;
+                return;
+            }
+
+            // Sweep the whole segment first, then binary-search the last safe point.
+            // This prevents fast bodies from tunneling through a thin tile or blocker.
+            float safeFraction = 0.0F;
+            float blockedFraction = 1.0F;
+            for (int iteration = 0; iteration < sweepIterations; ++iteration) {
+                const float candidate = (safeFraction + blockedFraction) * 0.5F;
+                const float candidateX = startX + (horizontal ? displacement * candidate : 0.0F);
+                const float candidateY = startY + (horizontal ? 0.0F : displacement * candidate);
+                if (movementSegmentBlocked(entity, startX, startY,
+                                           candidateX, candidateY, blockers)) {
+                    blockedFraction = candidate;
+                } else {
+                    safeFraction = candidate;
+                }
+            }
+            entity.x = startX + (horizontal ? displacement * safeFraction : 0.0F);
+            entity.y = startY + (horizontal ? 0.0F : displacement * safeFraction);
+            if (horizontal) entity.velocityX = 0.0F;
+            else {
+                entity.velocityY = 0.0F;
+                if (displacement > 0.0F) entity.grounded = true;
+            }
+        };
+
+        // Resolve axes independently for stable wall sliding and predictable contacts.
+        resolveAxis(true, deltaX);
+        resolveAxis(false, deltaY);
+
+        // Preserve grounded state on ticks where vertical velocity is already zero.
+        if (!entity.grounded && entity.gravityScale > 0.0F && settings_.gravity > 0.0F &&
+            std::abs(entity.velocityY) < 1.0e-5F &&
+            movementSegmentBlocked(entity, entity.x, entity.y,
+                                   entity.x, entity.y + 1.0F, blockers)) {
+            entity.grounded = true;
+        }
+
+        const float actualX = entity.x - previousX;
+        const float actualY = entity.y - previousY;
+        entity.moving = std::abs(actualX) > 0.001F || std::abs(actualY) > 0.001F;
+        if (std::abs(actualX) > 0.001F && std::abs(actualY) > 0.001F)
+            entity.facingRow = actualX < 0.0F ? (actualY < 0.0F ? 3 : 1) : (actualY < 0.0F ? 5 : 7);
+        else if (std::abs(actualX) > 0.001F) entity.facingRow = actualX < 0.0F ? 2 : 6;
+        else if (std::abs(actualY) > 0.001F) entity.facingRow = actualY < 0.0F ? 4 : 0;
+
+        globals_["entity::" + id + "::velocity_x"] = Value(static_cast<double>(entity.velocityX));
+        globals_["entity::" + id + "::velocity_y"] = Value(static_cast<double>(entity.velocityY));
+        globals_["entity::" + id + "::grounded"] = Value(entity.grounded);
+    }
+}
+
 void Runtime::updateEntityTweens() {
     pendingTweenCompletions_.clear();
     if (pendingTweenCompletions_.capacity() < entityTweens_.size())

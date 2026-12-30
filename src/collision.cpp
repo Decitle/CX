@@ -178,7 +178,8 @@ std::optional<std::uint32_t> parseCollisionChannels(std::string_view text, std::
 
 bool validEntityClassification(std::string_view value) noexcept {
     if (value.empty() || value.size() > 40) return false;
-    for (const unsigned char character : value) {
+    for (const char raw : value) {
+        const auto character = static_cast<unsigned char>(raw);
         if (!(std::isalnum(character) || character == '_' || character == '-')) return false;
     }
     return true;

@@ -1,0 +1,32 @@
+# Mouse input example: track a left-button drag gesture.
+# This records gesture state; it does not automatically move a UI element or sprite.
+# Mouse coordinates are window/client pixels, not room/world coordinates.
+
+on load:
+    set {^drag_start_x} to 0
+    set {^drag_start_y} to 0
+    set {^drag_distance_x} to 0
+    set {^drag_distance_y} to 0
+    set {^pointer_x} to 0
+    set {^pointer_y} to 0
+    set {^last_drop_x} to 0
+    set {^last_drop_y} to 0
+
+on press mouse button "LEFT":
+    set {^drag_start_x} to {_mouse_x}
+    set {^drag_start_y} to {_mouse_y}
+    set {^drag_distance_x} to 0
+    set {^drag_distance_y} to 0
+    set {^pointer_x} to {_mouse_x}
+    set {^pointer_y} to {_mouse_y}
+
+on mouse move:
+    set {^pointer_x} to {_mouse_x}
+    set {^pointer_y} to {_mouse_y}
+    if mouse button "LEFT" is down:
+        add {_mouse_delta_x} to {^drag_distance_x}
+        add {_mouse_delta_y} to {^drag_distance_y}
+
+on release mouse button "LEFT":
+    set {^last_drop_x} to {_mouse_x}
+    set {^last_drop_y} to {_mouse_y}

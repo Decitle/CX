@@ -4,17 +4,25 @@
 # Curly-brace variables store values that commands can use later.
 set {player_name} to "Adventurer"
 set {score} to 0
+set {status_message} to "Press SPACE to earn points."
 
-# `on load:` runs once after the project scripts have loaded successfully.
+canvas "FirstSteps":
+    create panel "first_steps_hud" at (24, 24) size (520, 200) color (12, 20, 32, 230)
+    create text "CX Script: First Steps" at (48, 42) font size 26
+    create text "Welcome, {player_name}" at (48, 86) font size 18
+    create text "Score: {score}" at (48, 118) font size 20
+    create text "{status_message}" at (48, 154) font size 16
+
+# on load: runs once after the project scripts have loaded successfully.
 on load:
-    broadcast "Welcome, {player_name}!"
-    broadcast "Press SPACE to earn a point."
+    open canvas "FirstSteps"
+    log "First Steps HUD opened."
 
 # This handler runs whenever SPACE is pressed (not continuously while held).
 on press key "SPACE":
     add 1 to {score}
-    broadcast "{player_name}, your score is now {score}."
-
-    # A nested block runs only when its condition is true.
-    if {score} >= 5:
-        broadcast "Five points! You found your first milestone."
+    if {score} is at least 5:
+        set {status_message} to "Milestone reached!"
+        log "Five points reached."
+    else:
+        set {status_message} to "Keep going. Press SPACE again."

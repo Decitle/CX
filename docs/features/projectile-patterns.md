@@ -76,7 +76,7 @@ The following ideas remain on the roadmap and should not be implied by the v0.9.
 - texture rotation/edge effects controlled by pattern definitions;
 - wall-hitbox bypass settings exposed in `.cx` syntax;
 - independent persistence choices for target hits and wall hits;
-- collision masks and general projectile-vs-entity event dispatch;
+- tag/team-based target selection, multiple-target acquisition, and generalized projectile-vs-entity event dispatch;
 - a visual attack-pattern editor and timeline preview.
 
 Add these only after collision categories, entity lifecycle, hit events, and cancellation semantics have stable contracts. Future patterns should extend the pure pattern module with deterministic geometry tests rather than growing one oversized runtime function.

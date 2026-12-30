@@ -1,0 +1,31 @@
+# Renderer compositing / camera-shake visual regression fixture.
+# The room intentionally extends well beyond the viewport on every side.
+load room "renderer_compositing_test"
+
+canvas "Renderer Test HUD":
+    create panel "test_hud" at (14, 12) size (570, 150) color (7, 16, 28, 225)
+    create text "CX RENDERER CHECK" at (30, 24) font size 21
+    create text "S: shake only (inspect ambient edge coverage)" at (30, 56) font size 15
+    create text "B: shake + flash   F: flash only   L: toggle lighting" at (30, 82) font size 15
+    create text "Marker should be layered under the canopy tiles." at (30, 108) font size 15
+
+on load:
+    enter room "renderer_compositing_test" at {entrance::renderer_compositing_test::center}
+    create sprite "test_marker" with texture {$marker}
+    set sprite "test_marker" position to (752, 472)
+    set sprite "test_marker" size to (64, 64)
+    open canvas "Renderer Test HUD"
+    log "Renderer compositing test ready. Press S, B, F, or L."
+
+on press key "S":
+    shake screen for 900 milliseconds with amplitude 1
+
+on press key "B":
+    set engine::screen_flash to 1
+    shake screen for 900 milliseconds with amplitude 1
+
+on press key "F":
+    set engine::screen_flash to 1
+
+on press key "L":
+    toggle engine::lighting_enabled
